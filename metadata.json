@@ -1,0 +1,6 @@
+{
+  "name": "TechTotsGen",
+  "description": "Sparking Curiosity, Building the Future. Integrated social, educational, entertainment, and collaboration ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

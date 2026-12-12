@@ -1,0 +1,845 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AppShell } from '../../../components/layout/AppShell';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  Input,
+  LoadingSkeleton,
+  MaterialIcon,
+  Modal,
+  Tabs,
+  Textarea,
+} from '../../../components/ui';
+import { useAuth } from '../../../contexts/AuthContext';
+import { formatAuthError } from '../../../services/authService';
+import {
+  createGroupConversation,
+  createGroupSchema,
+  fetchConversationMessages,
+  fetchConversationsInbox,
+  respondToMessageRequest,
+  sendDirectMessage,
+  startDirectConversation,
+  subscribeConversationMessages,
+  updateGroupConversationSettings,
+} from '../../../services/messagesService';
+import { formatRelativeTime } from '../../../services/socialService';
+import type { ConversationSummary, DirectMessageItem } from '../../../types/domain';
+
+type InboxFolder = 'direct' | 'groups' | 'requests';
+type ComposeMode = 'dm' | 'group';
+
+export function MessagesInboxPage() {
+  const { user, profile, isConfigured } = useAuth();
+  const navigate = useNavigate();
+
+  const [folder, setFolder] = useState<InboxFolder>('direct');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<DirectMessageItem[]>([]);
+  const [loadingInbox, setLoadingInbox] = useState(true);
+  const [loadingThread, setLoadingThread] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [composerText, setComposerText] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeMode, setComposeMode] = useState<ComposeMode>('dm');
+  const [targetUsername, setTargetUsername] = useState('');
+  const [initialDmBody, setInitialDmBody] = useState('');
+  const [groupTitle, setGroupTitle] = useState('');
+  const [requireApproval, setRequireApproval] = useState(true);
+  const [composeError, setComposeError] = useState<string | null>(null);
+  const [submittingCompose, setSubmittingCompose] = useState(false);
+
+  const loadInbox = useCallback(async () => {
+    setLoadingInbox(true);
+    setError(null);
+    try {
+      const res = await fetchConversationsInbox(user?.id ?? null);
+      setConversations(res.conversations);
+      setSelectedId((prev) => {
+        if (prev && res.conversations.some((c) => c.id === prev)) return prev;
+        const firstAccepted = res.conversations.find(
+          (c) => c.viewerRequestStatus === 'accepted',
+        );
+        return firstAccepted?.id ?? res.conversations[0]?.id ?? null;
+      });
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setLoadingInbox(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    void loadInbox();
+  }, [loadInbox]);
+
+  const directThreads = useMemo(
+    () =>
+      conversations.filter(
+        (c) => c.type === 'dm' && c.viewerRequestStatus === 'accepted',
+      ),
+    [conversations],
+  );
+
+  const groupThreads = useMemo(
+    () =>
+      conversations.filter(
+        (c) => c.type === 'group' && c.viewerRequestStatus === 'accepted',
+      ),
+    [conversations],
+  );
+
+  const requestThreads = useMemo(
+    () => conversations.filter((c) => c.viewerRequestStatus === 'pending'),
+    [conversations],
+  );
+
+  const filteredFolderThreads = useMemo(() => {
+    const base =
+      folder === 'direct'
+        ? directThreads
+        : folder === 'groups'
+          ? groupThreads
+          : requestThreads;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (c) =>
+        c.title.toLowerCase().includes(q) ||
+        c.lastMessageText.toLowerCase().includes(q),
+    );
+  }, [directThreads, folder, groupThreads, requestThreads, searchQuery]);
+
+  const activeConversation = useMemo(
+    () => conversations.find((c) => c.id === selectedId) ?? null,
+    [conversations, selectedId],
+  );
+
+  useEffect(() => {
+    if (!selectedId) {
+      setMessages([]);
+      return;
+    }
+
+    let mounted = true;
+    setLoadingThread(true);
+    fetchConversationMessages(selectedId)
+      .then((rows) => {
+        if (mounted) setMessages(rows);
+      })
+      .catch((err) => {
+        if (mounted) setError(formatAuthError(err));
+      })
+      .finally(() => {
+        if (mounted) setLoadingThread(false);
+      });
+
+    const unsubscribe = subscribeConversationMessages(selectedId, (incoming) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
+      );
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === incoming.conversationId
+            ? {
+                ...c,
+                lastMessageText: incoming.body,
+                lastMessageAt: incoming.createdAt,
+              }
+            : c,
+        ),
+      );
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [selectedId]);
+
+  const handleSendMessage = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeConversation) return;
+    const trimmed = composerText.trim();
+    if (!trimmed) return;
+
+    const senderSummary = {
+      id: user?.id ?? 'preview-current-user',
+      displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+      username: profile?.username || 'jordan_builds',
+      avatarUrl: profile?.avatarUrl ?? null,
+      primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    if (!isConfigured || !user) {
+      const localMsg: DirectMessageItem = {
+        id: `pm-local-${Date.now()}`,
+        conversationId: activeConversation.id,
+        senderId: senderSummary.id,
+        sender: senderSummary,
+        body: trimmed,
+        attachmentUrl: null,
+        createdAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, localMsg]);
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConversation.id
+            ? { ...c, lastMessageText: trimmed, lastMessageAt: localMsg.createdAt }
+            : c,
+        ),
+      );
+      setComposerText('');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const sent = await sendDirectMessage({
+        conversationId: activeConversation.id,
+        senderId: user.id,
+        senderSummary,
+        body: trimmed,
+      });
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConversation.id
+            ? { ...c, lastMessageText: sent.body, lastMessageAt: sent.createdAt }
+            : c,
+        ),
+      );
+      setComposerText('');
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleRespondRequest = async (
+    conv: ConversationSummary,
+    decision: 'accepted' | 'declined',
+  ) => {
+    if (decision === 'accepted') {
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === conv.id ? { ...c, viewerRequestStatus: 'accepted' } : c,
+        ),
+      );
+      setFolder(conv.type === 'group' ? 'groups' : 'direct');
+      setSelectedId(conv.id);
+    } else {
+      setConversations((prev) => prev.filter((c) => c.id !== conv.id));
+      if (selectedId === conv.id) setSelectedId(null);
+    }
+
+    if (isConfigured && user) {
+      try {
+        await respondToMessageRequest(conv.id, user.id, decision);
+      } catch (err) {
+        setError(formatAuthError(err));
+        void loadInbox();
+      }
+    }
+  };
+
+  const handleToggleMute = async (conv: ConversationSummary) => {
+    const nextMuted = !conv.viewerIsMuted;
+    setConversations((prev) =>
+      prev.map((c) => (c.id === conv.id ? { ...c, viewerIsMuted: nextMuted } : c)),
+    );
+    if (isConfigured && user) {
+      try {
+        await updateGroupConversationSettings(conv.id, user.id, {
+          isMuted: nextMuted,
+        });
+      } catch (err) {
+        setError(formatAuthError(err));
+      }
+    }
+  };
+
+  const handleComposeSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setComposeError(null);
+
+    if (composeMode === 'dm') {
+      const clean = targetUsername.replace(/^@/, '').trim();
+      if (clean.length < 2) {
+        setComposeError('Enter the username of the member you want to message.');
+        return;
+      }
+
+      if (!isConfigured || !user) {
+        const localConvId = `preview-dm-${Date.now()}`;
+        const newConv: ConversationSummary = {
+          id: localConvId,
+          type: 'dm',
+          title: `@${clean}`,
+          subtitle: 'Direct message',
+          avatarUrl: null,
+          pinnedNotice: null,
+          requireInviteApproval: true,
+          createdBy: 'preview-current-user',
+          createdAt: new Date().toISOString(),
+          viewerRequestStatus: 'accepted',
+          viewerIsMuted: false,
+          lastMessageText: initialDmBody.trim() || 'Started conversation',
+          lastMessageAt: new Date().toISOString(),
+          membersCount: 2,
+          participants: [],
+        };
+        setConversations((prev) => [newConv, ...prev]);
+        setFolder('direct');
+        setSelectedId(localConvId);
+        setComposeOpen(false);
+        setTargetUsername('');
+        setInitialDmBody('');
+        return;
+      }
+
+      setSubmittingCompose(true);
+      try {
+        const res = await startDirectConversation({
+          initiatorId: user.id,
+          targetUsername: clean,
+          initialMessage: initialDmBody,
+        });
+        setComposeOpen(false);
+        setTargetUsername('');
+        setInitialDmBody('');
+        await loadInbox();
+        setFolder('direct');
+        setSelectedId(res.conversationId);
+      } catch (err) {
+        setComposeError(formatAuthError(err));
+      } finally {
+        setSubmittingCompose(false);
+      }
+      return;
+    }
+
+    const parsedGroup = createGroupSchema.safeParse({
+      title: groupTitle,
+      requireInviteApproval: requireApproval,
+    });
+    if (!parsedGroup.success) {
+      setComposeError(parsedGroup.error.issues[0]?.message || 'Enter a valid group name.');
+      return;
+    }
+
+    if (!isConfigured || !user) {
+      const localGroupId = `preview-group-${Date.now()}`;
+      const newGroup: ConversationSummary = {
+        id: localGroupId,
+        type: 'group',
+        title: parsedGroup.data.title,
+        subtitle: '1 member · Active now',
+        avatarUrl: null,
+        pinnedNotice: 'Welcome to the group chat workspace!',
+        requireInviteApproval: parsedGroup.data.requireInviteApproval,
+        createdBy: 'preview-current-user',
+        createdAt: new Date().toISOString(),
+        viewerRequestStatus: 'accepted',
+        viewerIsMuted: false,
+        lastMessageText: 'Group created',
+        lastMessageAt: new Date().toISOString(),
+        membersCount: 1,
+        participants: [],
+      };
+      setConversations((prev) => [newGroup, ...prev]);
+      setComposeOpen(false);
+      setGroupTitle('');
+      navigate(`/messages/groups/${localGroupId}`);
+      return;
+    }
+
+    setSubmittingCompose(true);
+    try {
+      const res = await createGroupConversation({
+        creatorId: user.id,
+        title: parsedGroup.data.title,
+        requireInviteApproval: parsedGroup.data.requireInviteApproval,
+      });
+      setComposeOpen(false);
+      setGroupTitle('');
+      navigate(`/messages/groups/${res.conversationId}`);
+    } catch (err) {
+      setComposeError(formatAuthError(err));
+    } finally {
+      setSubmittingCompose(false);
+    }
+  };
+
+  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
+
+  return (
+    <AppShell
+      title="Messages"
+      primaryAction={
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            setComposeError(null);
+            setComposeOpen(true);
+          }}
+        >
+          <MaterialIcon name="edit_square" size="md" />
+          <span>New message</span>
+        </Button>
+      }
+    >
+      <div className="max-w-6xl flex flex-col gap-gutter-md">
+        {error && <ErrorBanner title="Messages notice" message={error} onRetry={loadInbox} />}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+          {/* Left Thread List */}
+          <Card surface="low" padding="md" className="lg:col-span-5 flex flex-col gap-gutter-md">
+            <div className="flex flex-col gap-gutter-sm">
+              <Input
+                icon="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search threads..."
+                aria-label="Search conversations"
+              />
+
+              <Tabs
+                variant="segmented"
+                activeId={folder}
+                onChange={(id) => {
+                  const next = id as InboxFolder;
+                  setFolder(next);
+                  const candidate =
+                    next === 'direct'
+                      ? directThreads[0]
+                      : next === 'groups'
+                        ? groupThreads[0]
+                        : requestThreads[0];
+                  if (candidate) setSelectedId(candidate.id);
+                }}
+                items={[
+                  { id: 'direct', label: 'Direct', count: directThreads.length },
+                  { id: 'groups', label: 'Groups', count: groupThreads.length },
+                  { id: 'requests', label: 'Requests', count: requestThreads.length },
+                ]}
+              />
+            </div>
+
+            {loadingInbox ? (
+              <LoadingSkeleton rows={4} />
+            ) : filteredFolderThreads.length === 0 ? (
+              <EmptyState
+                icon={folder === 'requests' ? 'mark_chat_unread' : 'chat_bubble_outline'}
+                title={
+                  folder === 'requests'
+                    ? 'No pending message requests'
+                    : folder === 'groups'
+                      ? 'No group chats yet'
+                      : 'No direct threads yet'
+                }
+                description={
+                  folder === 'requests'
+                    ? 'Youth Safeguard protection screens new message requests before allowing replies.'
+                    : 'Start a direct thread with a mutual follower or launch a team group chat.'
+                }
+                action={
+                  folder !== 'requests' ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setComposeMode(folder === 'groups' ? 'group' : 'dm');
+                        setComposeOpen(true);
+                      }}
+                    >
+                      {folder === 'groups' ? 'Create group' : 'New message'}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <div className="flex flex-col gap-1">
+                {filteredFolderThreads.map((conv) => {
+                  const active = conv.id === selectedId;
+                  return (
+                    <div
+                      key={conv.id}
+                      onClick={() => setSelectedId(conv.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedId(conv.id);
+                        }
+                      }}
+                      className={`p-gutter-sm rounded-lg border cursor-pointer transition-colors flex flex-col gap-gutter-xs ${
+                        active
+                          ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high border-light-primary dark:border-dark-primary'
+                          : 'bg-transparent border-transparent hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                      }`}
+                    >
+                      <div className="flex items-start gap-gutter-sm">
+                        {conv.type === 'group' ? (
+                          <div className="w-9 h-9 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
+                            <MaterialIcon name="groups" size="md" />
+                          </div>
+                        ) : (
+                          <Avatar src={conv.avatarUrl} name={conv.title} size="md" />
+                        )}
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-gutter-xs">
+                            <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                              {conv.title}
+                            </span>
+                            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
+                              {formatRelativeTime(conv.lastMessageAt)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-gutter-xs">
+                            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                              {conv.lastMessageText}
+                            </p>
+                            {conv.viewerIsMuted && (
+                              <MaterialIcon
+                                name="notifications_off"
+                                size="sm"
+                                className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {conv.viewerRequestStatus === 'pending' && (
+                        <div className="flex items-center justify-end gap-gutter-xs pt-1">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleRespondRequest(conv, 'declined');
+                            }}
+                          >
+                            Decline
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleRespondRequest(conv, 'accepted');
+                            }}
+                          >
+                            Accept
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          {/* Right Conversation Thread */}
+          <Card
+            surface="low"
+            padding="none"
+            className="lg:col-span-7 flex flex-col min-h-[540px] overflow-hidden"
+          >
+            {!activeConversation ? (
+              <div className="flex-1 flex items-center justify-center p-gutter-xl text-center">
+                <div className="flex flex-col items-center gap-gutter-sm max-w-sm">
+                  <MaterialIcon
+                    name="forum"
+                    size="xl"
+                    className="text-light-primary dark:text-dark-primary"
+                  />
+                  <h3 className="font-title text-title-md">Select a conversation</h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Pick a direct message, team group chat, or pending request on the left.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div className="flex items-center gap-gutter-sm min-w-0">
+                    {activeConversation.type === 'group' ? (
+                      <div className="w-9 h-9 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
+                        <MaterialIcon name="groups" size="md" />
+                      </div>
+                    ) : (
+                      <Avatar
+                        src={activeConversation.avatarUrl}
+                        name={activeConversation.title}
+                        size="md"
+                      />
+                    )}
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                        {activeConversation.title}
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {activeConversation.subtitle}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-gutter-xs shrink-0">
+                    {activeConversation.type === 'group' && (
+                      <Link to={`/messages/groups/${activeConversation.id}`}>
+                        <Button variant="secondary" size="sm">
+                          <MaterialIcon name="open_in_new" size="sm" />
+                          <span>Group view</span>
+                        </Button>
+                      </Link>
+                    )}
+                    <Button
+                      type="button"
+                      variant="icon"
+                      size="sm"
+                      aria-label={
+                        activeConversation.viewerIsMuted
+                          ? 'Unmute conversation'
+                          : 'Mute conversation'
+                      }
+                      onClick={() => void handleToggleMute(activeConversation)}
+                    >
+                      <MaterialIcon
+                        name={
+                          activeConversation.viewerIsMuted
+                            ? 'notifications_off'
+                            : 'notifications_active'
+                        }
+                        size="md"
+                      />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex-1 p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[420px]">
+                  {loadingThread ? (
+                    <LoadingSkeleton rows={3} />
+                  ) : messages.length === 0 ? (
+                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      No messages yet. Say hello below.
+                    </p>
+                  ) : (
+                    messages.map((msg) => {
+                      const isSelf = msg.senderId === viewerId;
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex items-end gap-gutter-xs ${
+                            isSelf ? 'justify-end' : 'justify-start'
+                          }`}
+                        >
+                          {!isSelf && (
+                            <Avatar
+                              src={msg.sender.avatarUrl}
+                              name={msg.sender.displayName}
+                              size="sm"
+                            />
+                          )}
+                          <div
+                            className={`max-w-[78%] rounded-xl px-gutter-md py-gutter-sm flex flex-col gap-0.5 ${
+                              isSelf
+                                ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
+                                : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                            }`}
+                          >
+                            {!isSelf && (
+                              <span className="font-label text-label-sm opacity-80">
+                                {msg.sender.displayName}
+                              </span>
+                            )}
+                            <p className="font-body text-body-md text-pretty">{msg.body}</p>
+                            <span className="font-mono text-[11px] opacity-75 self-end tabular-nums">
+                              {formatRelativeTime(msg.createdAt)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {activeConversation.viewerRequestStatus === 'pending' ? (
+                  <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                        Accept message request to reply
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Protected by Youth Safeguard DM permissions.
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-gutter-xs">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void handleRespondRequest(activeConversation, 'declined')}
+                      >
+                        Decline
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => void handleRespondRequest(activeConversation, 'accepted')}
+                      >
+                        Accept request
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handleSendMessage}
+                    className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
+                  >
+                    <input
+                      type="text"
+                      value={composerText}
+                      onChange={(e) => setComposerText(e.target.value)}
+                      placeholder={`Message ${activeConversation.title}...`}
+                      aria-label="Message text"
+                      className="flex-1 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={sending || !composerText.trim()}
+                    >
+                      {sending ? 'Sending...' : 'Send'}
+                    </Button>
+                  </form>
+                )}
+              </>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* New Message / Group Modal */}
+      <Modal
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        title="Start a conversation"
+      >
+        <div className="flex flex-col gap-gutter-md">
+          <Tabs
+            variant="segmented"
+            activeId={composeMode}
+            onChange={(id) => {
+              setComposeMode(id as ComposeMode);
+              setComposeError(null);
+            }}
+            items={[
+              { id: 'dm', label: 'Direct message', icon: 'person' },
+              { id: 'group', label: 'New group chat', icon: 'groups' },
+            ]}
+          />
+
+          {composeError && <ErrorBanner title="Could not start chat" message={composeError} />}
+
+          {composeMode === 'dm' ? (
+            <form onSubmit={handleComposeSubmit} className="flex flex-col gap-gutter-md" noValidate>
+              <div className="p-gutter-sm rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-start gap-gutter-xs">
+                <MaterialIcon
+                  name="verified_user"
+                  size="md"
+                  className="text-light-primary dark:text-dark-primary shrink-0 mt-0.5"
+                />
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-label text-label-md">Youth Safeguard Protection</span>
+                    <Badge variant="success">Active</Badge>
+                  </div>
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    New direct messages to youth accounts require mutual following or recipient approval.
+                  </span>
+                </div>
+              </div>
+
+              <Input
+                label="Recipient username"
+                value={targetUsername}
+                onChange={(e) => setTargetUsername(e.target.value)}
+                placeholder="e.g., amara_robotics"
+                required
+              />
+
+              <Textarea
+                label="First message"
+                rows={3}
+                value={initialDmBody}
+                onChange={(e) => setInitialDmBody(e.target.value)}
+                placeholder="Write a polite greeting or project question..."
+              />
+
+              <div className="flex justify-end gap-gutter-sm">
+                <Button type="button" variant="ghost" onClick={() => setComposeOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" disabled={submittingCompose}>
+                  {submittingCompose ? 'Starting...' : 'Send message'}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleComposeSubmit} className="flex flex-col gap-gutter-md" noValidate>
+              <Input
+                label="Group name"
+                value={groupTitle}
+                onChange={(e) => setGroupTitle(e.target.value)}
+                placeholder="e.g., Robotics Capstone Team"
+                required
+              />
+
+              <label className="flex items-center gap-gutter-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={requireApproval}
+                  onChange={(e) => setRequireApproval(e.target.checked)}
+                  className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                />
+                <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  Require admin approval for new member invites
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-gutter-sm">
+                <Button type="button" variant="ghost" onClick={() => setComposeOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" disabled={submittingCompose}>
+                  {submittingCompose ? 'Creating...' : 'Create group'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Modal>
+    </AppShell>
+  );
+}

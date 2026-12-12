@@ -1,0 +1,363 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { AppShell } from '../../../components/layout/AppShell';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  LoadingSkeleton,
+  MaterialIcon,
+} from '../../../components/ui';
+import { useAuth } from '../../../contexts/AuthContext';
+import { formatAuthError } from '../../../services/authService';
+import {
+  fetchConversationMessages,
+  fetchConversationsInbox,
+  sendDirectMessage,
+  subscribeConversationMessages,
+  updateGroupConversationSettings,
+} from '../../../services/messagesService';
+import { formatRelativeTime } from '../../../services/socialService';
+import type { ConversationSummary, DirectMessageItem } from '../../../types/domain';
+
+export function MessagesGroupPage() {
+  const { conversationId } = useParams<{ conversationId: string }>();
+  const { user, profile, isConfigured } = useAuth();
+
+  const [conversation, setConversation] = useState<ConversationSummary | null>(null);
+  const [messages, setMessages] = useState<DirectMessageItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [messageInput, setMessageInput] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const loadGroup = useCallback(async () => {
+    if (!conversationId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [inboxRes, msgRes] = await Promise.all([
+        fetchConversationsInbox(user?.id ?? null),
+        fetchConversationMessages(conversationId),
+      ]);
+      const match =
+        inboxRes.conversations.find((c) => c.id === conversationId) ??
+        inboxRes.conversations.find((c) => c.type === 'group') ??
+        null;
+      setConversation(match);
+      setMessages(msgRes);
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [conversationId, user?.id]);
+
+  useEffect(() => {
+    void loadGroup();
+  }, [loadGroup]);
+
+  useEffect(() => {
+    if (!conversationId) return;
+    const unsubscribe = subscribeConversationMessages(conversationId, (incoming) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
+      );
+    });
+    return unsubscribe;
+  }, [conversationId]);
+
+  const handleSend = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!conversationId || !conversation) return;
+    const trimmed = messageInput.trim();
+    if (!trimmed) return;
+
+    const senderSummary = {
+      id: user?.id ?? 'preview-current-user',
+      displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+      username: profile?.username || 'jordan_builds',
+      avatarUrl: profile?.avatarUrl ?? null,
+      primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    if (!isConfigured || !user) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `pm-group-${Date.now()}`,
+          conversationId,
+          senderId: senderSummary.id,
+          sender: senderSummary,
+          body: trimmed,
+          attachmentUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setMessageInput('');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const sent = await sendDirectMessage({
+        conversationId,
+        senderId: user.id,
+        senderSummary,
+        body: trimmed,
+      });
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      setMessageInput('');
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleToggleMuted = async () => {
+    if (!conversation) return;
+    const nextMuted = !conversation.viewerIsMuted;
+    setConversation((prev) => (prev ? { ...prev, viewerIsMuted: nextMuted } : prev));
+    if (isConfigured && user) {
+      try {
+        await updateGroupConversationSettings(conversation.id, user.id, {
+          isMuted: nextMuted,
+        });
+      } catch (err) {
+        setError(formatAuthError(err));
+      }
+    }
+  };
+
+  const handleToggleApproval = async () => {
+    if (!conversation) return;
+    const nextApproval = !conversation.requireInviteApproval;
+    setConversation((prev) =>
+      prev ? { ...prev, requireInviteApproval: nextApproval } : prev,
+    );
+    if (isConfigured && user) {
+      try {
+        await updateGroupConversationSettings(conversation.id, user.id, {
+          requireInviteApproval: nextApproval,
+        });
+      } catch (err) {
+        setError(formatAuthError(err));
+      }
+    }
+  };
+
+  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
+
+  return (
+    <AppShell title={conversation?.title || 'Group Chat'}>
+      <div className="max-w-6xl flex flex-col gap-gutter-lg">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <Link
+            to="/messages"
+            className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+          >
+            <MaterialIcon name="arrow_back" size="md" />
+            <span>Back to Messages</span>
+          </Link>
+        </div>
+
+        {error && <ErrorBanner title="Group chat notice" message={error} onRetry={loadGroup} />}
+
+        {loading ? (
+          <LoadingSkeleton rows={5} />
+        ) : !conversation ? (
+          <EmptyState
+            icon="groups"
+            title="Group chat not found"
+            description="You may not be a participant in this group workspace."
+            action={
+              <Link to="/messages">
+                <Button variant="primary">Return to Messages</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            {/* Group Stream */}
+            <div className="lg:col-span-8 flex flex-col gap-gutter-md">
+              {conversation.pinnedNotice && (
+                <Card
+                  surface="base"
+                  padding="md"
+                  className="flex items-center justify-between gap-gutter-sm"
+                >
+                  <div className="flex items-center gap-gutter-sm">
+                    <MaterialIcon
+                      name="push_pin"
+                      size="md"
+                      className="text-light-primary dark:text-dark-primary shrink-0"
+                    />
+                    <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                      {conversation.pinnedNotice}
+                    </span>
+                  </div>
+                  <Badge variant="neutral">Pinned</Badge>
+                </Card>
+              )}
+
+              <Card
+                surface="low"
+                padding="none"
+                className="flex flex-col min-h-[500px] overflow-hidden"
+              >
+                <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div className="flex flex-col">
+                    <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                      {conversation.title}
+                    </h2>
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                      {conversation.membersCount} members
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex-1 p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[420px]">
+                  {messages.length === 0 ? (
+                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      No messages in this group yet. Share an update with your team!
+                    </p>
+                  ) : (
+                    messages.map((msg) => {
+                      const isSelf = msg.senderId === viewerId;
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex items-start gap-gutter-sm ${
+                            isSelf ? 'justify-end' : 'justify-start'
+                          }`}
+                        >
+                          {!isSelf && (
+                            <Avatar
+                              src={msg.sender.avatarUrl}
+                              name={msg.sender.displayName}
+                              size="sm"
+                            />
+                          )}
+                          <div
+                            className={`max-w-[78%] rounded-xl px-gutter-md py-gutter-sm flex flex-col gap-0.5 ${
+                              isSelf
+                                ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
+                                : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
+                            }`}
+                          >
+                            {!isSelf && (
+                              <span className="font-label text-label-md">
+                                {msg.sender.displayName}
+                              </span>
+                            )}
+                            <p className="font-body text-body-md text-pretty">{msg.body}</p>
+                            <span className="font-mono text-[11px] opacity-75 self-end tabular-nums">
+                              {formatRelativeTime(msg.createdAt)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <form
+                  onSubmit={handleSend}
+                  className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
+                >
+                  <input
+                    type="text"
+                    value={messageInput}
+                    onChange={(e) => setMessageInput(e.target.value)}
+                    placeholder={`Message ${conversation.title}...`}
+                    aria-label="Group message"
+                    className="flex-1 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                  />
+                  <Button type="submit" variant="primary" disabled={sending || !messageInput.trim()}>
+                    {sending ? 'Sending...' : 'Send'}
+                  </Button>
+                </form>
+              </Card>
+            </div>
+
+            {/* Right Panel: Settings & Members */}
+            <aside className="lg:col-span-4 flex flex-col gap-gutter-md">
+              <Card surface="low" padding="lg" className="flex flex-col gap-gutter-sm">
+                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                  Group settings
+                </h3>
+
+                <label className="flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
+                  <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Mute group alerts
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={conversation.viewerIsMuted}
+                    onChange={() => void handleToggleMuted()}
+                    className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
+                  <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Admin approval for invites
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={conversation.requireInviteApproval}
+                    onChange={() => void handleToggleApproval()}
+                    className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                  />
+                </label>
+              </Card>
+
+              <Card surface="low" padding="lg" className="flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    Members
+                  </h3>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {conversation.participants.length}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-gutter-xs">
+                  {conversation.participants.map((member) => (
+                    <div
+                      key={member.userId}
+                      className="flex items-center justify-between gap-gutter-sm py-1.5"
+                    >
+                      <div className="flex items-center gap-gutter-xs min-w-0">
+                        <Avatar
+                          src={member.profile.avatarUrl}
+                          name={member.profile.displayName}
+                          size="sm"
+                        />
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                            {member.profile.displayName}
+                          </span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                            @{member.profile.username}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge variant={member.role === 'admin' ? 'success' : 'neutral'}>
+                        {member.role === 'admin' ? 'Admin' : 'Member'}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </aside>
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}

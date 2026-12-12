@@ -1,0 +1,307 @@
+import type { User } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
+import type {
+  NotificationSettings,
+  PlatformRole,
+  PrimaryRole,
+  ThemeMode,
+  UserPreferences,
+  UserProfile,
+} from '../types/domain';
+
+export const signInSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address.'),
+  password: z.string().min(8, 'Password must be at least 8 characters long.'),
+});
+
+export const signUpSchema = z.object({
+  fullName: z.string().trim().min(2, 'Please enter your full name.'),
+  email: z.string().trim().email('Please enter a valid email address.'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long.')
+    .regex(/[A-Za-z]/, 'Include at least one letter in your password.')
+    .regex(/[0-9]/, 'Include at least one number in your password.'),
+  acceptedTerms: z.literal(true, {
+    error: 'You must agree to the Terms & Conditions and Privacy Policy.',
+  }),
+});
+
+export const emailOnlySchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address.'),
+});
+
+export const otpSchema = z.object({
+  email: z.string().trim().email('Please enter your email address first.'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the full 6-digit numeric verification code.'),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z.string().min(8, 'Password must be at least 8 characters long.'),
+    confirmPassword: z.string().min(8, 'Please confirm your new password.'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords must match.',
+    path: ['confirmPassword'],
+  });
+
+export function formatAuthError(error: unknown): string {
+  let msg = '';
+  if (error instanceof Error) {
+    msg = error.message;
+  } else if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof (error as { message?: unknown }).message === 'string'
+  ) {
+    msg = (error as { message: string }).message;
+  }
+
+  if (isSchemaMissingError(error)) {
+    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 007_profile_settings_support_policies.sql in your Supabase SQL Editor, then retry.';
+  }
+
+  if (msg) {
+    const lower = msg.toLowerCase();
+    if (lower.includes('invalid login credentials')) {
+      return 'The email or password you entered does not match our records.';
+    }
+    if (lower.includes('email not confirmed')) {
+      return 'Please verify your email address before signing in. You can enter your 6-digit code or resend the email.';
+    }
+    if (lower.includes('user already registered')) {
+      return 'An account with this email already exists. Try signing in instead.';
+    }
+    return msg;
+  }
+
+  return 'Unable to complete this request. Please try again.';
+}
+
+function getAppOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return (import.meta.env.VITE_APP_URL as string | undefined) || '';
+}
+
+function mapProfileRow(row: Record<string, unknown>): UserProfile {
+  return {
+    id: String(row.id),
+    username: typeof row.username === 'string' ? row.username : '',
+    firstName: typeof row.first_name === 'string' ? row.first_name : '',
+    lastName: typeof row.last_name === 'string' ? row.last_name : '',
+    displayName: typeof row.display_name === 'string' ? row.display_name : '',
+    bio: typeof row.bio === 'string' ? row.bio : '',
+    avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
+    dateOfBirth: typeof row.date_of_birth === 'string' ? row.date_of_birth : null,
+    isMinor: Boolean(row.is_minor),
+    primaryRole: (row.primary_role as PrimaryRole) || 'learner',
+    platformRole: (row.platform_role as PlatformRole) || 'user',
+    onboardingCompleted: Boolean(row.onboarding_completed),
+  };
+}
+
+function mapPreferencesRow(row: Record<string, unknown>): UserPreferences {
+  const notif = (row.notification_settings as Partial<NotificationSettings> | null) || {};
+  return {
+    theme: (row.theme as ThemeMode) === 'light' ? 'light' : 'dark',
+    readerFontSize: (row.reader_font_size as 'sm' | 'md' | 'lg') || 'md',
+    reducedMotion: Boolean(row.reduced_motion),
+    alwaysShowCaptions:
+      row.always_show_captions === undefined ? true : Boolean(row.always_show_captions),
+    showOnlineStatus:
+      row.show_online_status === undefined ? true : Boolean(row.show_online_status),
+    dmPermission: (row.dm_permission as 'everyone' | 'followers' | 'none') || 'followers',
+    discoverableProfile: row.discoverable_profile === undefined ? true : Boolean(row.discoverable_profile),
+    notificationSettings: {
+      replies: notif.replies ?? true,
+      mentions: notif.mentions ?? true,
+      events: notif.events ?? true,
+      live: notif.live ?? true,
+      digest: notif.digest ?? false,
+    },
+  };
+}
+
+export async function signInWithPassword(email: string, password: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export async function signUpWithEmail(fullName: string, email: string, password: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const origin = getAppOrigin();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: origin ? `${origin}/auth/verify` : undefined,
+      data: {
+        full_name: fullName.trim(),
+      },
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function sendEmailOtp(email: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const origin = getAppOrigin();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: origin ? `${origin}/auth/verify` : undefined,
+    },
+  });
+  if (error) throw error;
+}
+
+export async function verifyEmailOtp(email: string, token: string, type: 'signup' | 'email' = 'signup') {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function resendVerificationEmail(email: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const origin = getAppOrigin();
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: {
+      emailRedirectTo: origin ? `${origin}/auth/verify` : undefined,
+    },
+  });
+  if (error) throw error;
+}
+
+export async function sendPasswordResetEmail(email: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const origin = getAppOrigin();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: origin ? `${origin}/auth/recovery` : undefined,
+  });
+  if (error) throw error;
+}
+
+export async function updateAccountPassword(newPassword: string) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const { data, error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function signOutAccount() {
+  if (!isSupabaseConfigured || !supabase) return;
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+export async function fetchOrCreateUserRecord(user: User): Promise<{
+  profile: UserProfile | null;
+  preferences: UserPreferences | null;
+}> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { profile: null, preferences: null };
+  }
+
+  const { data: existingProfile, error: profileErr } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (profileErr) {
+    throw profileErr;
+  }
+
+  let profileRow = existingProfile as Record<string, unknown> | null;
+
+  if (!profileRow) {
+    const fullName =
+      typeof user.user_metadata?.full_name === 'string'
+        ? user.user_metadata.full_name.trim()
+        : '';
+    const parts = fullName.split(/\s+/).filter(Boolean);
+    const firstName = parts[0] || '';
+    const lastName = parts.slice(1).join(' ');
+
+    const { data: inserted, error: insertErr } = await supabase
+      .from('profiles')
+      .upsert(
+        {
+          id: user.id,
+          first_name: firstName,
+          last_name: lastName,
+          display_name: fullName,
+          onboarding_completed: false,
+        },
+        { onConflict: 'id' },
+      )
+      .select('*')
+      .single();
+
+    if (insertErr) throw insertErr;
+    profileRow = inserted as Record<string, unknown>;
+  }
+
+  const { data: existingPrefs, error: prefsErr } = await supabase
+    .from('user_preferences')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (prefsErr) {
+    throw prefsErr;
+  }
+
+  let prefsRow = existingPrefs as Record<string, unknown> | null;
+
+  if (!prefsRow) {
+    const { data: insertedPrefs, error: insertPrefsErr } = await supabase
+      .from('user_preferences')
+      .upsert({ user_id: user.id }, { onConflict: 'user_id' })
+      .select('*')
+      .single();
+
+    if (insertPrefsErr) throw insertPrefsErr;
+    prefsRow = insertedPrefs as Record<string, unknown>;
+  }
+
+  return {
+    profile: mapProfileRow(profileRow),
+    preferences: mapPreferencesRow(prefsRow),
+  };
+}

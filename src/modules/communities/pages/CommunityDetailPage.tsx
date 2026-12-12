@@ -1,0 +1,630 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AppShell } from '../../../components/layout/AppShell';
+import {
+  Avatar,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  Input,
+  LoadingSkeleton,
+  MaterialIcon,
+  Tabs,
+  Textarea,
+} from '../../../components/ui';
+import { useAuth } from '../../../contexts/AuthContext';
+import { formatAuthError } from '../../../services/authService';
+import {
+  COMMUNITY_CHANNELS,
+  createCommunityDiscussion,
+  createDiscussionSchema,
+  fetchCommunityBySlug,
+  fetchCommunityChatMessages,
+  fetchCommunityDiscussions,
+  sendCommunityChatMessage,
+  subscribeCommunityChat,
+  toggleJoinCommunity,
+} from '../../../services/communitiesService';
+import {
+  deletePost,
+  fetchHomeFeed,
+  formatRelativeTime,
+  togglePostBookmark,
+  togglePostReaction,
+  updatePost,
+} from '../../../services/socialService';
+import type {
+  CommunityChatMessage,
+  CommunityDiscussion,
+  CommunitySummary,
+  FeedPost,
+} from '../../../types/domain';
+import { CreatePostModal } from '../../home/components/CreatePostModal';
+import { PostCard } from '../../home/components/PostCard';
+
+type CommunityTab = 'feed' | 'discussions' | 'chat';
+
+export function CommunityDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const { user, profile, isConfigured } = useAuth();
+
+  const [community, setCommunity] = useState<CommunitySummary | null>(null);
+  const [activeTab, setActiveTab] = useState<CommunityTab>('feed');
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [discussions, setDiscussions] = useState<CommunityDiscussion[]>([]);
+  const [activeChannel, setActiveChannel] = useState<string>(COMMUNITY_CHANNELS[0]);
+  const [messages, setMessages] = useState<CommunityChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [postModalOpen, setPostModalOpen] = useState(false);
+  const [showDiscussionForm, setShowDiscussionForm] = useState(false);
+  const [discTitle, setDiscTitle] = useState('');
+  const [discBody, setDiscBody] = useState('');
+  const [discError, setDiscError] = useState<string | null>(null);
+  const [submittingDisc, setSubmittingDisc] = useState(false);
+
+  const [chatInput, setChatInput] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
+  const [coverFailed, setCoverFailed] = useState(false);
+
+  const loadCommunity = useCallback(async () => {
+    if (!slug) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const commRes = await fetchCommunityBySlug(slug, user?.id ?? null);
+      setCommunity(commRes.community);
+      if (commRes.community) {
+        const [feedRes, discRes] = await Promise.all([
+          fetchHomeFeed({
+            filter: 'all',
+            viewerId: user?.id ?? null,
+            communityId: commRes.community.id,
+          }),
+          fetchCommunityDiscussions(commRes.community.id),
+        ]);
+        setPosts(feedRes.posts);
+        setDiscussions(discRes);
+      }
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [slug, user?.id]);
+
+  useEffect(() => {
+    void loadCommunity();
+  }, [loadCommunity]);
+
+  useEffect(() => {
+    if (!community) return;
+    let active = true;
+    fetchCommunityChatMessages(community.id, activeChannel)
+      .then((rows) => {
+        if (active) setMessages(rows);
+      })
+      .catch((err) => {
+        if (active) setError(formatAuthError(err));
+      });
+
+    const unsubscribe = subscribeCommunityChat(community.id, activeChannel, (incoming) => {
+      setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [activeChannel, community]);
+
+  const handleToggleJoin = async () => {
+    if (!community) return;
+    if (isConfigured && !user) {
+      navigate(`/auth/signin?next=/communities/${community.slug}`);
+      return;
+    }
+
+    const nextStatus = community.viewerMembershipStatus === 'active' ? 'none' : 'active';
+    setCommunity((prev) =>
+      prev
+        ? {
+            ...prev,
+            viewerMembershipStatus: nextStatus,
+            membersCount: Math.max(1, prev.membersCount + (nextStatus === 'active' ? 1 : -1)),
+          }
+        : prev,
+    );
+
+    if (isConfigured && user) {
+      try {
+        await toggleJoinCommunity(community.id, user.id, community.viewerMembershipStatus);
+      } catch (err) {
+        setError(formatAuthError(err));
+        void loadCommunity();
+      }
+    }
+  };
+
+  const handleCreateDiscussion = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!community) return;
+    setDiscError(null);
+
+    const parsed = createDiscussionSchema.safeParse({ title: discTitle, body: discBody });
+    if (!parsed.success) {
+      setDiscError(parsed.error.issues[0]?.message || 'Please complete your discussion post.');
+      return;
+    }
+
+    const authorSummary = {
+      id: user?.id ?? 'preview-current-user',
+      displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+      username: profile?.username || 'jordan_builds',
+      avatarUrl: profile?.avatarUrl ?? null,
+      primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    if (!isConfigured || !user) {
+      setDiscussions((prev) => [
+        {
+          id: `preview-disc-${Date.now()}`,
+          communityId: community.id,
+          authorId: authorSummary.id,
+          author: authorSummary,
+          title: parsed.data.title,
+          body: parsed.data.body,
+          isPinned: false,
+          isLocked: false,
+          repliesCount: 0,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      setDiscTitle('');
+      setDiscBody('');
+      setShowDiscussionForm(false);
+      return;
+    }
+
+    setSubmittingDisc(true);
+    try {
+      const created = await createCommunityDiscussion({
+        communityId: community.id,
+        authorId: user.id,
+        authorSummary,
+        title: parsed.data.title,
+        body: parsed.data.body,
+      });
+      setDiscussions((prev) => [created, ...prev]);
+      setDiscTitle('');
+      setDiscBody('');
+      setShowDiscussionForm(false);
+    } catch (err) {
+      setDiscError(formatAuthError(err));
+    } finally {
+      setSubmittingDisc(false);
+    }
+  };
+
+  const handleSendChat = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!community) return;
+    const trimmed = chatInput.trim();
+    if (!trimmed) return;
+
+    const senderSummary = {
+      id: user?.id ?? 'preview-current-user',
+      displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+      username: profile?.username || 'jordan_builds',
+      avatarUrl: profile?.avatarUrl ?? null,
+      primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    if (!isConfigured || !user) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `preview-msg-${Date.now()}`,
+          communityId: community.id,
+          channelName: activeChannel,
+          senderId: senderSummary.id,
+          sender: senderSummary,
+          body: trimmed,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+
+    setSendingChat(true);
+    try {
+      const sent = await sendCommunityChatMessage({
+        communityId: community.id,
+        channelName: activeChannel,
+        senderId: user.id,
+        senderSummary,
+        body: trimmed,
+      });
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      setChatInput('');
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
+  const isMember = community?.viewerMembershipStatus === 'active';
+  const canManage =
+    community?.viewerRole === 'owner' ||
+    community?.viewerRole === 'moderator' ||
+    !isConfigured;
+
+  return (
+    <AppShell
+      title={community?.name || 'Community'}
+      primaryAction={
+        community && (
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setPostModalOpen(true)}
+          >
+            <MaterialIcon name="add" size="md" />
+            <span>Post update</span>
+          </Button>
+        )
+      }
+    >
+      <div className="max-w-5xl flex flex-col gap-gutter-lg">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <Link
+            to="/communities"
+            className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+          >
+            <MaterialIcon name="arrow_back" size="md" />
+            <span>Back to Communities</span>
+          </Link>
+
+          {community && canManage && (
+            <Link
+              to={`/communities/${community.slug}/manage`}
+              className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline"
+            >
+              <MaterialIcon name="tune" size="md" />
+              <span>Members &amp; moderation</span>
+            </Link>
+          )}
+        </div>
+
+        {error && <ErrorBanner title="Community update error" message={error} />}
+
+        {loading ? (
+          <LoadingSkeleton rows={5} />
+        ) : !community ? (
+          <EmptyState
+            icon="groups"
+            title="Community not found"
+            description="This community may be private or no longer exists."
+            action={
+              <Link to="/communities">
+                <Button variant="primary">Browse directory</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <>
+            {/* Community Banner */}
+            <Card surface="low" padding="none" className="overflow-hidden">
+              {community.coverUrl && !coverFailed ? (
+                <img
+                  src={community.coverUrl}
+                  alt={community.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setCoverFailed(true)}
+                  className="w-full h-44 object-cover"
+                />
+              ) : (
+                <div className="w-full h-44 bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center">
+                  <MaterialIcon name="groups" size="xl" className="text-light-primary dark:text-dark-primary" />
+                </div>
+              )}
+
+              <div className="p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                    {community.name}
+                  </h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {community.membersCount.toLocaleString()} members ·{' '}
+                    {community.youthSafeOnly ? 'Youth-Safe Moderated' : 'Open'} ·{' '}
+                    {community.isPrivate ? 'Private' : 'Public'}
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant={isMember ? 'secondary' : 'primary'}
+                  onClick={handleToggleJoin}
+                >
+                  {isMember ? 'Joined' : 'Join community'}
+                </Button>
+              </div>
+            </Card>
+
+            {/* Workspace Tabs */}
+            <Tabs
+              activeId={activeTab}
+              onChange={(id) => setActiveTab(id as CommunityTab)}
+              items={[
+                { id: 'feed', label: 'Feed', icon: 'dynamic_feed' },
+                { id: 'discussions', label: 'Discussions', icon: 'forum' },
+                { id: 'chat', label: 'Chatrooms', icon: 'chat' },
+              ]}
+            />
+
+            {/* Tab 1: Community Feed */}
+            {activeTab === 'feed' && (
+              <section className="flex flex-col gap-gutter-md">
+                {posts.length === 0 ? (
+                  <EmptyState
+                    icon="dynamic_feed"
+                    title="No posts in this community yet"
+                    description="Share a project update or question with fellow members."
+                    action={
+                      <Button variant="primary" onClick={() => setPostModalOpen(true)}>
+                        Post update
+                      </Button>
+                    }
+                  />
+                ) : (
+                  posts.map((post) => (
+                    <PostCard
+                      key={post.id}
+                      post={post}
+                      currentUserId={user?.id ?? profile?.id ?? 'preview-current-user'}
+                      onToggleLike={async (target) => {
+                        const nextLiked = !target.viewerHasLiked;
+                        setPosts((prev) =>
+                          prev.map((p) =>
+                            p.id === target.id
+                              ? {
+                                  ...p,
+                                  viewerHasLiked: nextLiked,
+                                  likesCount: Math.max(0, p.likesCount + (nextLiked ? 1 : -1)),
+                                }
+                              : p,
+                          ),
+                        );
+                        if (isConfigured && user) {
+                          await togglePostReaction(target.id, user.id, target.viewerHasLiked);
+                        }
+                      }}
+                      onToggleSave={async (target) => {
+                        const nextSaved = !target.viewerHasSaved;
+                        setPosts((prev) =>
+                          prev.map((p) =>
+                            p.id === target.id
+                              ? {
+                                  ...p,
+                                  viewerHasSaved: nextSaved,
+                                  savesCount: Math.max(0, p.savesCount + (nextSaved ? 1 : -1)),
+                                }
+                              : p,
+                          ),
+                        );
+                        if (isConfigured && user) {
+                          await togglePostBookmark(target.id, user.id, target.viewerHasSaved);
+                        }
+                      }}
+                      onUpdatePost={async (postId, nextBody) => {
+                        setPosts((prev) =>
+                          prev.map((p) => (p.id === postId ? { ...p, body: nextBody } : p)),
+                        );
+                        if (isConfigured && user) {
+                          await updatePost(postId, user.id, nextBody);
+                        }
+                      }}
+                      onDeletePost={async (postId) => {
+                        setPosts((prev) => prev.filter((p) => p.id !== postId));
+                        if (isConfigured && user) {
+                          await deletePost(postId, user.id);
+                        }
+                      }}
+                    />
+                  ))
+                )}
+              </section>
+            )}
+
+            {/* Tab 2: Discussions */}
+            {activeTab === 'discussions' && (
+              <section className="flex flex-col gap-gutter-md">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Structured questions &amp; mentor guides
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowDiscussionForm((prev) => !prev)}
+                  >
+                    {showDiscussionForm ? 'Cancel' : 'Start discussion'}
+                  </Button>
+                </div>
+
+                {showDiscussionForm && (
+                  <Card surface="low" padding="lg">
+                    <form onSubmit={handleCreateDiscussion} className="flex flex-col gap-gutter-sm" noValidate>
+                      <Input
+                        label="Topic title"
+                        value={discTitle}
+                        onChange={(e) => setDiscTitle(e.target.value)}
+                        placeholder="e.g., Best beginner microcontroller for Python?"
+                        required
+                      />
+                      <Textarea
+                        label="Question or topic details"
+                        rows={3}
+                        value={discBody}
+                        onChange={(e) => setDiscBody(e.target.value)}
+                        placeholder="Add context so mentors and peers can help..."
+                        required
+                      />
+                      {discError && <ErrorBanner title="Could not post topic" message={discError} />}
+                      <div className="flex justify-end">
+                        <Button type="submit" variant="primary" disabled={submittingDisc}>
+                          {submittingDisc ? 'Posting...' : 'Publish discussion'}
+                        </Button>
+                      </div>
+                    </form>
+                  </Card>
+                )}
+
+                {discussions.length === 0 ? (
+                  <EmptyState
+                    icon="forum"
+                    title="No discussions started yet"
+                    description="Ask a question or kick off a study thread for this community."
+                    action={
+                      <Button variant="primary" onClick={() => setShowDiscussionForm(true)}>
+                        Start discussion
+                      </Button>
+                    }
+                  />
+                ) : (
+                  discussions.map((disc) => (
+                    <Card key={disc.id} surface="low" padding="md" className="flex flex-col gap-gutter-xs">
+                      <div className="flex items-start justify-between gap-gutter-sm">
+                        <div className="flex flex-col gap-0.5">
+                          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                            {disc.title}
+                          </h3>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                            Started by {disc.author.displayName} · {formatRelativeTime(disc.createdAt)} ·{' '}
+                            {disc.repliesCount} replies
+                          </span>
+                        </div>
+                        <span className="font-label text-label-md text-light-primary dark:text-dark-primary shrink-0">
+                          {disc.isPinned ? 'Pinned' : 'Open'}
+                        </span>
+                      </div>
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {disc.body}
+                      </p>
+                    </Card>
+                  ))
+                )}
+              </section>
+            )}
+
+            {/* Tab 3: Community Chatrooms */}
+            {activeTab === 'chat' && (
+              <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
+                <Card surface="low" padding="md" className="md:col-span-4 flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                    Channels
+                  </span>
+                  {COMMUNITY_CHANNELS.map((channel) => {
+                    const active = activeChannel === channel;
+                    return (
+                      <button
+                        key={channel}
+                        type="button"
+                        onClick={() => setActiveChannel(channel)}
+                        className={`text-left px-gutter-sm py-1.5 rounded font-label text-label-lg cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
+                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                        }`}
+                      >
+                        # {channel}
+                      </button>
+                    );
+                  })}
+                </Card>
+
+                <Card
+                  surface="low"
+                  padding="md"
+                  className="md:col-span-8 flex flex-col justify-between gap-gutter-md min-h-[280px]"
+                >
+                  <div className="flex flex-col gap-gutter-sm">
+                    {messages.length === 0 ? (
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        No messages in #{activeChannel} yet. Say hello to start the conversation.
+                      </p>
+                    ) : (
+                      messages.map((msg) => (
+                        <div key={msg.id} className="flex items-start gap-gutter-sm">
+                          <Avatar src={msg.sender.avatarUrl} name={msg.sender.displayName} size="sm" />
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                              {msg.sender.displayName} ·{' '}
+                              <span className="font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                                {formatRelativeTime(msg.createdAt)}
+                              </span>
+                            </span>
+                            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+                              {msg.body}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {isConfigured && !isMember ? (
+                    <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Join this community to send messages in #{activeChannel}.
+                      </span>
+                      <Button type="button" variant="primary" size="sm" onClick={handleToggleJoin}>
+                        Join community
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSendChat} className="flex gap-gutter-sm">
+                      <input
+                        type="text"
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder={`Message #${activeChannel}`}
+                        aria-label={`Message #${activeChannel}`}
+                        className="flex-1 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                      />
+                      <Button type="submit" variant="primary" disabled={sendingChat || !chatInput.trim()}>
+                        {sendingChat ? 'Sending...' : 'Send'}
+                      </Button>
+                    </form>
+                  )}
+                </Card>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+
+      {community && (
+        <CreatePostModal
+          open={postModalOpen}
+          onClose={() => setPostModalOpen(false)}
+          communities={[community]}
+          defaultCommunityId={community.id}
+          onCreated={(created) => {
+            if (created.moderationStatus === 'approved') {
+              setPosts((prev) => [created, ...prev]);
+            }
+          }}
+        />
+      )}
+    </AppShell>
+  );
+}

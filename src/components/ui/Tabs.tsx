@@ -1,0 +1,90 @@
+import { MaterialIcon } from './MaterialIcon';
+
+export interface TabItem {
+  id: string;
+  label: string;
+  icon?: string;
+  count?: number;
+}
+
+interface TabsProps {
+  items: TabItem[];
+  activeId: string;
+  onChange: (id: string) => void;
+  variant?: 'underline' | 'segmented';
+  className?: string;
+}
+
+export function Tabs({
+  items,
+  activeId,
+  onChange,
+  variant = 'underline',
+  className = '',
+}: TabsProps) {
+  if (variant === 'segmented') {
+    return (
+      <div
+        role="tablist"
+        className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant ${className}`}
+      >
+        {items.map((item) => {
+          const isActive = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onChange(item.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+                isActive
+                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              {item.icon && <MaterialIcon name={item.icon} size="sm" />}
+              <span>{item.label}</span>
+              {typeof item.count === 'number' && (
+                <span className="tabular-nums opacity-75">({item.count})</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="tablist"
+      className={`flex items-center gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto ${className}`}
+    >
+      {items.map((item) => {
+        const isActive = item.id === activeId;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onChange(item.id)}
+            className={`inline-flex items-center gap-1.5 pb-gutter-sm border-b-2 font-label text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+              isActive
+                ? 'border-light-primary dark:border-dark-primary text-light-on-surface dark:text-dark-on-surface'
+                : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+            }`}
+          >
+            {item.icon && <MaterialIcon name={item.icon} size="sm" />}
+            <span>{item.label}</span>
+            {typeof item.count === 'number' && (
+              <span className="tabular-nums text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {item.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
