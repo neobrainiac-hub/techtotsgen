@@ -230,7 +230,7 @@ export function DiscoverPage() {
           <div
             role="group"
             aria-label="Category filters"
-            className="flex flex-wrap items-center gap-gutter-sm"
+            className="flex items-center gap-gutter-xs sm:gap-gutter-sm overflow-x-auto no-scrollbar sm:flex-wrap pb-1 sm:pb-0"
           >
             {CATEGORIES.map((cat) => {
               const active = category === cat.id;
@@ -240,7 +240,7 @@ export function DiscoverPage() {
                   type="button"
                   onClick={() => setCategory(cat.id)}
                   aria-pressed={active}
-                  className={`px-gutter-md py-1.5 rounded-lg font-label text-label-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`min-h-[40px] px-gutter-sm sm:px-gutter-md py-1.5 rounded-lg font-label text-label-md sm:text-label-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
                       : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high'

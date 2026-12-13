@@ -206,7 +206,8 @@ export function LiveDashboardPage() {
           }}
         >
           <MaterialIcon name="podcasts" size="md" />
-          <span>Schedule / Go live</span>
+          <span className="hidden sm:inline">Schedule / Go live</span>
+          <span className="sm:hidden">Go live</span>
         </Button>
       }
     >
@@ -284,7 +285,7 @@ export function LiveDashboardPage() {
                           <MaterialIcon name="podcasts" size="xl" />
                         </div>
                       )}
-                      <div className="absolute top-3 left-3 flex items-center gap-gutter-xs">
+                      <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-gutter-xs">
                         <Badge variant={isLiveNow ? 'error' : 'neutral'}>
                           {isLiveNow ? 'LIVE NOW' : 'UPCOMING'}
                         </Badge>
@@ -294,7 +295,7 @@ export function LiveDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+                    <div className="p-gutter-md sm:p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
                       <div className="flex flex-col gap-1">
                         <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
                           {session.title}
@@ -307,7 +308,7 @@ export function LiveDashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                      <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                         <div className="flex items-center gap-gutter-xs min-w-0">
                           <Avatar
                             src={session.host.avatarUrl}
@@ -319,7 +320,7 @@ export function LiveDashboardPage() {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-gutter-xs shrink-0">
+                        <div className="flex flex-wrap items-center gap-gutter-xs shrink-0">
                           {!isLiveNow && (
                             <Button
                               type="button"
@@ -471,24 +472,24 @@ export function LiveDashboardPage() {
           />
 
           <div className="flex flex-col gap-gutter-xs">
-            <label className="flex items-center gap-gutter-sm cursor-pointer">
+            <label className="min-h-[44px] flex items-center gap-gutter-sm cursor-pointer">
               <input
                 type="checkbox"
                 checked={isMentorModerated}
                 onChange={(e) => setIsMentorModerated(e.target.checked)}
-                className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                className="w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
               />
               <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                 Enable mentor-moderated youth safety mode
               </span>
             </label>
 
-            <label className="flex items-center gap-gutter-sm cursor-pointer">
+            <label className="min-h-[44px] flex items-center gap-gutter-sm cursor-pointer">
               <input
                 type="checkbox"
                 checked={startImmediately}
                 onChange={(e) => setStartImmediately(e.target.checked)}
-                className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                className="w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
               />
               <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                 Go live immediately and enter classroom

@@ -24,30 +24,30 @@ export function TopUtilityBar({ title, onOpenDrawer, primaryAction }: TopUtility
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 md:h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
-      <div className="flex items-center gap-gutter-sm min-w-0">
+    <header className="sticky top-0 z-30 min-h-[3.5rem] md:min-h-[4rem] border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-2.5 sm:px-gutter-md lg:px-gutter-lg py-1.5 flex items-center justify-between gap-1.5 sm:gap-gutter-md">
+      <div className="flex items-center gap-1.5 sm:gap-gutter-sm min-w-0 flex-1">
         <Button
           variant="icon"
           size="sm"
           onClick={onOpenDrawer}
           aria-label="Open navigation menu"
-          className="lg:hidden"
+          className="lg:hidden shrink-0"
         >
           <MaterialIcon name="menu" size="md" />
         </Button>
 
-        <div className="lg:hidden">
+        <div className={`lg:hidden shrink-0 ${title ? 'hidden sm:block' : ''}`}>
           <BrandLogo to="/home" size="sm" showWordmark={!title} />
         </div>
 
         {title && (
-          <h1 className="font-title text-title-md md:text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">
+          <h1 className="font-title text-[15px] sm:text-title-md md:text-title-lg text-light-on-surface dark:text-dark-on-surface truncate min-w-0">
             {title}
           </h1>
         )}
       </div>
 
-      <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md">
+      <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md min-w-0">
         <Input
           type="search"
           icon="search"
@@ -58,19 +58,19 @@ export function TopUtilityBar({ title, onOpenDrawer, primaryAction }: TopUtility
         />
       </form>
 
-      <div className="flex items-center gap-gutter-sm shrink-0">
-        {primaryAction}
+      <div className="flex items-center gap-1 sm:gap-gutter-sm shrink-0">
+        {primaryAction && <div className="shrink-0 min-w-0">{primaryAction}</div>}
         <Button
           variant="icon"
           size="sm"
           onClick={() => navigate('/discover')}
           aria-label="Search ecosystem"
-          className="md:hidden"
+          className="hidden sm:inline-flex md:hidden"
         >
           <MaterialIcon name="search" size="md" />
         </Button>
         {profile?.isMinor && (
-          <Badge variant="success" className="hidden sm:inline-flex">
+          <Badge variant="success" className="hidden xl:inline-flex">
             <MaterialIcon name="verified_user" size="sm" />
             <span>Youth Safeguard</span>
           </Badge>
@@ -79,17 +79,19 @@ export function TopUtilityBar({ title, onOpenDrawer, primaryAction }: TopUtility
         {isConfigured && !user ? (
           <Link
             to="/auth/signin"
-            className="inline-flex items-center gap-1.5 px-gutter-sm py-1.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-bright transition-colors whitespace-nowrap"
+            aria-label="Sign in"
+            title="Sign in"
+            className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:min-h-[36px] sm:px-gutter-sm sm:py-1.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-bright transition-colors whitespace-nowrap shrink-0"
           >
             <MaterialIcon name="login" size="sm" />
-            <span>Sign in</span>
+            <span className="hidden sm:inline">Sign in</span>
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => navigate('/profile')}
             aria-label={`Open profile for ${displayName}`}
-            className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary cursor-pointer"
+            className="rounded-full shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary cursor-pointer"
           >
             <Avatar src={profile?.avatarUrl} name={displayName} size="md" />
           </button>

@@ -342,7 +342,8 @@ export function WatchPlayerPage() {
         <Link to="/watch/studio?tab=upload">
           <Button variant="primary" size="sm">
             <MaterialIcon name="video_call" size="md" />
-            <span>Upload video</span>
+            <span className="hidden sm:inline">Upload video</span>
+            <span className="sm:hidden">Upload</span>
           </Button>
         </Link>
       }
@@ -412,17 +413,17 @@ export function WatchPlayerPage() {
                       aria-label={isPlaying ? 'Pause lesson' : 'Play lesson'}
                       className="absolute inset-0 flex items-center justify-center bg-dark-surface-container-lowest/25 hover:bg-dark-surface-container-lowest/35 transition-colors cursor-pointer"
                     >
-                      <span className="w-16 h-16 rounded-full bg-dark-surface-container-lowest/85 text-dark-on-surface border border-dark-outline-variant flex items-center justify-center">
+                      <span className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-dark-surface-container-lowest/85 text-dark-on-surface border border-dark-outline-variant flex items-center justify-center">
                         <MaterialIcon
                           name={isPlaying ? 'pause' : 'play_arrow'}
-                          size="xl"
+                          size="lg"
                         />
                       </span>
                     </button>
 
-                    {/* Captions Overlay */}
+                    {/* Captions Overlay (desktop/tablet stage) */}
                     {captionsEnabled && (
-                      <div className="absolute bottom-14 inset-x-4 flex justify-center pointer-events-none">
+                      <div className="hidden sm:flex absolute bottom-14 inset-x-4 justify-center pointer-events-none">
                         <span className="px-3 py-1 rounded bg-dark-surface-container-lowest/90 text-dark-on-surface font-body text-body-sm text-center max-w-xl">
                           {activeCaption}
                         </span>
@@ -430,7 +431,7 @@ export function WatchPlayerPage() {
                     )}
 
                     {/* Player Controls Bar */}
-                    <div className="absolute bottom-0 inset-x-0 bg-dark-surface-container-lowest/90 border-t border-dark-outline-variant px-gutter-md py-2 flex flex-col gap-1.5">
+                    <div className="absolute bottom-0 inset-x-0 bg-dark-surface-container-lowest/90 border-t border-dark-outline-variant px-gutter-sm sm:px-gutter-md py-2 flex flex-col gap-1.5">
                       <div
                         role="progressbar"
                         aria-valuenow={progressPct}
@@ -444,7 +445,7 @@ export function WatchPlayerPage() {
                           );
                           setElapsedSeconds(Math.round(ratio * video.durationSeconds));
                         }}
-                        className="w-full h-1.5 rounded-full bg-dark-surface-container-high cursor-pointer overflow-hidden"
+                        className="w-full h-2 rounded-full bg-dark-surface-container-high cursor-pointer overflow-hidden"
                       >
                         <div
                           className="h-full bg-dark-primary transition-all"
@@ -452,12 +453,12 @@ export function WatchPlayerPage() {
                         />
                       </div>
 
-                      <div className="flex items-center justify-between gap-gutter-sm text-dark-on-surface">
-                        <div className="flex items-center gap-gutter-sm">
+                      <div className="flex items-center justify-between gap-gutter-xs sm:gap-gutter-sm text-dark-on-surface">
+                        <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm min-w-0">
                           <button
                             type="button"
                             onClick={() => setIsPlaying((prev) => !prev)}
-                            className="inline-flex items-center gap-1 font-label text-label-md hover:text-dark-primary cursor-pointer"
+                            className="inline-flex items-center gap-1 min-h-[36px] px-1 font-label text-label-md hover:text-dark-primary cursor-pointer"
                           >
                             <MaterialIcon
                               name={isPlaying ? 'pause' : 'play_arrow'}
@@ -466,18 +467,18 @@ export function WatchPlayerPage() {
                             <span>{isPlaying ? 'Pause' : 'Play'}</span>
                           </button>
 
-                          <span className="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">
+                          <span className="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate">
                             {formatDuration(elapsedSeconds)} /{' '}
                             {formatDuration(video.durationSeconds)}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-gutter-sm">
+                        <div className="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
                           <button
                             type="button"
                             onClick={() => setCaptionsEnabled((prev) => !prev)}
                             aria-pressed={captionsEnabled}
-                            className={`px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer border ${
+                            className={`min-h-[32px] px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer border ${
                               captionsEnabled
                                 ? 'border-dark-primary text-dark-primary'
                                 : 'border-dark-outline-variant text-dark-on-surface-variant'
@@ -488,7 +489,7 @@ export function WatchPlayerPage() {
                           <button
                             type="button"
                             onClick={handleCycleSpeed}
-                            className="px-2 py-0.5 rounded border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface hover:border-dark-primary cursor-pointer tabular-nums"
+                            className="min-h-[32px] px-2 py-0.5 rounded border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface hover:border-dark-primary cursor-pointer tabular-nums"
                           >
                             {playbackRate}x
                           </button>
@@ -498,18 +499,24 @@ export function WatchPlayerPage() {
                   </div>
                 )}
 
+                {!video.videoUrl && captionsEnabled && (
+                  <div className="sm:hidden px-gutter-md py-2 bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant font-body text-body-sm">
+                    {activeCaption}
+                  </div>
+                )}
+
                 {video.videoUrl && (
-                  <div className="px-gutter-md py-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div className="px-gutter-md py-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
                     <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       Playback speed
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       {PLAYBACK_RATES.map((rate) => (
                         <button
                           key={rate}
                           type="button"
                           onClick={() => setPlaybackRate(rate)}
-                          className={`px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer border tabular-nums ${
+                          className={`min-h-[32px] px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer border tabular-nums ${
                             playbackRate === rate
                               ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
                               : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -833,15 +840,17 @@ export function WatchPlayerPage() {
 
           <form
             onSubmit={handleCreatePlaylist}
-            className="flex items-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant"
+            className="flex flex-col sm:flex-row sm:items-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant"
           >
-            <Input
-              label="Create new playlist"
-              value={newPlaylistTitle}
-              onChange={(e) => setNewPlaylistTitle(e.target.value)}
-              placeholder="e.g., Robotics Study Track"
-            />
-            <Button type="submit" variant="primary" disabled={savingPlaylist}>
+            <div className="flex-1 min-w-0">
+              <Input
+                label="Create new playlist"
+                value={newPlaylistTitle}
+                onChange={(e) => setNewPlaylistTitle(e.target.value)}
+                placeholder="e.g., Robotics Study Track"
+              />
+            </div>
+            <Button type="submit" variant="primary" disabled={savingPlaylist} className="w-full sm:w-auto">
               Create
             </Button>
           </form>

@@ -73,6 +73,7 @@ const ECOSYSTEM_MODULES = [
 export function PublicLandingPage() {
   const { user, profile } = useAuth();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -99,71 +100,144 @@ export function PublicLandingPage() {
     setMessage('');
   };
 
-  return (
-    <div id="top" className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
-      {/* Public Top Navigation Bar */}
-      <header className="sticky top-0 z-30 h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg h-full flex items-center justify-between gap-gutter-lg">
-          <BrandLogo to="/" size="lg" />
+  const workspacePath =
+    user && profile && !profile.onboardingCompleted ? '/onboarding/profile' : '/home';
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-gutter-lg">
+  return (
+    <div
+      id="top"
+      className="min-h-dvh overflow-x-clip flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface"
+    >
+      {/* Public Top Navigation Bar */}
+      <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-gutter-md lg:px-gutter-lg h-full flex items-center justify-between gap-1 sm:gap-gutter-md lg:gap-gutter-lg">
+          <BrandLogo to="/" size="md" />
+
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-3 lg:gap-gutter-lg">
             <a
               href="#overview"
-              className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
+              className="font-label text-label-md lg:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
             >
               Platform
             </a>
             <a
               href="#modules"
-              className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
+              className="font-label text-label-md lg:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
             >
               Modules
             </a>
             <a
               href="#highlights"
-              className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
+              className="font-label text-label-md lg:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
             >
               Community
             </a>
             <a
               href="#events"
-              className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
+              className="font-label text-label-md lg:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
             >
               Events
             </a>
             <a
               href="#about"
-              className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
+              className="font-label text-label-md lg:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0"
             >
               About
             </a>
           </nav>
 
-          <div className="flex items-center gap-gutter-sm shrink-0">
-            <ThemeToggle />
+          <div className="flex items-center gap-1 sm:gap-gutter-sm shrink-0">
+            <div className="hidden sm:inline-flex">
+              <ThemeToggle />
+            </div>
             {!user && (
               <Link
                 to="/auth/signin"
-                className="hidden sm:inline-flex items-center px-3 py-1.5 rounded font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
+                className="hidden sm:inline-flex items-center min-h-[38px] px-2.5 lg:px-3 py-1.5 rounded font-label text-label-md lg:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
               >
                 Sign in
               </Link>
             )}
             <Link
-              to={user && profile && !profile.onboardingCompleted ? '/onboarding/profile' : '/home'}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container font-label text-label-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+              to={workspacePath}
+              className="inline-flex items-center justify-center gap-1 min-h-[36px] sm:min-h-[40px] px-2 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container font-label text-[12px] sm:text-label-lg hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               {user ? 'Open workspace' : 'Explore workspace'}
             </Link>
+            <Button
+              variant="icon"
+              size="sm"
+              className="md:hidden min-w-[36px] min-h-[36px] p-1"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+            >
+              <MaterialIcon name={mobileMenuOpen ? 'close' : 'menu'} size="md" />
+            </Button>
           </div>
         </div>
+
+        {/* Mobile Dropdown Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden absolute inset-x-0 top-full z-40 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-xl">
+            <nav
+              aria-label="Mobile navigation"
+              className="max-w-7xl mx-auto px-3 py-gutter-md flex flex-col gap-1"
+            >
+              {[
+                { href: '#overview', label: 'Platform' },
+                { href: '#modules', label: 'Modules' },
+                { href: '#highlights', label: 'Community' },
+                { href: '#events', label: 'Events' },
+                { href: '#about', label: 'About' },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="min-h-[44px] px-gutter-sm flex items-center rounded font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+
+              <div className="mt-gutter-xs pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="flex items-center gap-gutter-sm">
+                  <ThemeToggle />
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Switch theme
+                  </span>
+                </div>
+
+                {!user && (
+                  <div className="flex items-center gap-gutter-xs">
+                    <Link
+                      to="/auth/signin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="min-h-[40px] inline-flex items-center px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+                    >
+                      Sign in
+                    </Link>
+                    <Link
+                      to="/auth/signup"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="min-h-[40px] inline-flex items-center px-3 rounded bg-light-primary dark:bg-dark-primary-container font-label text-label-md text-light-on-primary dark:text-dark-on-primary-container"
+                    >
+                      Get started
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </nav>
+          </div>
+        )}
       </header>
 
       <main className="flex-1">
         {/* Hero Section */}
         <section className="border-b border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div className="lg:col-span-6 flex flex-col gap-gutter-lg">
+          <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-8 sm:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
+            <div className="lg:col-span-6 flex flex-col gap-gutter-md sm:gap-gutter-lg min-w-0">
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
                 Sparking Curiosity, Building the Future.
               </h1>
@@ -171,7 +245,7 @@ export function PublicLandingPage() {
                 TechTotsGen brings social networking, interactive learning, live classrooms, collaborative projects, gaming, and faith-based study into a single calm, age-safe digital home.
               </p>
 
-              <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+              <div className="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md pt-gutter-xs">
                 <Link
                   to="/auth/signup"
                   className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container hover:opacity-90 transition-opacity font-label text-label-lg whitespace-nowrap"
@@ -188,25 +262,25 @@ export function PublicLandingPage() {
                 </a>
               </div>
 
-              <div className="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+              <div className="grid grid-cols-3 gap-gutter-sm sm:gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-title text-title-md sm:text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
                     12+
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Integrated modules
                   </span>
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-title text-title-md sm:text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
                     66 Books
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Scripture reader
                   </span>
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-title text-title-md sm:text-title-lg text-light-on-surface dark:text-dark-on-surface">
                     Age-Safe
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -216,7 +290,7 @@ export function PublicLandingPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6 min-w-0">
               <Card surface="low" padding="sm" className="overflow-hidden">
                 {!heroImgFailed ? (
                   <img
@@ -233,8 +307,8 @@ export function PublicLandingPage() {
                   </div>
                 )}
 
-                <div className="p-gutter-md flex items-center justify-between gap-gutter-md">
-                  <div className="flex flex-col gap-0.5">
+                <div className="p-gutter-sm sm:p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+                  <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                       Live Collaborative Studio
                     </span>
@@ -259,7 +333,7 @@ export function PublicLandingPage() {
           id="overview"
           className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low"
         >
-          <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-section flex flex-col gap-gutter-xl">
+          <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-8 sm:py-section flex flex-col gap-gutter-lg sm:gap-gutter-xl">
             <div className="max-w-2xl flex flex-col gap-gutter-sm">
               <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
                 Built as one cohesive ecosystem, not scattered apps
@@ -299,7 +373,7 @@ export function PublicLandingPage() {
 
         {/* Modules Grid */}
         <section id="modules" className="border-b border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-section flex flex-col gap-gutter-xl">
+          <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-8 sm:py-section flex flex-col gap-gutter-lg sm:gap-gutter-xl">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
               <div className="max-w-2xl flex flex-col gap-gutter-sm">
                 <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
@@ -347,7 +421,7 @@ export function PublicLandingPage() {
           id="highlights"
           className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low"
         >
-          <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-section grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-stretch">
+          <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-8 sm:py-section grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg lg:gap-gutter-xl items-stretch">
             <Card surface="lowest" className="h-full flex flex-col justify-between gap-gutter-md bg-light-surface dark:bg-dark-surface">
               <div className="flex flex-col gap-gutter-sm">
                 <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
@@ -360,7 +434,7 @@ export function PublicLandingPage() {
                   Learners collaborate with verified mentors on weekly hardware builds, Python labs, and showcase submissions.
                 </p>
               </div>
-              <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+              <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-xs">
                 <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Communities &amp; Projects
                 </span>
@@ -385,7 +459,7 @@ export function PublicLandingPage() {
                   Read with adjustable typography, track structured 30-day plans, and bookmark guides for family and classroom study.
                 </p>
               </div>
-              <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+              <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-xs">
                 <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Bible &amp; Resources
                 </span>
@@ -402,7 +476,7 @@ export function PublicLandingPage() {
 
         {/* Events & Announcements */}
         <section id="events" className="border-b border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-section flex flex-col gap-gutter-lg">
+          <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-8 sm:py-section flex flex-col gap-gutter-lg">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <h2 className="font-headline text-headline-md">Upcoming events &amp; announcements</h2>
@@ -469,7 +543,7 @@ export function PublicLandingPage() {
 
         {/* About & Contact */}
         <section id="about" className="bg-light-surface-container-low dark:bg-dark-surface-container-low">
-          <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-8 sm:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl">
             <div className="lg:col-span-6 flex flex-col gap-gutter-md">
               <h2 className="font-headline text-headline-md">About TechTotsGen</h2>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
@@ -543,18 +617,18 @@ export function PublicLandingPage() {
 
       {/* Public Footer */}
       <footer className="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <div className="max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-center sm:text-left">
           <div className="flex items-center gap-gutter-sm">
             <img
               src="/assets/aistudio/screen_8b224fba.jpeg"
               alt="TechTots official logo"
-              className="w-7 h-7 object-contain rounded-sm bg-light-surface-container-lowest p-0.5"
+              className="w-7 h-7 object-contain rounded-sm bg-light-surface-container-lowest p-0.5 shrink-0"
             />
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               TechTotsGen · Sparking Curiosity, Building the Future.
             </span>
           </div>
-          <div className="flex items-center gap-gutter-lg">
+          <div className="flex flex-wrap items-center justify-center gap-gutter-md sm:gap-gutter-lg">
             <Link
               to="/auth/signup"
               className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"

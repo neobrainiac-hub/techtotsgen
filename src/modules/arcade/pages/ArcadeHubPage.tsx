@@ -153,7 +153,8 @@ export function ArcadeHubPage() {
           }}
         >
           <MaterialIcon name="sports_esports" size="md" />
-          <span>Host lobby</span>
+          <span className="hidden sm:inline">Host lobby</span>
+          <span className="sm:hidden">Host</span>
         </Button>
       }
       rightRail={
@@ -254,13 +255,13 @@ export function ArcadeHubPage() {
           <LoadingSkeleton rows={4} />
         ) : activeTab === 'games' ? (
           <div className="flex flex-col gap-gutter-md">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container w-fit">
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container max-w-full w-fit overflow-x-auto no-scrollbar sm:flex-wrap">
               {FILTER_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setGameFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-md font-label text-label-md whitespace-nowrap transition-colors ${
+                  className={`min-h-[38px] px-3 py-1.5 rounded-md font-label text-label-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     gameFilter === opt.id
                       ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm'
                       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -301,7 +302,7 @@ export function ArcadeHubPage() {
                       )}
                     </div>
 
-                    <div className="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+                    <div className="p-gutter-md sm:p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
                       <div className="flex flex-col gap-1.5">
                         <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
                           {game.category === 'stem' ? 'STEM Puzzle' : 'Logic & Circuits'} ·{' '}
@@ -354,9 +355,9 @@ export function ArcadeHubPage() {
                 {leaderboard.map((entry) => (
                   <div
                     key={entry.id}
-                    className="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
+                    className="px-gutter-sm sm:px-gutter-lg py-gutter-sm sm:py-gutter-md flex flex-wrap sm:flex-nowrap items-center justify-between gap-gutter-sm sm:gap-gutter-md"
                   >
-                    <div className="flex items-center gap-gutter-md min-w-0">
+                    <div className="flex items-center gap-gutter-sm sm:gap-gutter-md min-w-0 flex-1">
                       <span className="font-mono text-title-md text-light-primary dark:text-dark-primary w-7 tabular-nums shrink-0">
                         #{entry.rank}
                       </span>
@@ -375,7 +376,7 @@ export function ArcadeHubPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-gutter-md shrink-0">
+                    <div className="flex items-center gap-gutter-sm sm:gap-gutter-md shrink-0 pl-9 sm:pl-0">
                       <span className="font-mono text-title-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
                         {entry.score.toLocaleString()} pts
                       </span>
@@ -480,7 +481,7 @@ export function ArcadeHubPage() {
             <select
               value={selectedGameSlug}
               onChange={(e) => setSelectedGameSlug(e.target.value)}
-              className="h-11 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
             >
               {games.map((g) => (
                 <option key={g.id} value={g.slug}>

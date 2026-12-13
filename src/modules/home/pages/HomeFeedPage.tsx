@@ -234,7 +234,8 @@ export function HomeFeedPage() {
       primaryAction={
         <Button type="button" variant="primary" size="sm" onClick={() => setComposerOpen(true)}>
           <MaterialIcon name="add" size="md" />
-          <span>Create post</span>
+          <span className="hidden xs:inline sm:inline">Create post</span>
+          <span className="xs:hidden sm:hidden">Post</span>
         </Button>
       }
       rightRail={rightRail}
@@ -242,7 +243,7 @@ export function HomeFeedPage() {
       <div className="flex flex-col gap-gutter-lg min-w-0">
         {/* Mobile Quick Ecosystem Strip & Daily Verse Compact Banner (matches MobileHome reference) */}
         <div className="flex lg:hidden flex-col gap-gutter-sm">
-          <nav aria-label="Quick ecosystem modules" className="flex items-center gap-gutter-sm overflow-x-auto pb-1">
+          <nav aria-label="Quick ecosystem modules" className="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar pb-1">
             <Link
               to="/live"
               className="px-gutter-sm py-1.5 rounded bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-md shrink-0 whitespace-nowrap"
@@ -296,7 +297,7 @@ export function HomeFeedPage() {
         </div>
 
         {/* Stories & Highlights Strip */}
-        <section aria-label="Stories" className="flex items-center gap-gutter-md overflow-x-auto pb-gutter-xs">
+        <section aria-label="Stories" className="flex items-center gap-gutter-md overflow-x-auto no-scrollbar pb-gutter-xs">
           <button
             type="button"
             onClick={() => setComposerOpen(true)}

@@ -19,18 +19,23 @@ export function Modal({
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-dark-surface-container-lowest/80"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-gutter-lg bg-dark-surface-container-lowest/80 overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -39,17 +44,25 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full ${maxWidthClass} rounded-xl bg-light-surface dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-xl`}
+        className={`w-full ${maxWidthClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] rounded-xl bg-light-surface dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md shadow-xl overflow-hidden my-auto`}
       >
-        <div className="flex items-center justify-between gap-gutter-md">
-          <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+        <div className="flex items-start justify-between gap-gutter-sm shrink-0">
+          <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface min-w-0 break-words">
             {title}
           </h2>
-          <Button variant="icon" size="sm" onClick={onClose} aria-label="Close dialog">
+          <Button
+            variant="icon"
+            size="md"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="shrink-0"
+          >
             <MaterialIcon name="close" size="md" />
           </Button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 flex flex-col gap-gutter-md">
+          {children}
+        </div>
       </div>
     </div>
   );

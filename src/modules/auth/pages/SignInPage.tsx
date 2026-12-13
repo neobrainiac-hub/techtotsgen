@@ -66,7 +66,7 @@ export function SignInPage() {
     <AuthShell backTo="/" backLabel="Back to home">
       <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
         {/* Left Welcome Brand Panel */}
-        <div className="lg:col-span-5 p-gutter-xl bg-light-surface-container dark:bg-dark-surface-container border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-xl">
+        <div className="lg:col-span-5 p-gutter-md sm:p-gutter-xl bg-light-surface-container dark:bg-dark-surface-container border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-lg sm:gap-gutter-xl">
           <div className="flex flex-col gap-gutter-md">
             <img
               src="/assets/aistudio/screen_8b224fba.jpeg"
@@ -97,7 +97,7 @@ export function SignInPage() {
         </div>
 
         {/* Right Sign-In Form */}
-        <div className="lg:col-span-7 p-gutter-xl flex flex-col gap-gutter-lg bg-light-surface dark:bg-dark-surface">
+        <div className="lg:col-span-7 p-gutter-md sm:p-gutter-xl flex flex-col gap-gutter-lg bg-light-surface dark:bg-dark-surface">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
               Sign in to your account
@@ -119,7 +119,7 @@ export function SignInPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="maya.lin@techtotsgen.org"
-                className="w-full min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-body-md"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
               />
             </label>
 
@@ -148,7 +148,7 @@ export function SignInPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full min-h-[40px] pl-gutter-md pr-10 py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-body-md"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] pl-gutter-md pr-10 py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
                 />
                 <button
                   type="button"

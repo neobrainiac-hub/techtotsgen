@@ -246,15 +246,15 @@ export function WatchStudioPage() {
                 padding="lg"
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
               >
-                <div className="flex items-center gap-gutter-md">
+                <div className="flex items-center gap-gutter-md min-w-0">
                   <Avatar
                     src={creatorInfo.avatarUrl}
                     name={creatorInfo.displayName}
                     size="xl"
                   />
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-gutter-xs">
-                      <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                  <div className="flex flex-col gap-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-gutter-xs">
+                      <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface break-words">
                         {creatorInfo.displayName}
                       </h2>
                       <Badge variant="neutral">
@@ -269,7 +269,7 @@ export function WatchStudioPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-gutter-sm">
+                <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
                   {creatorInfo.id !== user?.id && (
                     <Button
                       type="button"
@@ -435,7 +435,7 @@ export function WatchStudioPage() {
                         e.target.value as 'stem' | 'coding' | 'design' | 'faith' | 'general',
                       )
                     }
-                    className="min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                    className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                   >
                     <option value="stem">STEM &amp; Robotics</option>
                     <option value="coding">Coding &amp; Python</option>
@@ -454,7 +454,7 @@ export function WatchStudioPage() {
                 placeholder="Describe what learners will build or discover during this video..."
               />
 
-              <div className="flex justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <Link to="/watch">
                   <Button type="button" variant="ghost">
                     Cancel

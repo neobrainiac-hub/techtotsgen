@@ -301,13 +301,14 @@ export function ProfilePage() {
         isOwnProfile ? (
           <Button variant="secondary" size="sm" onClick={() => setActiveTab('edit')}>
             <MaterialIcon name="edit" size="sm" />
-            <span>Edit profile</span>
+            <span className="hidden sm:inline">Edit profile</span>
+            <span className="sm:hidden">Edit</span>
           </Button>
         ) : (
           <Link to="/discover">
             <Button variant="secondary" size="sm">
               <MaterialIcon name="explore" size="sm" />
-              <span>Discover</span>
+              <span className="hidden sm:inline">Discover</span>
             </Button>
           </Link>
         )
@@ -368,15 +369,15 @@ export function ProfilePage() {
             {/* Identity Hero Card */}
             <Card surface="low" className="flex flex-col gap-gutter-lg">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md">
-                <div className="flex items-start gap-gutter-md">
+                <div className="flex flex-wrap sm:flex-nowrap items-start gap-gutter-md min-w-0 flex-1">
                   <Avatar
                     src={bundle.profile.avatarUrl}
                     name={bundle.profile.displayName || bundle.profile.username || 'Builder'}
                     size="xl"
                   />
-                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                  <div className="flex flex-col gap-gutter-xs min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-gutter-xs">
-                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface truncate">
+                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface break-words">
                         {bundle.profile.displayName || bundle.profile.username || 'TechTotsGen Builder'}
                       </h1>
                       <Badge variant="neutral">
@@ -452,7 +453,7 @@ export function ProfilePage() {
               </div>
 
               {/* Stats Row */}
-              <div className="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="grid grid-cols-3 gap-gutter-sm sm:gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <div className="flex flex-col">
                   <span className="font-headline text-title-lg tabular-nums">
                     {bundle.followersCount}
@@ -575,8 +576,8 @@ export function ProfilePage() {
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                     {bundle.savedItems.map((item) => (
-                      <Card key={item.id} surface="low" interactive className="flex items-start justify-between gap-gutter-md">
-                        <div className="flex items-start gap-gutter-sm min-w-0">
+                      <Card key={item.id} surface="low" interactive className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-gutter-md">
+                        <div className="flex items-start gap-gutter-sm min-w-0 flex-1">
                           <div className="w-10 h-10 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
                             <MaterialIcon
                               name={
@@ -592,7 +593,7 @@ export function ProfilePage() {
                             />
                           </div>
                           <div className="flex flex-col gap-0.5 min-w-0">
-                            <h3 className="font-title text-title-sm truncate">{item.title}</h3>
+                            <h3 className="font-title text-title-sm break-words">{item.title}</h3>
                             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                               {item.subtitle}
                             </span>
@@ -672,11 +673,11 @@ export function ProfilePage() {
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                     {bundle.network.map((person) => (
-                      <Card key={person.id} surface="low" interactive className="flex items-center justify-between gap-gutter-md">
-                        <div className="flex items-center gap-gutter-sm min-w-0">
+                      <Card key={person.id} surface="low" interactive className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-gutter-md">
+                        <div className="flex items-center gap-gutter-sm min-w-0 flex-1">
                           <Avatar src={person.avatarUrl} name={person.displayName} size="md" />
                           <div className="flex flex-col min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-title text-title-sm truncate">
                                 {person.displayName}
                               </span>

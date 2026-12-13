@@ -386,7 +386,8 @@ export function ProjectWorkspacePage() {
             onClick={() => setActiveTab('submissions')}
           >
             <MaterialIcon name="publish" size="md" />
-            <span>Submit build</span>
+            <span className="hidden sm:inline">Submit build</span>
+            <span className="sm:hidden">Submit</span>
           </Button>
         ) : undefined
       }
@@ -439,13 +440,13 @@ export function ProjectWorkspacePage() {
           <>
             <Card surface="low" className="flex flex-col gap-gutter-md">
               <div className="flex flex-wrap items-start justify-between gap-gutter-md">
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
                     {workspace.project.category} ·{' '}
                     {workspace.project.visibility === 'team' ? 'Team only' : 'Public'} ·{' '}
                     {workspace.project.status}
                   </span>
-                  <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                  <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface break-words">
                     {workspace.project.title}
                   </h2>
                   <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl">
@@ -524,11 +525,11 @@ export function ProjectWorkspacePage() {
                       {workspace.milestones.map((ms) => (
                         <label
                           key={ms.id}
-                          className={`py-gutter-sm flex items-start justify-between gap-gutter-sm ${
+                          className={`py-gutter-sm min-h-[44px] flex flex-wrap sm:flex-nowrap items-start justify-between gap-gutter-xs sm:gap-gutter-sm ${
                             isMember ? 'cursor-pointer' : 'cursor-default'
                           }`}
                         >
-                          <div className="flex items-start gap-gutter-sm">
+                          <div className="flex items-start gap-gutter-sm min-w-0 flex-1">
                             <input
                               type="checkbox"
                               checked={ms.isCompleted}
@@ -536,10 +537,10 @@ export function ProjectWorkspacePage() {
                               onChange={() =>
                                 void handleToggleMilestone(ms.id, ms.isCompleted)
                               }
-                              className="mt-1 w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                              className="mt-1 w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
                             />
                             <span
-                              className={`font-body text-body-md ${
+                              className={`font-body text-body-md break-words ${
                                 ms.isCompleted
                                   ? 'line-through text-light-on-surface-variant dark:text-dark-on-surface-variant'
                                   : 'text-light-on-surface dark:text-dark-on-surface'
@@ -549,7 +550,7 @@ export function ProjectWorkspacePage() {
                             </span>
                           </div>
                           {ms.dueDate && (
-                            <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
+                            <span className="pl-7 sm:pl-0 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
                               {ms.dueDate}
                             </span>
                           )}
@@ -599,9 +600,9 @@ export function ProjectWorkspacePage() {
                     {workspace.members.map((member) => (
                       <div
                         key={member.userId}
-                        className="py-gutter-sm flex items-center justify-between gap-gutter-xs"
+                        className="py-gutter-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-gutter-xs"
                       >
-                        <div className="flex items-center gap-gutter-xs min-w-0">
+                        <div className="flex items-center gap-gutter-xs min-w-0 flex-1">
                           <Avatar
                             src={member.profile.avatarUrl}
                             name={member.profile.displayName}
@@ -616,7 +617,7 @@ export function ProjectWorkspacePage() {
                             </span>
                           </div>
                         </div>
-                        <Badge variant={member.role === 'lead' ? 'success' : 'neutral'}>
+                        <Badge variant={member.role === 'lead' ? 'success' : 'neutral'} className="shrink-0">
                           {member.role}
                         </Badge>
                       </div>
@@ -659,8 +660,8 @@ export function ProjectWorkspacePage() {
                             name={comment.author.displayName}
                             size="sm"
                           />
-                          <div className="flex-1 flex flex-col gap-0.5">
-                            <div className="flex items-center gap-gutter-xs">
+                          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                            <div className="flex flex-wrap items-center gap-gutter-xs">
                               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
                                 {comment.author.displayName}
                               </span>
@@ -668,7 +669,7 @@ export function ProjectWorkspacePage() {
                                 {formatRelativeTime(comment.createdAt)}
                               </span>
                             </div>
-                            <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                            <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface break-words">
                               {comment.body}
                             </p>
                           </div>
@@ -753,7 +754,7 @@ export function ProjectWorkspacePage() {
                           type="file"
                           disabled={uploadingFile}
                           onChange={(e) => void handleArtifactFileChange(e)}
-                          className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                          className="w-full max-w-full file:mr-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
                         />
                       </label>
 
@@ -812,7 +813,7 @@ export function ProjectWorkspacePage() {
                         value={setVisibility}
                         disabled={!isLead}
                         onChange={(e) => setSetVisibility(e.target.value as 'public' | 'team')}
-                        className="h-11 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-body-md"
+                        className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md"
                       >
                         <option value="public">Public</option>
                         <option value="team">Team Only</option>
@@ -826,7 +827,7 @@ export function ProjectWorkspacePage() {
                         onChange={(e) =>
                           setSetStatus(e.target.value as 'active' | 'completed' | 'archived')
                         }
-                        className="h-11 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-body-md"
+                        className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md"
                       >
                         <option value="active">Active</option>
                         <option value="completed">Completed</option>

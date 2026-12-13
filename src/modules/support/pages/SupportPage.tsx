@@ -249,7 +249,8 @@ export function SupportPage() {
         <Link to="/settings">
           <Button variant="secondary" size="sm">
             <MaterialIcon name="settings" size="sm" />
-            <span>Privacy Settings</span>
+            <span className="hidden sm:inline">Privacy Settings</span>
+            <span className="sm:hidden">Privacy</span>
           </Button>
         </Link>
       }
@@ -290,10 +291,10 @@ export function SupportPage() {
           {/* Help & Support Ticket Card */}
           <Card surface="low" className="flex flex-col gap-gutter-md">
             <div className="flex items-center gap-gutter-sm">
-              <div className="w-10 h-10 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
                 <MaterialIcon name="help" size="md" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-title text-title-md">Help & Support</h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Ask a question or report an app issue.
@@ -307,7 +308,7 @@ export function SupportPage() {
                 <select
                   value={ticketTopic}
                   onChange={(e) => setTicketTopic(e.target.value)}
-                  className="min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
                 >
                   {SUPPORT_TOPICS.map((topic) => (
                     <option key={topic} value={topic}>
@@ -349,7 +350,7 @@ export function SupportPage() {
                       key={t.id}
                       className="p-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-title text-title-sm">{t.topic}</span>
                         <Badge variant={t.status === 'resolved' ? 'success' : 'neutral'}>
                           {t.status}
@@ -371,10 +372,10 @@ export function SupportPage() {
           {/* Report Content / Safety Card */}
           <Card surface="low" className="flex flex-col gap-gutter-md">
             <div className="flex items-center gap-gutter-sm">
-              <div className="w-10 h-10 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-warning dark:text-dark-warning">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-warning dark:text-dark-warning">
                 <MaterialIcon name="flag" size="md" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-title text-title-md">Report Content or User</h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Flag unsafe behavior, spam, or Youth Safeguard issues.
@@ -388,7 +389,7 @@ export function SupportPage() {
                 <select
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
-                  className="min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
                 >
                   {REPORT_REASONS.map((reason) => (
                     <option key={reason} value={reason}>
@@ -405,7 +406,7 @@ export function SupportPage() {
                   onChange={(e) =>
                     setReportTargetType(e.target.value as SafetyReportItem['targetType'])
                   }
-                  className="min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
                 >
                   {TARGET_TYPES.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -447,7 +448,7 @@ export function SupportPage() {
                       key={rep.id}
                       className="p-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-title text-title-sm">{rep.reason}</span>
                         <Badge
                           variant={
@@ -478,14 +479,14 @@ export function SupportPage() {
         {/* Moderator Safety Queue */}
         {isModerator && (
           <Card surface="low" className="flex flex-col gap-gutter-md">
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <div className="flex items-center gap-gutter-sm">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-sm min-w-0">
                 <MaterialIcon
                   name="gavel"
                   size="md"
-                  className="text-light-primary dark:text-dark-primary"
+                  className="text-light-primary dark:text-dark-primary shrink-0"
                 />
-                <div>
+                <div className="min-w-0">
                   <h2 className="font-title text-title-md">Platform Moderator Queue</h2>
                   <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Review open community reports and log moderation outcomes.
@@ -512,8 +513,8 @@ export function SupportPage() {
                       key={rep.id}
                       className="p-gutter-md rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-gutter-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-gutter-xs min-w-0">
                           <Badge variant="warning">{rep.targetType}</Badge>
                           <span className="font-title text-title-sm">{rep.reason}</span>
                         </div>
@@ -615,7 +616,7 @@ export function SupportPage() {
             required
           />
 
-          <div className="flex items-center justify-end gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
             <Button
               type="button"
               variant="ghost"

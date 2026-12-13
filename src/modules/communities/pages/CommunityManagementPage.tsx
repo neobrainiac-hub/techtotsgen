@@ -156,7 +156,7 @@ export function CommunityManagementPage() {
                 {members.map((member) => (
                   <div
                     key={member.userId}
-                    className="py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                    className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm"
                   >
                     <div className="flex items-center gap-gutter-sm min-w-0">
                       <Avatar
@@ -254,7 +254,7 @@ export function CommunityManagementPage() {
                   Community settings
                 </h2>
 
-                <label className="flex items-center justify-between gap-gutter-sm cursor-pointer">
+                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm cursor-pointer">
                   <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                     Youth-safe link filtering
                   </span>
@@ -262,11 +262,11 @@ export function CommunityManagementPage() {
                     type="checkbox"
                     checked={community.youthSafeOnly}
                     onChange={(e) => handleSettingChange('youthSafeOnly', e.target.checked)}
-                    className="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
+                    className="w-4 h-4 shrink-0 rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-gutter-sm cursor-pointer">
+                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm cursor-pointer">
                   <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                     Require mentor approval to post
                   </span>
@@ -276,11 +276,11 @@ export function CommunityManagementPage() {
                     onChange={(e) =>
                       handleSettingChange('requirePostApproval', e.target.checked)
                     }
-                    className="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
+                    className="w-4 h-4 shrink-0 rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-gutter-sm cursor-pointer">
+                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm cursor-pointer">
                   <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                     Private invite-only club
                   </span>
@@ -288,7 +288,7 @@ export function CommunityManagementPage() {
                     type="checkbox"
                     checked={community.isPrivate}
                     onChange={(e) => handleSettingChange('isPrivate', e.target.checked)}
-                    className="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
+                    className="w-4 h-4 shrink-0 rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
                   />
                 </label>
               </Card>

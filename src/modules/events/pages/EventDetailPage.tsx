@@ -196,14 +196,14 @@ export function EventDetailPage() {
                   )}
                 </div>
 
-                <div className="p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
                   <div className="flex flex-wrap items-center gap-gutter-xs">
                     <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
                       {event.category} · {event.locationLabel}
                     </span>
                   </div>
 
-                  <h1 className="font-headline text-headline-md md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                  <h1 className="font-headline text-headline-md md:text-headline-lg text-light-on-surface dark:text-dark-on-surface break-words">
                     {event.title}
                   </h1>
 
@@ -212,14 +212,14 @@ export function EventDetailPage() {
                   </p>
 
                   <div className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                    <div className="flex items-center gap-gutter-xs">
+                    <div className="flex items-center gap-gutter-xs min-w-0">
                       <Avatar
                         src={event.organizer.avatarUrl}
                         name={event.organizer.displayName}
                         size="sm"
                       />
-                      <div className="flex flex-col">
-                        <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface break-words">
                           Hosted by {event.organizer.displayName}
                         </span>
                         <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -244,7 +244,7 @@ export function EventDetailPage() {
                         key={`${slot.time}-${idx}`}
                         className="py-gutter-sm first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-xs"
                       >
-                        <div className="flex items-baseline gap-gutter-md">
+                        <div className="flex flex-wrap items-baseline gap-x-gutter-md gap-y-1 min-w-0">
                           <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums shrink-0">
                             {slot.time}
                           </span>
@@ -264,7 +264,7 @@ export function EventDetailPage() {
 
             {/* Right Column: Registration / Ticket Card */}
             <Card surface="base" className="flex flex-col gap-gutter-md">
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <h2 className="font-title text-title-lg">Pass &amp; Capacity</h2>
                 <Badge
                   variant={
@@ -276,7 +276,7 @@ export function EventDetailPage() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <span>{event.confirmedCount} registered</span>
                   <span>{event.capacity} capacity</span>
                 </div>
@@ -350,7 +350,7 @@ export function EventDetailPage() {
                     <select
                       value={trackInterest}
                       onChange={(e) => setTrackInterest(e.target.value)}
-                      className="h-11 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+                      className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
                     >
                       {EVENT_TRACK_OPTIONS.map((track) => (
                         <option key={track} value={track}>

@@ -350,18 +350,18 @@ export function LiveClassroomPage() {
                         </div>
                       )}
 
-                      <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg bg-dark-surface-container-lowest/85 border border-dark-outline-variant text-dark-on-surface">
-                        <div className="flex items-center gap-gutter-xs">
+                      <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg bg-dark-surface-container-lowest/85 border border-dark-outline-variant text-dark-on-surface">
+                        <div className="flex items-center gap-gutter-xs min-w-0">
                           <Avatar
                             src={session.host.avatarUrl}
                             name={session.host.displayName}
                             size="sm"
                           />
-                          <div className="flex flex-col">
-                            <span className="font-label text-label-md">
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-label text-label-md truncate">
                               {session.host.displayName} (Host stage)
                             </span>
-                            <span className="font-body text-body-sm text-dark-on-surface-variant">
+                            <span className="font-body text-body-sm text-dark-on-surface-variant truncate">
                               {screenSharing ? 'Presenting screen' : 'Presenting workshop slide stage'}
                             </span>
                           </div>
@@ -374,8 +374,29 @@ export function LiveClassroomPage() {
                   )}
                 </div>
 
+                {!cameraOn && !screenSharing && (
+                  <div className="sm:hidden flex items-center justify-between gap-gutter-sm px-gutter-md py-2 bg-light-surface-container dark:bg-dark-surface-container border-t border-light-outline-variant dark:border-dark-outline-variant">
+                    <div className="flex items-center gap-gutter-xs min-w-0">
+                      <Avatar
+                        src={session.host.avatarUrl}
+                        name={session.host.displayName}
+                        size="sm"
+                      />
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                          {session.host.displayName}
+                        </span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                          Host stage
+                        </span>
+                      </div>
+                    </div>
+                    <Badge variant="neutral">{micMuted ? 'Mic muted' : 'Mic live'}</Badge>
+                  </div>
+                )}
+
                 {/* Bottom Controls Toolbar */}
-                <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="p-gutter-sm sm:p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div className="flex flex-wrap items-center gap-gutter-xs">
                     <Button
                       type="button"
@@ -444,7 +465,7 @@ export function LiveClassroomPage() {
               <Card
                 surface="low"
                 padding="md"
-                className="flex flex-col gap-gutter-md min-h-[520px]"
+                className="flex flex-col gap-gutter-md min-h-[340px] lg:min-h-[520px]"
               >
                 <Tabs
                   variant="segmented"
@@ -494,7 +515,7 @@ export function LiveClassroomPage() {
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder="Ask the room..."
                         aria-label="Classroom chat message"
-                        className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                        className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base sm:text-body-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                       />
                       <Button
                         type="submit"

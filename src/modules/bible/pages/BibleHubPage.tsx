@@ -173,9 +173,10 @@ export function BibleHubPage() {
       title="Bible"
       primaryAction={
         <Link to="/bible/plans">
-          <Button variant="secondary">
+          <Button variant="secondary" size="sm">
             <MaterialIcon name="bookmark" size="sm" />
-            <span>Plans &amp; Notes</span>
+            <span className="hidden sm:inline">Plans &amp; Notes</span>
+            <span className="sm:hidden">Plans</span>
           </Button>
         </Link>
       }
@@ -201,7 +202,7 @@ export function BibleHubPage() {
                 surface="low"
                 className="lg:col-span-2 flex flex-col justify-between gap-gutter-md"
               >
-                <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <Badge variant="neutral">Verse of the Day · {dailyVerse.translation}</Badge>
                   <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                     {dailyVerse.reference}
@@ -317,21 +318,21 @@ export function BibleHubPage() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter books..."
                       aria-label="Filter Bible books"
-                      className="w-full sm:w-52 pl-9 pr-3 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                      className="w-full sm:w-52 min-h-[44px] md:min-h-[40px] pl-9 pr-3 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                     />
                   </div>
 
                   <div
                     role="tablist"
                     aria-label="Testament filter"
-                    className="inline-flex items-center gap-1 p-1 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+                    className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
                   >
                     <button
                       type="button"
                       role="tab"
                       aria-selected={testament === 'old' && !searchQuery.trim()}
                       onClick={() => handleSwitchTestament('old')}
-                      className={`px-gutter-sm py-1 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`min-h-[38px] px-gutter-sm py-1 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
                         testament === 'old'
                           ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
                           : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -344,7 +345,7 @@ export function BibleHubPage() {
                       role="tab"
                       aria-selected={testament === 'new' && !searchQuery.trim()}
                       onClick={() => handleSwitchTestament('new')}
-                      className={`px-gutter-sm py-1 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`min-h-[38px] px-gutter-sm py-1 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
                         testament === 'new'
                           ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
                           : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -405,12 +406,12 @@ export function BibleHubPage() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5 max-h-60 overflow-y-auto pr-1">
+                <div className="grid grid-cols-5 sm:grid-cols-10 md:grid-cols-12 gap-1.5 max-h-64 overflow-y-auto pr-1">
                   {Array.from({ length: selectedBook.chapters }, (_, i) => i + 1).map((ch) => (
                     <Link
                       key={ch}
                       to={`/bible/read/${selectedBook.slug}/${ch}`}
-                      className="py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary text-center font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface transition-colors"
+                      className="min-h-[40px] flex items-center justify-center py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary text-center font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface transition-colors"
                     >
                       {ch}
                     </Link>

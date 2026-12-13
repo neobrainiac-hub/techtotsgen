@@ -187,7 +187,7 @@ export function CreatePostModal({
             <select
               value={communityId}
               onChange={(e) => setCommunityId(e.target.value)}
-              className="w-full min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-body-md"
+              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
             >
               <option value="">General Home Feed</option>
               {communities.map((comm) => (
@@ -205,7 +205,7 @@ export function CreatePostModal({
             <select
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as PostVisibility)}
-              className="w-full min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-body-md"
+              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
             >
               <option value="public">Public ecosystem</option>
               <option value="followers">Followers only</option>
@@ -265,7 +265,7 @@ export function CreatePostModal({
 
         {error && <ErrorBanner title="Could not publish post" message={error} />}
 
-        <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

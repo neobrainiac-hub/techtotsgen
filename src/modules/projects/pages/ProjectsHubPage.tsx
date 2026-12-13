@@ -191,9 +191,9 @@ export function ProjectsHubPage() {
               )}
             </div>
 
-            <div className="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+            <div className="p-gutter-md sm:p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
                     {proj.category} · {proj.visibility === 'team' ? 'Team only' : 'Public'}
                   </span>
@@ -230,7 +230,7 @@ export function ProjectsHubPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <div className="flex items-center gap-gutter-xs min-w-0">
                   <Avatar
                     src={proj.owner.avatarUrl}
@@ -242,7 +242,7 @@ export function ProjectsHubPage() {
                   </span>
                 </div>
 
-                <Link to={`/projects/${proj.id}`}>
+                <Link to={`/projects/${proj.id}`} className="shrink-0">
                   <Button variant="primary" size="sm">
                     Open workspace
                   </Button>
@@ -266,7 +266,8 @@ export function ProjectsHubPage() {
           onClick={() => setActiveTab('create')}
         >
           <MaterialIcon name="add" size="md" />
-          <span>New project</span>
+          <span className="hidden sm:inline">New project</span>
+          <span className="sm:hidden">New</span>
         </Button>
       }
     >
@@ -383,7 +384,7 @@ export function ProjectsHubPage() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="h-11 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+                    className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
                   >
                     {PROJECT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -400,7 +401,7 @@ export function ProjectsHubPage() {
                   <select
                     value={visibility}
                     onChange={(e) => setVisibility(e.target.value as 'public' | 'team')}
-                    className="h-11 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+                    className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
                   >
                     <option value="public">Public (Discoverable in Directory)</option>
                     <option value="team">Team Only (Private to Members)</option>
@@ -423,7 +424,7 @@ export function ProjectsHubPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <Button
                   type="button"
                   variant="ghost"

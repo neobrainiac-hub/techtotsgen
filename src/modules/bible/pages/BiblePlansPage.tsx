@@ -130,9 +130,10 @@ export function BiblePlansPage() {
       title="Bible Plans & Notes"
       primaryAction={
         <Link to="/bible/read/john/15">
-          <Button variant="primary">
+          <Button variant="primary" size="sm">
             <MaterialIcon name="menu_book" size="sm" />
-            <span>Open Reader</span>
+            <span className="hidden sm:inline">Open Reader</span>
+            <span className="sm:hidden">Reader</span>
           </Button>
         </Link>
       }
@@ -195,7 +196,7 @@ export function BiblePlansPage() {
                       className="flex flex-col justify-between gap-gutter-md"
                     >
                       <div className="flex flex-col gap-gutter-sm">
-                        <div className="flex items-center justify-between gap-gutter-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                           <Badge variant={isJoined ? 'success' : 'neutral'}>
                             {isJoined
                               ? `Active · Day ${currentDay} of ${plan.totalDays}`
@@ -282,7 +283,7 @@ export function BiblePlansPage() {
                             const book = findBibleBook(bm.bookName);
                             return (
                               <Card key={bm.id} surface="low" className="flex flex-col gap-gutter-sm">
-                                <div className="flex items-center justify-between gap-gutter-sm">
+                                <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
                                   <Link
                                     to={`/bible/read/${book.slug}/${bm.chapter}`}
                                     className="font-mono text-mono-sm text-light-primary dark:text-dark-primary hover:underline"
@@ -294,10 +295,10 @@ export function BiblePlansPage() {
                                     {formatShortTimestamp(bm.createdAt)}
                                   </span>
                                 </div>
-                                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface break-words">
                                   {bm.excerpt}
                                 </p>
-                                <div className="flex items-center justify-between pt-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                   <Link
                                     to={`/bible/read/${book.slug}/${bm.chapter}`}
                                     className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
@@ -333,7 +334,7 @@ export function BiblePlansPage() {
                             const book = findBibleBook(note.bookName);
                             return (
                               <Card key={note.id} surface="low" className="flex flex-col gap-gutter-xs">
-                                <div className="flex items-center justify-between gap-gutter-sm">
+                                <div className="flex flex-wrap items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
                                   <Link
                                     to={`/bible/read/${book.slug}/${note.chapter}`}
                                     className="font-mono text-mono-sm text-light-primary dark:text-dark-primary hover:underline"
@@ -341,7 +342,7 @@ export function BiblePlansPage() {
                                     {note.bookName} {note.chapter}
                                     {note.verse ? `:${note.verse}` : ''}
                                   </Link>
-                                  <div className="flex items-center gap-gutter-sm">
+                                  <div className="flex flex-wrap items-center gap-gutter-xs sm:gap-gutter-sm">
                                     <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                                       {formatShortTimestamp(note.createdAt)}
                                     </span>
@@ -354,7 +355,7 @@ export function BiblePlansPage() {
                                     </Button>
                                   </div>
                                 </div>
-                                <p className="p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                                <p className="p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface break-words">
                                   {note.noteText}
                                 </p>
                               </Card>
@@ -408,7 +409,7 @@ export function BiblePlansPage() {
                       return (
                         <div
                           key={entry.id}
-                          className="py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                          className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs sm:gap-gutter-sm"
                         >
                           <Link
                             to={`/bible/read/${book.slug}/${entry.chapter}`}

@@ -45,11 +45,11 @@ interface ToggleRowProps {
 function ToggleRow({ label, description, checked, disabled = false, onChange }: ToggleRowProps) {
   return (
     <label
-      className={`flex items-start justify-between gap-gutter-md py-gutter-sm ${
+      className={`min-h-[48px] flex items-start justify-between gap-gutter-md py-gutter-sm ${
         disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
       }`}
     >
-      <div className="flex flex-col gap-0.5">
+      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
         <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
           {label}
         </span>
@@ -62,7 +62,7 @@ function ToggleRow({ label, description, checked, disabled = false, onChange }: 
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 h-4 w-4 rounded accent-light-primary dark:accent-dark-primary cursor-pointer"
+        className="mt-1 h-4 w-4 shrink-0 rounded accent-light-primary dark:accent-dark-primary cursor-pointer"
       />
     </label>
   );
@@ -248,7 +248,8 @@ export function SettingsPage() {
         <Link to="/profile">
           <Button variant="secondary" size="sm">
             <MaterialIcon name="account_circle" size="sm" />
-            <span>Back to Profile</span>
+            <span className="hidden sm:inline">Back to Profile</span>
+            <span className="sm:hidden">Profile</span>
           </Button>
         </Link>
       }
@@ -470,7 +471,7 @@ export function SettingsPage() {
                       'Direct messaging permission saved.',
                     );
                   }}
-                  className="min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
                 >
                   {!profile?.isMinor && <option value="everyone">Everyone on TechTotsGen</option>}
                   <option value="followers">People you follow & verified mentors</option>
@@ -530,11 +531,11 @@ export function SettingsPage() {
                   {blockedAccounts.map((entry) => (
                     <div
                       key={entry.blockedId}
-                      className="py-gutter-sm flex items-center justify-between gap-gutter-md"
+                      className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md"
                     >
-                      <div className="flex flex-col">
+                      <div className="flex flex-col min-w-0">
                         <span className="font-title text-title-sm">{entry.displayName}</span>
-                        <span className="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span className="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                           @{entry.username}
                         </span>
                       </div>
@@ -557,10 +558,10 @@ export function SettingsPage() {
         {activeTab === 'security' && (
           <div className="flex flex-col gap-gutter-md">
             <Card surface="low" className="flex flex-col gap-gutter-md max-w-2xl">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="min-w-0">
                   <h2 className="font-title text-title-md">Account Protection</h2>
-                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-words">
                     Signed in as {user?.email ?? 'Preview member'}.
                   </p>
                 </div>

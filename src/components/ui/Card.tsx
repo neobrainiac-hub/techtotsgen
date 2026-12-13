@@ -20,7 +20,7 @@ const PADDING_CLASSES = {
   none: 'p-0',
   sm: 'p-gutter-sm',
   md: 'p-gutter-md',
-  lg: 'p-gutter-lg',
+  lg: 'p-gutter-md sm:p-gutter-lg',
 };
 
 export function Card({

@@ -247,8 +247,8 @@ export function PostDetailPage() {
 
             {/* Add Comment Form */}
             <form onSubmit={handleCommentSubmit} className="flex gap-gutter-sm items-start" noValidate>
-              <Avatar src={profile?.avatarUrl} name={viewerName} size="md" className="mt-0.5" />
-              <div className="flex-1 flex flex-col gap-gutter-sm">
+              <Avatar src={profile?.avatarUrl} name={viewerName} size="md" className="mt-0.5 shrink-0" />
+              <div className="flex-1 min-w-0 flex flex-col gap-gutter-sm">
                 {replyingTo && (
                   <div className="flex items-center justify-between px-gutter-sm py-1 rounded bg-light-surface-container dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <span>Replying to {replyingTo.author.displayName}</span>
@@ -322,7 +322,7 @@ export function PostDetailPage() {
                     </p>
 
                     {comment.replies.length > 0 && (
-                      <div className="pl-gutter-lg border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm pt-1">
+                      <div className="pl-gutter-md sm:pl-gutter-lg border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm pt-1">
                         {comment.replies.map((reply) => (
                           <div key={reply.id} className="flex flex-col gap-1">
                             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">

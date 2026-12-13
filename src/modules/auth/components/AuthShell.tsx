@@ -15,24 +15,25 @@ export function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
+    <div className="min-h-dvh overflow-x-clip flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
       <header className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-        <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div className="max-w-6xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-gutter-md">
           <BrandLogo to="/" size="md" />
 
-          <div className="flex items-center gap-gutter-sm">
+          <div className="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
             <ThemeToggle />
             <Link
               to={backTo}
-              className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 min-h-[38px] px-2 sm:px-2.5 rounded font-label text-label-md sm:text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
             >
-              <span>{backLabel}</span>
+              <span className="hidden xs:inline sm:inline">{backLabel}</span>
+              <span className="xs:hidden sm:hidden">Back</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-gutter-md lg:p-gutter-lg gap-gutter-md">
+      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-gutter-md lg:p-gutter-lg gap-gutter-md">
         {!isSupabaseConfigured && (
           <div className="w-full max-w-4xl p-gutter-sm px-gutter-md rounded-lg border border-light-warning/30 dark:border-dark-warning/30 bg-light-warning-container/60 dark:bg-dark-warning-container/40 text-light-on-warning-container dark:text-dark-on-warning-container flex items-start gap-gutter-sm">
             <MaterialIcon name="info" size="md" className="mt-0.5 shrink-0" />

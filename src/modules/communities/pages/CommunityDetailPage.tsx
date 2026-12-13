@@ -277,13 +277,14 @@ export function CommunityDetailPage() {
             onClick={() => setPostModalOpen(true)}
           >
             <MaterialIcon name="add" size="md" />
-            <span>Post update</span>
+            <span className="hidden sm:inline">Post update</span>
+            <span className="sm:hidden">Post</span>
           </Button>
         )
       }
     >
       <div className="max-w-5xl flex flex-col gap-gutter-lg">
-        <div className="flex items-center justify-between gap-gutter-sm">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <Link
             to="/communities"
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
@@ -336,7 +337,7 @@ export function CommunityDetailPage() {
                 </div>
               )}
 
-              <div className="p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div className="p-gutter-md sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
                     {community.name}
@@ -528,27 +529,29 @@ export function CommunityDetailPage() {
             {/* Tab 3: Community Chatrooms */}
             {activeTab === 'chat' && (
               <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
-                <Card surface="low" padding="md" className="md:col-span-4 flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                <Card surface="low" padding="md" className="md:col-span-4 flex flex-col gap-2">
+                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Channels
                   </span>
-                  {COMMUNITY_CHANNELS.map((channel) => {
-                    const active = activeChannel === channel;
-                    return (
-                      <button
-                        key={channel}
-                        type="button"
-                        onClick={() => setActiveChannel(channel)}
-                        className={`text-left px-gutter-sm py-1.5 rounded font-label text-label-lg cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
-                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
-                        }`}
-                      >
-                        # {channel}
-                      </button>
-                    );
-                  })}
+                  <div className="flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+                    {COMMUNITY_CHANNELS.map((channel) => {
+                      const active = activeChannel === channel;
+                      return (
+                        <button
+                          key={channel}
+                          type="button"
+                          onClick={() => setActiveChannel(channel)}
+                          className={`text-left min-h-[38px] px-gutter-sm py-1.5 rounded font-label text-label-md md:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
+                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                          }`}
+                        >
+                          # {channel}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </Card>
 
                 <Card
@@ -582,8 +585,8 @@ export function CommunityDetailPage() {
                   </div>
 
                   {isConfigured && !isMember ? (
-                    <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant min-w-0">
                         Join this community to send messages in #{activeChannel}.
                       </span>
                       <Button type="button" variant="primary" size="sm" onClick={handleToggleJoin}>
@@ -598,7 +601,7 @@ export function CommunityDetailPage() {
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder={`Message #${activeChannel}`}
                         aria-label={`Message #${activeChannel}`}
-                        className="flex-1 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                        className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                       />
                       <Button type="submit" variant="primary" disabled={sendingChat || !chatInput.trim()}>
                         {sendingChat ? 'Sending...' : 'Send'}

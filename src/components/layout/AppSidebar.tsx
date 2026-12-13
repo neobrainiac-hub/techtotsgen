@@ -32,21 +32,21 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   const linkClasses = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+    `flex items-center gap-gutter-sm px-gutter-sm min-h-[44px] lg:min-h-[38px] py-2 rounded font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
       isActive
         ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
         : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
     }`;
 
   return (
-    <div className="flex flex-col justify-between h-full">
+    <div className="flex flex-col justify-between min-h-full">
       <div className="flex flex-col gap-gutter-lg p-gutter-md">
-        <div className="px-gutter-sm py-gutter-xs flex items-center justify-between">
+        <div className="px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-sm">
           <BrandLogo to="/home" size="md" />
           {onNavigate && (
             <Button
               variant="icon"
-              size="sm"
+              size="md"
               onClick={onNavigate}
               aria-label="Close navigation drawer"
               className="lg:hidden"
@@ -96,7 +96,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
+      <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1 safe-bottom-nav">
         {account.map((item) => (
           <NavLink key={item.id} to={item.path} onClick={onNavigate} className={linkClasses}>
             {({ isActive }) => (
@@ -160,11 +160,16 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 export function AppSidebar({ drawerOpen, onCloseDrawer }: AppSidebarProps) {
   useEffect(() => {
     if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseDrawer();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [drawerOpen, onCloseDrawer]);
 
   return (
@@ -172,7 +177,7 @@ export function AppSidebar({ drawerOpen, onCloseDrawer }: AppSidebarProps) {
       {/* Desktop persistent 240px left sidebar */}
       <aside
         aria-label="Desktop navigation sidebar"
-        className="hidden lg:flex w-60 shrink-0 flex-col border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low min-h-screen sticky top-0 self-start"
+        className="hidden lg:flex w-60 shrink-0 flex-col border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low h-dvh sticky top-0 overflow-y-auto self-start"
       >
         <SidebarNavContent />
       </aside>
@@ -180,14 +185,14 @@ export function AppSidebar({ drawerOpen, onCloseDrawer }: AppSidebarProps) {
       {/* Tablet & Mobile slide-over navigation drawer */}
       {drawerOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex bg-dark-surface-container-lowest/70"
+          className="lg:hidden fixed inset-0 z-50 flex bg-dark-surface-container-lowest/75 backdrop-blur-[1px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) onCloseDrawer();
           }}
         >
           <aside
             aria-label="Mobile and tablet navigation drawer"
-            className="w-64 max-w-[80vw] h-full overflow-y-auto border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low"
+            className="w-72 max-w-[85vw] h-dvh overflow-y-auto border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low"
           >
             <SidebarNavContent onNavigate={onCloseDrawer} />
           </aside>

@@ -167,7 +167,7 @@ export function ResourcesHubPage() {
       title="Learning Resources"
       primaryAction={
         <div className="flex items-center gap-gutter-sm">
-          <Link to="/projects">
+          <Link to="/projects" className="hidden sm:inline-flex">
             <Button variant="secondary" size="sm">
               My Projects
             </Button>
@@ -178,15 +178,27 @@ export function ResourcesHubPage() {
             onClick={() => setShowCreateModal(true)}
           >
             <MaterialIcon name="add" size="sm" />
-            <span>Share resource</span>
+            <span className="hidden sm:inline">Share resource</span>
+            <span className="sm:hidden">Share</span>
           </Button>
         </div>
       }
     >
       <div className="flex flex-col gap-gutter-lg max-w-6xl">
+        {/* Mobile quick link to Projects (moved out of header below sm) */}
+        <div className="flex sm:hidden items-center justify-between gap-2">
+          <Link
+            to="/projects"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+          >
+            <MaterialIcon name="folder_special" size="sm" />
+            <span>My Projects</span>
+          </Link>
+        </div>
+
         {/* Search & Filter Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
-          <div className="flex flex-wrap gap-gutter-xs">
+          <div className="flex items-center gap-gutter-xs overflow-x-auto no-scrollbar max-w-full sm:flex-wrap pb-1 sm:pb-0">
             {RESOURCE_CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat.id;
               return (
@@ -194,7 +206,7 @@ export function ResourcesHubPage() {
                   key={cat.id}
                   type="button"
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-gutter-md py-1.5 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`min-h-[38px] shrink-0 px-gutter-md py-1.5 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
                     isActive
                       ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
                       : 'bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -206,7 +218,7 @@ export function ResourcesHubPage() {
             })}
           </div>
 
-          <div className="relative">
+          <div className="relative w-full md:w-64 shrink-0">
             <MaterialIcon
               name="search"
               size="md"
@@ -218,7 +230,7 @@ export function ResourcesHubPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search guides & kits..."
               aria-label="Search resources"
-              className="w-full md:w-64 pl-9 pr-3 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="w-full min-h-[44px] md:min-h-[40px] pl-9 pr-3 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
           </div>
         </div>
@@ -257,11 +269,11 @@ export function ResourcesHubPage() {
                 className="flex flex-col justify-between gap-gutter-md"
               >
                 <div className="flex flex-col gap-gutter-sm">
-                  <div className="flex items-center justify-between gap-gutter-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                     <span className="px-gutter-sm py-1 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
                       {item.formatDetail}
                     </span>
-                    <div className="flex items-center gap-gutter-sm">
+                    <div className="flex items-center gap-gutter-xs">
                       <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {item.categoryLabel}
                       </span>
@@ -269,7 +281,7 @@ export function ResourcesHubPage() {
                         type="button"
                         onClick={() => handleToggleSave(item)}
                         aria-label={item.viewerHasSaved ? 'Remove from saved' : 'Save resource'}
-                        className="p-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
+                        className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
                       >
                         <MaterialIcon
                           name={item.viewerHasSaved ? 'bookmark' : 'bookmark_border'}
@@ -361,7 +373,7 @@ export function ResourcesHubPage() {
               <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Prepared by {selectedResource.authorName}
               </span>
-              <div className="flex items-center gap-gutter-sm">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
                 {selectedResource.fileUrl && (
                   <a
                     href={selectedResource.fileUrl}
@@ -423,7 +435,7 @@ export function ResourcesHubPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ResourceCategory)}
-                className="px-gutter-sm py-2 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-sm py-2 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface"
               >
                 <option value="stem">STEM Guides</option>
                 <option value="kits">Starter Kits</option>
@@ -439,7 +451,7 @@ export function ResourcesHubPage() {
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value as ResourceFormat)}
-                className="px-gutter-sm py-2 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-sm py-2 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface"
               >
                 <option value="guide">Guide</option>
                 <option value="pdf">PDF</option>
@@ -474,7 +486,7 @@ export function ResourcesHubPage() {
               value={contentMarkdown}
               onChange={(e) => setContentMarkdown(e.target.value)}
               placeholder="1. Materials checklist&#10;2. Build & safety check&#10;3. Reflection prompt..."
-              className="w-full p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+              className="w-full min-w-0 p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface"
             />
           </label>
 
@@ -486,11 +498,11 @@ export function ResourcesHubPage() {
               type="file"
               accept=".pdf,.md,.txt,.zip,.csv"
               onChange={(e) => setAttachmentFile(e.target.files?.[0] ?? null)}
-              className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              className="w-full max-w-full file:mr-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
             />
           </label>
 
-          <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div className="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
             <Button
               type="button"
               variant="ghost"

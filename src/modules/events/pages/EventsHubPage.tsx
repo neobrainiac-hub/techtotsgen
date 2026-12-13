@@ -256,9 +256,9 @@ export function EventsHubPage() {
               )}
             </div>
 
-            <div className="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+            <div className="p-gutter-md sm:p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
                   <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
                     {ev.category} · {ev.locationLabel}
                   </span>
@@ -283,7 +283,7 @@ export function EventsHubPage() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <div className="flex items-center gap-gutter-xs min-w-0">
                   <Avatar
                     src={ev.organizer.avatarUrl}
@@ -295,7 +295,7 @@ export function EventsHubPage() {
                   </span>
                 </div>
 
-                <Link to={`/events/${ev.id}`}>
+                <Link to={`/events/${ev.id}`} className="shrink-0">
                   <Button
                     variant={ev.viewerRegistration ? 'secondary' : 'primary'}
                     size="sm"
@@ -325,7 +325,8 @@ export function EventsHubPage() {
           }}
         >
           <MaterialIcon name="event_available" size="md" />
-          <span>Host event</span>
+          <span className="hidden sm:inline">Host event</span>
+          <span className="sm:hidden">Host</span>
         </Button>
       }
       rightRail={
@@ -436,7 +437,7 @@ export function EventsHubPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-start">
             <Card surface="low" className="lg:col-span-2 flex flex-col gap-gutter-md">
-              <div className="flex items-center justify-between gap-gutter-md">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
                 <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
                   {calendarMonth.toLocaleDateString(undefined, {
                     month: 'long',
@@ -448,6 +449,7 @@ export function EventsHubPage() {
                     type="button"
                     variant="secondary"
                     size="sm"
+                    aria-label="Previous month"
                     onClick={() =>
                       setCalendarMonth(
                         (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
@@ -460,6 +462,7 @@ export function EventsHubPage() {
                     type="button"
                     variant="secondary"
                     size="sm"
+                    aria-label="Next month"
                     onClick={() =>
                       setCalendarMonth(
                         (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
@@ -472,9 +475,18 @@ export function EventsHubPage() {
               </div>
 
               <div className="grid grid-cols-7 gap-1 text-center font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-                  <div key={d} className="py-1">
-                    {d}
+                {[
+                  { full: 'Sun', short: 'S' },
+                  { full: 'Mon', short: 'M' },
+                  { full: 'Tue', short: 'T' },
+                  { full: 'Wed', short: 'W' },
+                  { full: 'Thu', short: 'T' },
+                  { full: 'Fri', short: 'F' },
+                  { full: 'Sat', short: 'S' },
+                ].map((d) => (
+                  <div key={d.full} className="py-1">
+                    <span className="hidden sm:inline">{d.full}</span>
+                    <span className="sm:hidden">{d.short}</span>
                   </div>
                 ))}
               </div>
@@ -482,7 +494,7 @@ export function EventsHubPage() {
               <div className="grid grid-cols-7 gap-1">
                 {calendarCells.map((cell, index) => {
                   if (!cell.day || !cell.key) {
-                    return <div key={`empty-${index}`} className="h-20 rounded bg-transparent" />;
+                    return <div key={`empty-${index}`} className="min-h-[48px] sm:h-20 rounded bg-transparent" />;
                   }
                   const dayEvents = eventsByDay.get(cell.key) ?? [];
                   const isSelected = selectedDayKey === cell.key;
@@ -491,7 +503,7 @@ export function EventsHubPage() {
                       key={cell.key}
                       type="button"
                       onClick={() => setSelectedDayKey(cell.key)}
-                      className={`h-20 p-1.5 rounded border text-left flex flex-col justify-between transition-colors ${
+                      className={`min-h-[48px] sm:h-20 p-1 sm:p-1.5 rounded border text-left flex flex-col items-center sm:items-stretch justify-between transition-colors cursor-pointer ${
                         isSelected
                           ? 'border-light-primary dark:border-dark-primary bg-light-surface-container-high dark:bg-dark-surface-container-high'
                           : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
@@ -501,9 +513,18 @@ export function EventsHubPage() {
                         {cell.day}
                       </span>
                       {dayEvents.length > 0 && (
-                        <span className="font-label text-label-sm text-light-primary dark:text-dark-primary truncate">
-                          {dayEvents.length} event{dayEvents.length > 1 ? 's' : ''}
-                        </span>
+                        <>
+                          <span
+                            className="sm:hidden inline-flex items-center gap-0.5 font-mono text-[10px] text-light-primary dark:text-dark-primary tabular-nums"
+                            aria-label={`${dayEvents.length} events`}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary" />
+                            {dayEvents.length > 1 ? dayEvents.length : ''}
+                          </span>
+                          <span className="hidden sm:inline font-label text-label-sm text-light-primary dark:text-dark-primary truncate">
+                            {dayEvents.length} event{dayEvents.length > 1 ? 's' : ''}
+                          </span>
+                        </>
                       )}
                     </button>
                   );

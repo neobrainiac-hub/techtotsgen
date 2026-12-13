@@ -92,7 +92,7 @@ export function ReportModal({ open, onClose, targetType, targetId }: ReportModal
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-body-md"
+              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
             >
               {REPORT_REASONS.map((item) => (
                 <option key={item} value={item}>
@@ -112,7 +112,7 @@ export function ReportModal({ open, onClose, targetType, targetId }: ReportModal
 
           {error && <ErrorBanner title="Could not submit report" message={error} />}
 
-          <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+          <div className="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-xs">
             <Button type="button" variant="ghost" onClick={handleClose}>
               Cancel
             </Button>

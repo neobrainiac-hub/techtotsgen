@@ -58,6 +58,7 @@ export function MessagesInboxPage() {
   const [requireApproval, setRequireApproval] = useState(true);
   const [composeError, setComposeError] = useState<string | null>(null);
   const [submittingCompose, setSubmittingCompose] = useState(false);
+  const [mobileView, setMobileView] = useState<'list' | 'thread'>('list');
 
   const loadInbox = useCallback(async () => {
     setLoadingInbox(true);
@@ -239,9 +240,13 @@ export function MessagesInboxPage() {
       );
       setFolder(conv.type === 'group' ? 'groups' : 'direct');
       setSelectedId(conv.id);
+      setMobileView('thread');
     } else {
       setConversations((prev) => prev.filter((c) => c.id !== conv.id));
-      if (selectedId === conv.id) setSelectedId(null);
+      if (selectedId === conv.id) {
+        setSelectedId(null);
+        setMobileView('list');
+      }
     }
 
     if (isConfigured && user) {
@@ -303,6 +308,7 @@ export function MessagesInboxPage() {
         setConversations((prev) => [newConv, ...prev]);
         setFolder('direct');
         setSelectedId(localConvId);
+        setMobileView('thread');
         setComposeOpen(false);
         setTargetUsername('');
         setInitialDmBody('');
@@ -322,6 +328,7 @@ export function MessagesInboxPage() {
         await loadInbox();
         setFolder('direct');
         setSelectedId(res.conversationId);
+        setMobileView('thread');
       } catch (err) {
         setComposeError(formatAuthError(err));
       } finally {
@@ -398,7 +405,8 @@ export function MessagesInboxPage() {
           }}
         >
           <MaterialIcon name="edit_square" size="md" />
-          <span>New message</span>
+          <span className="hidden sm:inline">New message</span>
+          <span className="sm:hidden">New</span>
         </Button>
       }
     >
@@ -407,7 +415,13 @@ export function MessagesInboxPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
           {/* Left Thread List */}
-          <Card surface="low" padding="md" className="lg:col-span-5 flex flex-col gap-gutter-md">
+          <Card
+            surface="low"
+            padding="md"
+            className={`lg:col-span-5 flex-col gap-gutter-md ${
+              mobileView === 'thread' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
             <div className="flex flex-col gap-gutter-sm">
               <Input
                 icon="search"
@@ -478,13 +492,17 @@ export function MessagesInboxPage() {
                   return (
                     <div
                       key={conv.id}
-                      onClick={() => setSelectedId(conv.id)}
+                      onClick={() => {
+                        setSelectedId(conv.id);
+                        setMobileView('thread');
+                      }}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setSelectedId(conv.id);
+                          setMobileView('thread');
                         }
                       }}
                       className={`p-gutter-sm rounded-lg border cursor-pointer transition-colors flex flex-col gap-gutter-xs ${
@@ -563,7 +581,9 @@ export function MessagesInboxPage() {
           <Card
             surface="low"
             padding="none"
-            className="lg:col-span-7 flex flex-col min-h-[540px] overflow-hidden"
+            className={`lg:col-span-7 flex-col min-h-[380px] lg:min-h-[540px] overflow-hidden ${
+              mobileView === 'list' ? 'hidden lg:flex' : 'flex'
+            }`}
           >
             {!activeConversation ? (
               <div className="flex-1 flex items-center justify-center p-gutter-xl text-center">
@@ -577,12 +597,31 @@ export function MessagesInboxPage() {
                   <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Pick a direct message, team group chat, or pending request on the left.
                   </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="lg:hidden mt-2"
+                    onClick={() => setMobileView('list')}
+                  >
+                    Back to threads
+                  </Button>
                 </div>
               </div>
             ) : (
               <>
-                <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
-                  <div className="flex items-center gap-gutter-sm min-w-0">
+                <div className="px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm min-w-0">
+                    <Button
+                      type="button"
+                      variant="icon"
+                      size="sm"
+                      onClick={() => setMobileView('list')}
+                      aria-label="Back to threads"
+                      className="lg:hidden shrink-0"
+                    >
+                      <MaterialIcon name="arrow_back" size="md" />
+                    </Button>
                     {activeConversation.type === 'group' ? (
                       <div className="w-9 h-9 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
                         <MaterialIcon name="groups" size="md" />
@@ -609,7 +648,7 @@ export function MessagesInboxPage() {
                       <Link to={`/messages/groups/${activeConversation.id}`}>
                         <Button variant="secondary" size="sm">
                           <MaterialIcon name="open_in_new" size="sm" />
-                          <span>Group view</span>
+                          <span className="hidden sm:inline">Group view</span>
                         </Button>
                       </Link>
                     )}
@@ -636,7 +675,7 @@ export function MessagesInboxPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[420px]">
+                <div className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[52dvh] lg:max-h-[420px]">
                   {loadingThread ? (
                     <LoadingSkeleton rows={3} />
                   ) : messages.length === 0 ? (
@@ -723,12 +762,13 @@ export function MessagesInboxPage() {
                       onChange={(e) => setComposerText(e.target.value)}
                       placeholder={`Message ${activeConversation.title}...`}
                       aria-label="Message text"
-                      className="flex-1 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                      className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                     />
                     <Button
                       type="submit"
                       variant="primary"
                       disabled={sending || !composerText.trim()}
+                      className="shrink-0"
                     >
                       {sending ? 'Sending...' : 'Send'}
                     </Button>
@@ -816,12 +856,12 @@ export function MessagesInboxPage() {
                 required
               />
 
-              <label className="flex items-center gap-gutter-sm cursor-pointer">
+              <label className="min-h-[44px] flex items-center gap-gutter-sm cursor-pointer">
                 <input
                   type="checkbox"
                   checked={requireApproval}
                   onChange={(e) => setRequireApproval(e.target.checked)}
-                  className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                  className="w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
                 />
                 <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                   Require admin approval for new member invites

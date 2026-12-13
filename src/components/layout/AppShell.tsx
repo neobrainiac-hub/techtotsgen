@@ -14,23 +14,23 @@ export function AppShell({ title, primaryAction, rightRail, children }: AppShell
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
+    <div className="min-h-dvh overflow-x-clip flex bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
       <AppSidebar drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} />
 
-      <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-0">
+      <div className="flex-1 min-w-0 flex flex-col pb-mobile-nav-clearance">
         <TopUtilityBar
           title={title}
           onOpenDrawer={() => setDrawerOpen(true)}
           primaryAction={primaryAction}
         />
 
-        <div className="flex-1 w-full max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex gap-gutter-lg items-start">
-          <main className="flex-1 min-w-0">{children}</main>
+        <div className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-gutter-md sm:py-gutter-lg flex flex-col xl:flex-row gap-gutter-lg items-start">
+          <main className="w-full min-w-0 xl:flex-1">{children}</main>
 
           {rightRail && (
             <aside
               aria-label="Contextual rail"
-              className="hidden xl:flex w-[300px] shrink-0 flex-col gap-gutter-md sticky top-24"
+              className="w-full xl:w-[300px] shrink-0 flex flex-col gap-gutter-md xl:sticky xl:top-24"
             >
               {rightRail}
             </aside>

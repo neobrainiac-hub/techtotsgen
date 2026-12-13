@@ -517,7 +517,7 @@ export function ArcadePlayPage() {
                 : `Solved in ${moves} moves (Par ${levelConfig.par}) · ${(elapsedMs / 1000).toFixed(1)}s`}
             </p>
 
-            <div className="flex items-center gap-gutter-xl py-2 font-mono tabular-nums">
+            <div className="flex flex-wrap items-center justify-center gap-gutter-lg sm:gap-gutter-xl py-2 font-mono tabular-nums">
               <div className="flex flex-col">
                 <span className="text-headline-md text-light-primary dark:text-dark-primary">
                   {lastScore.toLocaleString()}
@@ -572,9 +572,9 @@ export function ArcadePlayPage() {
         ) : !isOrbital ? (
           /* ACTIVE PLAY: Circuit Path */
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-start">
-            <Card surface="low" className="md:col-span-2 flex flex-col items-center gap-gutter-lg py-8">
+            <Card surface="low" className="md:col-span-2 flex flex-col items-center gap-gutter-lg py-6 sm:py-8">
               <div
-                className="grid gap-3"
+                className="grid gap-2 sm:gap-3 w-full max-w-[340px]"
                 style={{
                   gridTemplateColumns: `repeat(${levelConfig.size}, minmax(0, 1fr))`,
                 }}
@@ -586,7 +586,7 @@ export function ArcadePlayPage() {
                       type="button"
                       aria-label={`Node ${rIdx + 1}-${cIdx + 1} ${isPowered ? 'on' : 'off'}`}
                       onClick={() => handleCircuitCellClick(rIdx, cIdx)}
-                      className={`w-16 h-16 sm:w-20 sm:h-20 rounded-lg border font-mono text-title-md transition-transform active:scale-95 flex flex-col items-center justify-center gap-1 ${
+                      className={`w-full aspect-square min-h-[48px] rounded-lg border font-mono text-title-md transition-transform active:scale-95 flex flex-col items-center justify-center gap-0.5 sm:gap-1 cursor-pointer ${
                         isPowered
                           ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
                           : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary'
@@ -718,7 +718,7 @@ export function ArcadePlayPage() {
                 <circle cx={probePos.x} cy={probePos.y} r={7} fill="#D2BBFF" />
               </svg>
 
-              <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+              <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
                 <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {orbitalFeedback ||
                     'Aim trajectory toward the green telemetry ring around the planet.'}
@@ -758,7 +758,7 @@ export function ArcadePlayPage() {
                   value={launchAngle}
                   disabled={probeFlying}
                   onChange={(e) => setLaunchAngle(Number(e.target.value))}
-                  className="accent-light-primary dark:accent-dark-primary"
+                  className="w-full min-h-[28px] accent-light-primary dark:accent-dark-primary cursor-pointer"
                 />
               </label>
 
@@ -774,7 +774,7 @@ export function ArcadePlayPage() {
                   value={thrustPct}
                   disabled={probeFlying}
                   onChange={(e) => setThrustPct(Number(e.target.value))}
-                  className="accent-light-primary dark:accent-dark-primary"
+                  className="w-full min-h-[28px] accent-light-primary dark:accent-dark-primary cursor-pointer"
                 />
               </label>
 

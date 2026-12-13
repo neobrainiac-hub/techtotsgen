@@ -128,7 +128,7 @@ export function OnboardingIdentityPage() {
 
   return (
     <OnboardingShell step={2}>
-      <div className="w-full max-w-2xl p-gutter-xl rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg">
+      <div className="w-full max-w-2xl p-gutter-md sm:p-gutter-xl rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-md">Choose your handle &amp; photo</h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -137,7 +137,7 @@ export function OnboardingIdentityPage() {
         </div>
 
         {/* Profile Photo Upload & Preset Picker */}
-        <div className="p-gutter-lg rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row items-center gap-gutter-lg">
+        <div className="p-gutter-md sm:p-gutter-lg rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg">
           <Avatar
             src={avatarUrl}
             name={displayNameForAvatar}
@@ -199,7 +199,7 @@ export function OnboardingIdentityPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="jordan_builds"
-                className="w-full min-h-[40px] pl-8 pr-28 py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] pl-8 pr-24 sm:pr-28 py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-base md:text-mono-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary"
               />
               {availability !== 'idle' && (
                 <span
@@ -233,7 +233,7 @@ export function OnboardingIdentityPage() {
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Curious about robotics, UI systems, and creative coding."
-              className="w-full px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary"
+              className="w-full min-w-0 px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary"
             />
           </label>
 

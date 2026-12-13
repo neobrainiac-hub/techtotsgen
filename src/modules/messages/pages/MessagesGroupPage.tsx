@@ -188,15 +188,15 @@ export function MessagesGroupPage() {
                 <Card
                   surface="base"
                   padding="md"
-                  className="flex items-center justify-between gap-gutter-sm"
+                  className="flex flex-wrap items-center justify-between gap-gutter-sm"
                 >
-                  <div className="flex items-center gap-gutter-sm">
+                  <div className="flex items-center gap-gutter-sm min-w-0">
                     <MaterialIcon
                       name="push_pin"
                       size="md"
                       className="text-light-primary dark:text-dark-primary shrink-0"
                     />
-                    <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                    <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface break-words">
                       {conversation.pinnedNotice}
                     </span>
                   </div>
@@ -207,11 +207,11 @@ export function MessagesGroupPage() {
               <Card
                 surface="low"
                 padding="none"
-                className="flex flex-col min-h-[500px] overflow-hidden"
+                className="flex flex-col min-h-[360px] lg:min-h-[500px] overflow-hidden"
               >
-                <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
-                  <div className="flex flex-col">
-                    <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                <div className="px-gutter-md sm:px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div className="flex flex-col min-w-0">
+                    <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">
                       {conversation.title}
                     </h2>
                     <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -220,7 +220,7 @@ export function MessagesGroupPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[420px]">
+                <div className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[50dvh] lg:max-h-[420px]">
                   {messages.length === 0 ? (
                     <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       No messages in this group yet. Share an update with your team!
@@ -275,9 +275,9 @@ export function MessagesGroupPage() {
                     onChange={(e) => setMessageInput(e.target.value)}
                     placeholder={`Message ${conversation.title}...`}
                     aria-label="Group message"
-                    className="flex-1 min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                    className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                   />
-                  <Button type="submit" variant="primary" disabled={sending || !messageInput.trim()}>
+                  <Button type="submit" variant="primary" disabled={sending || !messageInput.trim()} className="shrink-0">
                     {sending ? 'Sending...' : 'Send'}
                   </Button>
                 </form>
@@ -291,7 +291,7 @@ export function MessagesGroupPage() {
                   Group settings
                 </h3>
 
-                <label className="flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
+                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
                   <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Mute group alerts
                   </span>
@@ -299,11 +299,11 @@ export function MessagesGroupPage() {
                     type="checkbox"
                     checked={conversation.viewerIsMuted}
                     onChange={() => void handleToggleMuted()}
-                    className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                    className="w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
+                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
                   <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Admin approval for invites
                   </span>
@@ -311,7 +311,7 @@ export function MessagesGroupPage() {
                     type="checkbox"
                     checked={conversation.requireInviteApproval}
                     onChange={() => void handleToggleApproval()}
-                    className="w-4 h-4 accent-light-primary dark:accent-dark-primary"
+                    className="w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
                   />
                 </label>
               </Card>

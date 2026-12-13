@@ -53,20 +53,20 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="p-gutter-md rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/30 flex items-start justify-between gap-gutter-sm"
+      className="p-gutter-md rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/30 flex flex-wrap items-start justify-between gap-gutter-sm"
     >
-      <div className="flex items-start gap-gutter-sm">
+      <div className="flex items-start gap-gutter-sm min-w-0 flex-1">
         <MaterialIcon name="error" size="md" className="mt-0.5 shrink-0" />
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 min-w-0">
           <span className="font-label text-label-lg">{title}</span>
-          <span className="font-body text-body-sm">{message}</span>
+          <span className="font-body text-body-sm break-words">{message}</span>
         </div>
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="px-gutter-sm py-1 rounded border border-current/25 font-label text-label-md hover:opacity-80 shrink-0 cursor-pointer"
+          className="px-gutter-sm py-1.5 min-h-[36px] rounded border border-current/25 font-label text-label-md hover:opacity-80 shrink-0 cursor-pointer"
         >
           Retry
         </button>

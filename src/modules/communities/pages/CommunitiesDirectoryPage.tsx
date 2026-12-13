@@ -70,11 +70,11 @@ function CommunityCard({
         </p>
       </div>
 
-      <footer className="mt-auto pt-gutter-sm flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <footer className="mt-auto pt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
         {isJoined ? (
           <Link
             to={`/communities/${community.slug}`}
-            className="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-bright transition-colors whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-bright transition-colors whitespace-nowrap"
           >
             Open space
           </Link>
@@ -174,7 +174,8 @@ export function CommunitiesDirectoryPage() {
       primaryAction={
         <Button type="button" variant="primary" size="sm" onClick={handleOpenCreate}>
           <MaterialIcon name="add" size="md" />
-          <span>Create community</span>
+          <span className="hidden sm:inline">Create community</span>
+          <span className="sm:hidden">Create</span>
         </Button>
       }
     >

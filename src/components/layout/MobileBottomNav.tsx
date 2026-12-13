@@ -25,7 +25,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface grid grid-cols-5"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 min-h-[3.75rem] safe-bottom-nav border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm grid grid-cols-5 px-1"
     >
       {items.map((item) => (
         <NavLink
@@ -33,7 +33,7 @@ export function MobileBottomNav() {
           to={item.path}
           end={item.path === '/bible'}
           className={({ isActive }) =>
-            `min-h-[44px] flex flex-col items-center justify-center gap-0.5 font-label text-label-sm transition-colors duration-state-change ${
+            `min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-0.5 font-label text-label-sm transition-colors duration-state-change min-w-0 ${
               isActive
                 ? 'text-light-primary dark:text-dark-primary'
                 : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -43,7 +43,7 @@ export function MobileBottomNav() {
           {({ isActive }) => (
             <>
               <MaterialIcon name={item.icon} filled={isActive} size="lg" />
-              <span>{item.label}</span>
+              <span className="truncate max-w-full">{item.label}</span>
             </>
           )}
         </NavLink>

@@ -157,7 +157,7 @@ export function VerifyAccountPage() {
 
   return (
     <AuthShell backTo="/auth/signin" backLabel="Return to sign in">
-      <div className="w-full max-w-md p-gutter-xl rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg">
+      <div className="w-full max-w-md p-gutter-md sm:p-gutter-xl rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg">
         <Tabs
           variant="segmented"
           activeId={stage}
@@ -265,7 +265,7 @@ export function VerifyAccountPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-6 gap-gutter-sm">
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-gutter-sm">
               {digits.map((digit, index) => (
                 <input
                   key={index}
@@ -280,7 +280,7 @@ export function VerifyAccountPage() {
                   onKeyDown={(e) => handleDigitKeyDown(index, e)}
                   onPaste={handlePaste}
                   aria-label={`Digit ${index + 1}`}
-                  className="h-12 text-center font-mono text-title-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary tabular-nums"
+                  className="w-full min-w-0 h-11 sm:h-12 text-center font-mono text-title-md sm:text-title-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary tabular-nums"
                 />
               ))}
             </div>

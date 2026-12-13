@@ -74,7 +74,7 @@ export function PostCard({
   return (
     <>
       <Card surface="low" padding="lg" className="flex flex-col gap-gutter-md">
-        <header className="flex items-start justify-between gap-gutter-sm">
+        <header className="flex flex-wrap items-start justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm min-w-0">
             <Avatar src={post.author.avatarUrl} name={post.author.displayName} size="md" />
             <div className="flex flex-col min-w-0">
@@ -269,13 +269,13 @@ export function PostCard({
           </Link>
         )}
 
-        <footer className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <footer className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
           <div className="flex items-center gap-gutter-md">
             <button
               type="button"
               onClick={() => onToggleLike(post)}
               aria-pressed={post.viewerHasLiked}
-              className={`inline-flex items-center gap-1.5 font-label text-label-md transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-1 inline-flex items-center gap-1.5 font-label text-label-md transition-colors cursor-pointer ${
                 post.viewerHasLiked
                   ? 'text-light-primary dark:text-dark-primary'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary'
@@ -287,7 +287,7 @@ export function PostCard({
 
             <Link
               to={`/posts/${post.id}`}
-              className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+              className="min-h-[38px] px-1 inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             >
               <MaterialIcon name="chat_bubble" size="md" />
               <span className="tabular-nums">{post.commentsCount} comments</span>
@@ -298,7 +298,7 @@ export function PostCard({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface cursor-pointer"
+              className="min-h-[38px] px-1 inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface cursor-pointer"
             >
               <MaterialIcon name={copiedLink ? 'check' : 'share'} size="md" />
               <span className="hidden sm:inline">{copiedLink ? 'Copied' : 'Share'}</span>
@@ -309,7 +309,7 @@ export function PostCard({
               onClick={() => onToggleSave(post)}
               aria-pressed={post.viewerHasSaved}
               aria-label={post.viewerHasSaved ? 'Unsave post' : 'Save post'}
-              className={`inline-flex items-center gap-1 font-label text-label-md transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-1 inline-flex items-center gap-1 font-label text-label-md transition-colors cursor-pointer ${
                 post.viewerHasSaved
                   ? 'text-light-primary dark:text-dark-primary'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary'

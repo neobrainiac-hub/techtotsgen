@@ -112,7 +112,8 @@ export function WatchHomePage() {
         <Link to="/watch/studio?tab=upload">
           <Button variant="primary" size="sm">
             <MaterialIcon name="video_call" size="md" />
-            <span>Upload video</span>
+            <span className="hidden sm:inline">Upload video</span>
+            <span className="sm:hidden">Upload</span>
           </Button>
         </Link>
       }
@@ -151,7 +152,11 @@ export function WatchHomePage() {
           />
 
           {activeTab !== 'playlists' && (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Category filter">
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full sm:flex-wrap pb-0.5"
+              role="group"
+              aria-label="Category filter"
+            >
               {WATCH_CATEGORIES.map((item) => {
                 const active = category === item.id;
                 return (
@@ -159,7 +164,7 @@ export function WatchHomePage() {
                     key={item.id}
                     type="button"
                     onClick={() => setCategory(item.id)}
-                    className={`px-3 py-1 rounded font-label text-label-md cursor-pointer transition-colors border ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
                       active
                         ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container border-transparent'
                         : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -339,7 +344,7 @@ export function WatchHomePage() {
                           type="button"
                           onClick={() => void handleToggleSave(video)}
                           aria-label={video.viewerHasSaved ? 'Remove saved video' : 'Save video'}
-                          className="p-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer shrink-0"
+                          className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer shrink-0"
                         >
                           <MaterialIcon
                             name={video.viewerHasSaved ? 'bookmark' : 'bookmark_border'}
