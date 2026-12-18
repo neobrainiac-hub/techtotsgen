@@ -456,6 +456,25 @@ export async function uploadWatchAsset(
   return data.publicUrl;
 }
 
+export async function recordVideoView(videoId: string): Promise<number | null> {
+  if (!isSupabaseConfigured || !supabase || !videoId || videoId.startsWith('preview-')) {
+    return null;
+  }
+
+  const { data, error } = await supabase.rpc('record_video_view', {
+    p_video_id: videoId,
+  });
+
+  if (error) {
+    if (isSchemaMissingError(error) || error.code === 'PGRST202') {
+      return null;
+    }
+    throw error;
+  }
+
+  return typeof data === 'number' ? data : Number(data) || null;
+}
+
 export async function publishVideo(params: {
   creatorId: string;
   title: string;
@@ -465,9 +484,24 @@ export async function publishVideo(params: {
   thumbnailUrl: string | null;
   durationSeconds?: number;
 }): Promise<VideoItem> {
+  const safeVideoUrl = sanitizeMediaUrl(params.videoUrl);
+  if (!safeVideoUrl) {
+    throw new Error('Video URL must use https://, http://, or an approved media path.');
+  }
+
+  let safeThumbnailUrl: string | null = null;
+  if (params.thumbnailUrl && params.thumbnailUrl.trim() !== '') {
+    safeThumbnailUrl = sanitizeMediaUrl(params.thumbnailUrl);
+    if (!safeThumbnailUrl) {
+      throw new Error('Thumbnail URL must use https://, http://, or an approved media path.');
+    }
+  }
+
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase environment credentials are not configured yet.');
   }
+
+  const normalizedDuration = Math.max(0, Math.round(params.durationSeconds ?? 0));
 
   const { data, error } = await supabase
     .from('videos')
@@ -476,9 +510,9 @@ export async function publishVideo(params: {
       title: params.title.trim(),
       description: params.description.trim(),
       category: params.category,
-      video_url: params.videoUrl,
-      thumbnail_url: params.thumbnailUrl,
-      duration_seconds: params.durationSeconds ?? 180,
+      video_url: safeVideoUrl,
+      thumbnail_url: safeThumbnailUrl,
+      duration_seconds: normalizedDuration,
       is_published: true,
     })
     .select(

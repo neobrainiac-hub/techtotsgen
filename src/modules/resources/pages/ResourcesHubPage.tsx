@@ -189,7 +189,7 @@ export function ResourcesHubPage() {
         <div className="flex sm:hidden items-center justify-between gap-2">
           <Link
             to="/projects"
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container shadow-xs font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
           >
             <MaterialIcon name="folder_special" size="sm" />
             <span>My Projects</span>
@@ -206,10 +206,10 @@ export function ResourcesHubPage() {
                   key={cat.id}
                   type="button"
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`min-h-[38px] shrink-0 px-gutter-md py-1.5 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`min-h-[38px] shrink-0 px-gutter-md py-1.5 rounded-lg font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
                     isActive
-                      ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
-                      : 'bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                      ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container shadow-xs'
+                      : 'bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
                   }`}
                 >
                   {cat.label}
@@ -230,7 +230,7 @@ export function ResourcesHubPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search guides & kits..."
               aria-label="Search resources"
-              className="w-full min-h-[44px] md:min-h-[40px] pl-9 pr-3 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="w-full min-h-[44px] md:min-h-[40px] pl-9 pr-3 py-1.5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
           </div>
         </div>
@@ -270,7 +270,7 @@ export function ResourcesHubPage() {
               >
                 <div className="flex flex-col gap-gutter-sm">
                   <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                    <span className="px-gutter-sm py-1 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+                    <span className="px-gutter-sm py-1 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
                       {item.formatDetail}
                     </span>
                     <div className="flex items-center gap-gutter-xs">
@@ -365,7 +365,7 @@ export function ResourcesHubPage() {
               {selectedResource.summary}
             </p>
 
-            <div className="p-gutter-md rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant whitespace-pre-line font-body text-body-md text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            <div className="p-gutter-md rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant whitespace-pre-line font-body text-body-md text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {selectedResource.contentMarkdown}
             </div>
 
@@ -435,7 +435,7 @@ export function ResourcesHubPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ResourceCategory)}
-                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-sm py-2 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-sm py-2 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
               >
                 <option value="stem">STEM Guides</option>
                 <option value="kits">Starter Kits</option>
@@ -451,7 +451,7 @@ export function ResourcesHubPage() {
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value as ResourceFormat)}
-                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-sm py-2 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-sm py-2 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
               >
                 <option value="guide">Guide</option>
                 <option value="pdf">PDF</option>
@@ -486,7 +486,7 @@ export function ResourcesHubPage() {
               value={contentMarkdown}
               onChange={(e) => setContentMarkdown(e.target.value)}
               placeholder="1. Materials checklist&#10;2. Build & safety check&#10;3. Reflection prompt..."
-              className="w-full min-w-0 p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface"
+              className="w-full min-w-0 p-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
           </label>
 

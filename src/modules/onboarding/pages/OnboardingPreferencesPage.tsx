@@ -82,7 +82,7 @@ export function OnboardingPreferencesPage() {
 
   return (
     <OnboardingShell step={3}>
-      <div className="w-full max-w-3xl p-gutter-md sm:p-gutter-xl rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg sm:gap-gutter-xl">
+      <div className="w-full max-w-3xl p-gutter-md sm:p-gutter-xl rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-lg sm:gap-gutter-xl">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-md">Personalize your curiosity</h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -107,10 +107,10 @@ export function OnboardingPreferencesPage() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggleSlug(topic.slug)}
-                  className={`min-h-[40px] px-gutter-md py-gutter-xs rounded-full border font-label text-label-md sm:text-label-lg cursor-pointer transition-colors ${
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg border font-label text-label-md cursor-pointer transition-all ${
                     selected
-                      ? 'border-light-primary dark:border-dark-primary bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                      ? 'border-light-primary dark:border-dark-primary bg-light-secondary-container dark:bg-dark-primary-container text-light-on-secondary-container dark:text-dark-on-primary-container font-semibold'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
                   }`}
                 >
                   {topic.label}

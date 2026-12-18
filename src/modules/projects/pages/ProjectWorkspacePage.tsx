@@ -23,6 +23,7 @@ import {
   Textarea,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { applyOptimisticMilestoneToggle, executeWithRollback } from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
   addMilestone,
@@ -41,6 +42,7 @@ import {
   createCommentSchema,
   fetchComments,
   formatRelativeTime,
+  sanitizeExternalHttpUrl,
 } from '../../../services/socialService';
 import type { CommentItem, ProjectWorkspace } from '../../../types/domain';
 
@@ -181,25 +183,22 @@ export function ProjectWorkspacePage() {
 
   const handleToggleMilestone = async (milestoneId: string, currentlyCompleted: boolean) => {
     if (!workspace || !isMember) return;
+    const prevWorkspace = workspace;
     const nextCompleted = !currentlyCompleted;
-    setWorkspace((prev) =>
-      prev
-        ? {
-            ...prev,
-            milestones: prev.milestones.map((m) =>
-              m.id === milestoneId ? { ...m, isCompleted: nextCompleted } : m,
-            ),
-          }
-        : prev,
-    );
-    if (isConfigured) {
-      try {
-        await toggleMilestone(milestoneId, nextCompleted);
-      } catch (err) {
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevWorkspace,
+      optimisticValue: applyOptimisticMilestoneToggle(prevWorkspace, milestoneId, nextCompleted),
+      applyState: setWorkspace,
+      commit: async () => {
+        if (isConfigured) {
+          await toggleMilestone(milestoneId, nextCompleted);
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-        void loadWorkspace();
-      }
-    }
+      },
+    });
   };
 
   const handleAddMilestone = async (e: FormEvent) => {
@@ -719,15 +718,28 @@ export function ProjectWorkspacePage() {
                             </p>
                           )}
 
-                          <a
-                            href={sub.artifactUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary dark:text-dark-primary hover:underline break-all"
-                          >
-                            <MaterialIcon name="link" size="sm" />
-                            <span>{sub.artifactUrl}</span>
-                          </a>
+                          {(() => {
+                            const safeArtifactHref = sanitizeExternalHttpUrl(sub.artifactUrl);
+                            if (!safeArtifactHref) {
+                              return (
+                                <span className="inline-flex items-center gap-1 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                  <MaterialIcon name="link_off" size="sm" />
+                                  <span>Artifact link unavailable</span>
+                                </span>
+                              );
+                            }
+                            return (
+                              <a
+                                href={safeArtifactHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary dark:text-dark-primary hover:underline break-all"
+                              >
+                                <MaterialIcon name="link" size="sm" />
+                                <span>{safeArtifactHref}</span>
+                              </a>
+                            );
+                          })()}
                         </div>
                       ))}
                     </div>
@@ -813,7 +825,7 @@ export function ProjectWorkspacePage() {
                         value={setVisibility}
                         disabled={!isLead}
                         onChange={(e) => setSetVisibility(e.target.value as 'public' | 'team')}
-                        className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md"
+                        className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-xs font-body text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary disabled:opacity-60"
                       >
                         <option value="public">Public</option>
                         <option value="team">Team Only</option>
@@ -827,7 +839,7 @@ export function ProjectWorkspacePage() {
                         onChange={(e) =>
                           setSetStatus(e.target.value as 'active' | 'completed' | 'archived')
                         }
-                        className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md"
+                        className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-xs font-body text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary disabled:opacity-60"
                       >
                         <option value="active">Active</option>
                         <option value="completed">Completed</option>

@@ -643,7 +643,7 @@ export function ArcadePlayPage() {
             <Card surface="low" padding="none" className="md:col-span-2 overflow-hidden">
               <svg
                 viewBox="0 0 520 320"
-                className="w-full h-auto bg-[#131316] block"
+                className="w-full h-auto bg-[#0B0F17] block"
                 role="img"
                 aria-label="Orbital Mechanics Simulation Canvas"
               >
@@ -653,7 +653,7 @@ export function ArcadePlayPage() {
                   cy={orbitalStage.planetY}
                   r={78}
                   fill="none"
-                  stroke="#36343A"
+                  stroke="#334155"
                   strokeDasharray="4 4"
                 />
                 <circle
@@ -661,7 +661,7 @@ export function ArcadePlayPage() {
                   cy={orbitalStage.planetY}
                   r={125}
                   fill="none"
-                  stroke="#2A2A2D"
+                  stroke="#1E293B"
                   strokeDasharray="3 6"
                 />
 
@@ -686,8 +686,8 @@ export function ArcadePlayPage() {
                   cx={orbitalStage.planetX}
                   cy={orbitalStage.planetY}
                   r={32}
-                  fill="#2A2A2D"
-                  stroke="#D2BBFF"
+                  fill="#1E293B"
+                  stroke="#60A5FA"
                   strokeWidth="2"
                 />
 
@@ -698,7 +698,7 @@ export function ArcadePlayPage() {
                     y1={160}
                     x2={75 + Math.cos((launchAngle * Math.PI) / 180) * (35 + thrustPct * 0.5)}
                     y2={160 + Math.sin((launchAngle * Math.PI) / 180) * (35 + thrustPct * 0.5)}
-                    stroke="#D2BBFF"
+                    stroke="#60A5FA"
                     strokeWidth="2"
                     strokeDasharray="4 3"
                   />
@@ -708,14 +708,14 @@ export function ArcadePlayPage() {
                 {trail.length > 1 && (
                   <polyline
                     fill="none"
-                    stroke="#D2BBFF"
+                    stroke="#60A5FA"
                     strokeWidth="2"
                     points={trail.map((pt) => `${pt.x},${pt.y}`).join(' ')}
                   />
                 )}
 
                 {/* Probe */}
-                <circle cx={probePos.x} cy={probePos.y} r={7} fill="#D2BBFF" />
+                <circle cx={probePos.x} cy={probePos.y} r={7} fill="#93C5FD" />
               </svg>
 
               <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">

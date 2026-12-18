@@ -74,9 +74,9 @@ export function OnboardingProfilePage() {
 
   return (
     <OnboardingShell step={1}>
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         {/* Left Introduction & Safeguard Promise */}
-        <section className="lg:col-span-5 flex flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <section className="lg:col-span-5 flex flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
           <div className="flex flex-col gap-gutter-sm">
             <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
               Welcome aboard
@@ -122,7 +122,7 @@ export function OnboardingProfilePage() {
         </section>
 
         {/* Right Personal Info & DOB Form */}
-        <section className="lg:col-span-7 p-gutter-md sm:p-gutter-xl rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg">
+        <section className="lg:col-span-7 p-gutter-md sm:p-gutter-xl rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-title text-title-lg">Personal information</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -162,10 +162,16 @@ export function OnboardingProfilePage() {
               <input
                 type="date"
                 required
+                disabled={Boolean(isConfigured && profile?.dateOfBirth)}
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
-                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary"
+                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary disabled:opacity-60 disabled:cursor-not-allowed"
               />
+              {isConfigured && profile?.dateOfBirth && (
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Your date of birth is locked once recorded for Youth Safeguard protection.
+                </span>
+              )}
             </label>
 
             {/* Live Safeguard Mode Indicator */}

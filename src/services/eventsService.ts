@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   AuthorSummary,
   EventItem,
@@ -202,7 +202,7 @@ function parseSchedule(raw: unknown): EventScheduleSlot[] {
 
 function mapRawEvent(
   row: RawEventRow,
-  confirmedCount: number,
+  counts: { confirmedCount: number; waitlistCount: number },
   viewerRegistration: EventRegistration | null,
 ): EventItem {
   const org = Array.isArray(row.organizer) ? row.organizer[0] : row.organizer;
@@ -223,7 +223,8 @@ function mapRawEvent(
     endsAt: row.ends_at,
     locationLabel: row.location_label,
     capacity: row.capacity,
-    confirmedCount,
+    confirmedCount: counts.confirmedCount,
+    waitlistCount: counts.waitlistCount,
     bannerUrl: sanitizeMediaUrl(row.banner_url),
     schedule: parseSchedule(row.schedule_json),
     viewerRegistration,
@@ -234,9 +235,9 @@ function mapRawEvent(
 const PREVIEW_REG_STORAGE_KEY = 'techtotsgen_preview_event_regs';
 
 function readPreviewRegistrations(): Record<string, EventRegistration> {
-  if (typeof window === 'undefined') return {};
   try {
-    const raw = window.sessionStorage.getItem(PREVIEW_REG_STORAGE_KEY);
+    if (typeof sessionStorage === 'undefined') return {};
+    const raw = sessionStorage.getItem(PREVIEW_REG_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, EventRegistration>) : {};
   } catch {
     return {};
@@ -244,18 +245,45 @@ function readPreviewRegistrations(): Record<string, EventRegistration> {
 }
 
 function writePreviewRegistration(eventId: string, reg: EventRegistration | null): void {
-  if (typeof window === 'undefined') return;
   try {
+    if (typeof sessionStorage === 'undefined') return;
     const map = readPreviewRegistrations();
     if (reg) {
       map[eventId] = reg;
     } else {
       delete map[eventId];
     }
-    window.sessionStorage.setItem(PREVIEW_REG_STORAGE_KEY, JSON.stringify(map));
+    sessionStorage.setItem(PREVIEW_REG_STORAGE_KEY, JSON.stringify(map));
   } catch {
     // ignore storage errors
   }
+}
+
+async function loadEventCountsMap(): Promise<
+  Map<string, { confirmedCount: number; waitlistCount: number }>
+> {
+  const client = supabase!;
+  let countsRes = await client.rpc('get_event_registration_counts');
+  if (
+    countsRes.error &&
+    (isSchemaMissingError(countsRes.error) || countsRes.error.code === 'PGRST202')
+  ) {
+    countsRes = await client.rpc('get_event_confirmed_counts');
+  }
+  if (countsRes.error) throw countsRes.error;
+
+  const countsMap = new Map<string, { confirmedCount: number; waitlistCount: number }>();
+  for (const row of (countsRes.data ?? []) as Array<{
+    event_id: string;
+    confirmed_count?: number;
+    waitlist_count?: number;
+  }>) {
+    countsMap.set(row.event_id, {
+      confirmedCount: Number(row.confirmed_count) || 0,
+      waitlistCount: Number(row.waitlist_count) || 0,
+    });
+  }
+  return countsMap;
 }
 
 export async function fetchEvents(
@@ -265,11 +293,17 @@ export async function fetchEvents(
   const fallbackResult = () => {
     const previewRegs = readPreviewRegistrations();
     return {
-      events: PREVIEW_EVENTS.map((ev) => ({
-        ...ev,
-        confirmedCount: ev.confirmedCount + (previewRegs[ev.id] ? 1 : 0),
-        viewerRegistration: previewRegs[ev.id] ?? ev.viewerRegistration,
-      })),
+      events: PREVIEW_EVENTS.map((ev) => {
+        const reg = previewRegs[ev.id] ?? ev.viewerRegistration;
+        const confirmedBump = reg?.status === 'confirmed' ? 1 : 0;
+        const waitlistBump = reg?.status === 'waitlist' ? 1 : 0;
+        return {
+          ...ev,
+          confirmedCount: ev.confirmedCount + confirmedBump,
+          waitlistCount: (ev.waitlistCount ?? 0) + waitlistBump,
+          viewerRegistration: reg,
+        };
+      }),
       isLive: false,
     };
   };
@@ -278,91 +312,99 @@ export async function fetchEvents(
     return fallbackResult();
   }
 
-  try {
-    const [eventsRes, countsRes, viewerRegsRes] = await Promise.all([
-      client
-        .from('events')
-        .select(
-          'id, organizer_id, title, description, category, starts_at, ends_at, location_label, capacity, banner_url, schedule_json, created_at, organizer:profiles!events_organizer_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .order('starts_at', { ascending: true }),
-      client.rpc('get_event_confirmed_counts'),
-      viewerId
-        ? client
-            .from('event_registrations')
-            .select('event_id, user_id, track_interest, status, ticket_code, attendee_name, registered_at')
-            .eq('user_id', viewerId)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
+  const [eventsRes, countsMap, viewerRegsRes] = await Promise.all([
+    client
+      .from('events')
+      .select(
+        'id, organizer_id, title, description, category, starts_at, ends_at, location_label, capacity, banner_url, schedule_json, created_at, organizer:profiles!events_organizer_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      )
+      .order('starts_at', { ascending: true }),
+    loadEventCountsMap(),
+    viewerId
+      ? client
+          .from('event_registrations')
+          .select('event_id, user_id, track_interest, status, ticket_code, attendee_name, registered_at')
+          .eq('user_id', viewerId)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
 
-    let rows = (eventsRes.data ?? []) as unknown as RawEventRow[];
-    if (eventsRes.error) {
-      const baseEventsRes = await client
-        .from('events')
-        .select(
-          'id, organizer_id, title, description, starts_at, ends_at, location_label, capacity, banner_url, created_at, organizer:profiles!events_organizer_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .order('starts_at', { ascending: true });
-      if (baseEventsRes.error) {
-        return fallbackResult();
-      }
-      rows = (baseEventsRes.data ?? []) as unknown as RawEventRow[];
+  let rows = (eventsRes.data ?? []) as unknown as RawEventRow[];
+  if (eventsRes.error) {
+    const isColumnOrSchemaErr =
+      isSchemaMissingError(eventsRes.error) || eventsRes.error.code === '42703';
+    if (!isColumnOrSchemaErr) {
+      throw eventsRes.error;
     }
-
-    if (rows.length === 0) {
-      return fallbackResult();
+    const baseEventsRes = await client
+      .from('events')
+      .select(
+        'id, organizer_id, title, description, starts_at, ends_at, location_label, capacity, banner_url, created_at, organizer:profiles!events_organizer_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      )
+      .order('starts_at', { ascending: true });
+    if (baseEventsRes.error) {
+      throw baseEventsRes.error;
     }
-
-    const countsMap = new Map<string, number>();
-    for (const row of (countsRes.data ?? []) as Array<{ event_id: string; confirmed_count: number }>) {
-      countsMap.set(row.event_id, Number(row.confirmed_count) || 0);
-    }
-
-    const regMap = new Map<string, EventRegistration>();
-    for (const reg of viewerRegsRes.data ?? []) {
-      if (reg.status === 'cancelled') continue;
-      regMap.set(reg.event_id, {
-        eventId: reg.event_id,
-        userId: reg.user_id,
-        trackInterest: reg.track_interest,
-        status: reg.status,
-        ticketCode: reg.ticket_code || buildTicketCode(reg.event_id, reg.user_id),
-        attendeeName: reg.attendee_name || 'Registered Builder',
-        registeredAt: reg.registered_at,
-      });
-    }
-
-    return {
-      events: rows.map((row) =>
-        mapRawEvent(row, countsMap.get(row.id) ?? 0, regMap.get(row.id) ?? null),
-      ),
-      isLive: true,
-    };
-  } catch {
-    return fallbackResult();
+    rows = (baseEventsRes.data ?? []) as unknown as RawEventRow[];
   }
+
+  if (viewerRegsRes.error) throw viewerRegsRes.error;
+
+  if (rows.length === 0) {
+    return { events: [], isLive: true };
+  }
+
+  const regMap = new Map<string, EventRegistration>();
+  for (const reg of viewerRegsRes.data ?? []) {
+    if (reg.status === 'cancelled') continue;
+    regMap.set(reg.event_id, {
+      eventId: reg.event_id,
+      userId: reg.user_id,
+      trackInterest: reg.track_interest,
+      status: reg.status,
+      ticketCode: reg.ticket_code || buildTicketCode(reg.event_id, reg.user_id),
+      attendeeName: reg.attendee_name || 'Registered Builder',
+      registeredAt: reg.registered_at,
+    });
+  }
+
+  return {
+    events: rows.map((row) =>
+      mapRawEvent(
+        row,
+        countsMap.get(row.id) ?? { confirmedCount: 0, waitlistCount: 0 },
+        regMap.get(row.id) ?? null,
+      ),
+    ),
+    isLive: true,
+  };
 }
 
 export async function fetchEventById(
   eventId: string,
   viewerId?: string | null,
 ): Promise<{ event: EventItem | null; isLive: boolean }> {
-  if (!isSupabaseConfigured || !supabase || eventId.startsWith('preview-')) {
+  if (!isSupabaseConfigured || !supabase) {
     const previewRegs = readPreviewRegistrations();
     const match = PREVIEW_EVENTS.find((e) => e.id === eventId) ?? null;
     if (!match) return { event: null, isLive: false };
     const reg = previewRegs[match.id] ?? match.viewerRegistration;
+    const confirmedBump = reg?.status === 'confirmed' ? 1 : 0;
+    const waitlistBump = reg?.status === 'waitlist' ? 1 : 0;
     return {
       event: {
         ...match,
-        confirmedCount: match.confirmedCount + (reg ? 1 : 0),
+        confirmedCount: match.confirmedCount + confirmedBump,
+        waitlistCount: (match.waitlistCount ?? 0) + waitlistBump,
         viewerRegistration: reg,
       },
       isLive: false,
     };
   }
+  if (eventId.startsWith('preview-')) {
+    return { event: null, isLive: true };
+  }
 
-  const [eventRes, countsRes, regRes] = await Promise.all([
+  const [eventRes, countsMap, regRes] = await Promise.all([
     supabase
       .from('events')
       .select(
@@ -370,7 +412,7 @@ export async function fetchEventById(
       )
       .eq('id', eventId)
       .maybeSingle(),
-    supabase.rpc('get_event_confirmed_counts'),
+    loadEventCountsMap(),
     viewerId
       ? supabase
           .from('event_registrations')
@@ -382,10 +424,9 @@ export async function fetchEventById(
   ]);
 
   if (eventRes.error) throw eventRes.error;
+  if (regRes.error) throw regRes.error;
   if (!eventRes.data) return { event: null, isLive: true };
 
-  const countsList = (countsRes.data ?? []) as Array<{ event_id: string; confirmed_count: number }>;
-  const countRow = countsList.find((c) => c.event_id === eventId);
   const reg = regRes.data;
   const viewerReg: EventRegistration | null =
     reg && reg.status !== 'cancelled'
@@ -403,7 +444,7 @@ export async function fetchEventById(
   return {
     event: mapRawEvent(
       eventRes.data as unknown as RawEventRow,
-      Number(countRow?.confirmed_count) || 0,
+      countsMap.get(eventId) ?? { confirmedCount: 0, waitlistCount: 0 },
       viewerReg,
     ),
     isLive: true,
@@ -415,66 +456,108 @@ export async function registerForEvent(params: {
   userId: string;
   attendeeName: string;
   trackInterest: string;
-}): Promise<EventRegistration> {
+}): Promise<EventRegistration & { confirmedCount?: number; waitlistCount?: number }> {
   const ticketCode = buildTicketCode(params.event.id, params.userId);
-  const status: 'confirmed' | 'waitlist' =
+  const previewStatus: 'confirmed' | 'waitlist' =
     params.event.confirmedCount >= params.event.capacity ? 'waitlist' : 'confirmed';
 
   if (!isSupabaseConfigured || !supabase) {
+    const existingMap = readPreviewRegistrations();
+    const existing = existingMap[params.event.id];
+    if (existing && (existing.status === 'confirmed' || existing.status === 'waitlist')) {
+      throw new Error('You are already registered for this event.');
+    }
     const localReg: EventRegistration = {
       eventId: params.event.id,
       userId: params.userId,
       attendeeName: params.attendeeName.trim(),
       trackInterest: params.trackInterest,
-      status,
+      status: previewStatus,
       ticketCode,
       registeredAt: new Date().toISOString(),
     };
     writePreviewRegistration(params.event.id, localReg);
-    return localReg;
+    return {
+      ...localReg,
+      confirmedCount:
+        previewStatus === 'confirmed'
+          ? params.event.confirmedCount + 1
+          : params.event.confirmedCount,
+      waitlistCount:
+        previewStatus === 'waitlist'
+          ? (params.event.waitlistCount ?? 0) + 1
+          : (params.event.waitlistCount ?? 0),
+    };
   }
 
-  const { data, error } = await supabase
-    .from('event_registrations')
-    .upsert(
-      {
-        event_id: params.event.id,
-        user_id: params.userId,
-        attendee_name: params.attendeeName.trim(),
-        track_interest: params.trackInterest,
-        status,
-        ticket_code: ticketCode,
-        registered_at: new Date().toISOString(),
-      },
-      { onConflict: 'event_id,user_id' },
-    )
-    .select('event_id, user_id, track_interest, status, ticket_code, attendee_name, registered_at')
-    .single();
+  if (!params.userId) {
+    throw new Error('Please sign in to register for this event.');
+  }
+  if (params.event.id.startsWith('preview-')) {
+    throw new Error('Preview events cannot accept registrations in live mode.');
+  }
+
+  const { data, error } = await supabase.rpc('register_for_event', {
+    p_event_id: params.event.id,
+    p_attendee_name: params.attendeeName.trim(),
+    p_track_interest: params.trackInterest,
+  });
 
   if (error) throw error;
+  if (!data || typeof data !== 'object') {
+    throw new Error('Could not complete event registration.');
+  }
 
+  const rec = data as Record<string, unknown>;
   return {
-    eventId: data.event_id,
-    userId: data.user_id,
-    trackInterest: data.track_interest,
-    status: data.status,
-    ticketCode: data.ticket_code || ticketCode,
-    attendeeName: data.attendee_name || params.attendeeName.trim(),
-    registeredAt: data.registered_at,
+    eventId: String(rec.event_id ?? params.event.id),
+    userId: String(rec.user_id ?? params.userId),
+    trackInterest: String(rec.track_interest ?? params.trackInterest),
+    status: (rec.status as EventRegistration['status']) ?? 'confirmed',
+    ticketCode: String(rec.ticket_code || ticketCode),
+    attendeeName: String(rec.attendee_name || params.attendeeName.trim()),
+    registeredAt: String(rec.registered_at ?? new Date().toISOString()),
+    confirmedCount: typeof rec.confirmed_count === 'number' ? rec.confirmed_count : undefined,
+    waitlistCount: typeof rec.waitlist_count === 'number' ? rec.waitlist_count : undefined,
   };
 }
 
-export async function cancelEventRegistration(eventId: string, userId: string): Promise<void> {
+export async function cancelEventRegistration(
+  eventId: string,
+  userId: string,
+): Promise<{
+  cancelled: boolean;
+  promotedUserId: string | null;
+  confirmedCount?: number;
+  waitlistCount?: number;
+}> {
   if (!isSupabaseConfigured || !supabase) {
+    const existing = readPreviewRegistrations()[eventId];
     writePreviewRegistration(eventId, null);
-    return;
+    return {
+      cancelled: Boolean(existing),
+      promotedUserId: null,
+    };
   }
-  const { error } = await supabase
-    .from('event_registrations')
-    .update({ status: 'cancelled' })
-    .eq('event_id', eventId)
-    .eq('user_id', userId);
+  if (!userId) {
+    throw new Error('Please sign in to manage your registration.');
+  }
+  if (eventId.startsWith('preview-')) {
+    throw new Error('Preview event registrations cannot be modified in live mode.');
+  }
+
+  const { data, error } = await supabase.rpc('cancel_event_registration', {
+    p_event_id: eventId,
+  });
   if (error) throw error;
+
+  const rec = (data ?? {}) as Record<string, unknown>;
+  return {
+    cancelled: Boolean(rec.cancelled),
+    promotedUserId: rec.promoted_user_id ? String(rec.promoted_user_id) : null,
+    confirmedCount: typeof rec.confirmed_count === 'number' ? rec.confirmed_count : undefined,
+    waitlistCount: typeof rec.waitlist_count === 'number' ? rec.waitlist_count : undefined,
+  };
 }
 
 export async function createEvent(params: {
@@ -525,6 +608,7 @@ export async function createEvent(params: {
     locationLabel: data.location_label,
     capacity: data.capacity,
     confirmedCount: 0,
+    waitlistCount: 0,
     bannerUrl: sanitizeMediaUrl(data.banner_url),
     schedule: [],
     viewerRegistration: null,

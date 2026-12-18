@@ -10,6 +10,7 @@ import {
   MaterialIcon,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { formatAuthError } from '../../../services/authService';
 import {
   ALL_BIBLE_BOOKS,
   computeBibleStudyStats,
@@ -133,6 +134,7 @@ export function BibleHubPage() {
 
   const handleToggleDailyBookmark = async () => {
     setIsSavingDaily(true);
+    setErrorMsg(null);
     try {
       const res = await toggleBibleBookmark(user?.id, {
         bookName: dailyVerse.bookName,
@@ -142,6 +144,8 @@ export function BibleHubPage() {
         excerpt: dailyVerse.text,
       });
       setBookmarks(res.bookmarks);
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
     } finally {
       setIsSavingDaily(false);
     }
@@ -318,23 +322,23 @@ export function BibleHubPage() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter books..."
                       aria-label="Filter Bible books"
-                      className="w-full sm:w-52 min-h-[44px] md:min-h-[40px] pl-9 pr-3 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                      className="w-full sm:w-52 min-h-[44px] md:min-h-[40px] pl-9 pr-3 py-1.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                     />
                   </div>
 
                   <div
                     role="tablist"
                     aria-label="Testament filter"
-                    className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+                    className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
                   >
                     <button
                       type="button"
                       role="tab"
                       aria-selected={testament === 'old' && !searchQuery.trim()}
                       onClick={() => handleSwitchTestament('old')}
-                      className={`min-h-[38px] px-gutter-sm py-1 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`min-h-[38px] px-gutter-sm py-1 rounded-md font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
                         testament === 'old'
-                          ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
+                          ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container shadow-xs'
                           : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
                       }`}
                     >
@@ -345,9 +349,9 @@ export function BibleHubPage() {
                       role="tab"
                       aria-selected={testament === 'new' && !searchQuery.trim()}
                       onClick={() => handleSwitchTestament('new')}
-                      className={`min-h-[38px] px-gutter-sm py-1 rounded font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`min-h-[38px] px-gutter-sm py-1 rounded-md font-label text-label-md whitespace-nowrap cursor-pointer transition-colors ${
                         testament === 'new'
-                          ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
+                          ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container shadow-xs'
                           : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
                       }`}
                     >
@@ -370,10 +374,10 @@ export function BibleHubPage() {
                         key={book.slug}
                         type="button"
                         onClick={() => setSelectedBook(book)}
-                        className={`px-gutter-sm py-2 rounded border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        className={`px-gutter-sm py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                           isActive
-                            ? 'border-light-primary dark:border-dark-primary bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
-                            : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high'
+                            ? 'border-light-primary dark:border-dark-primary bg-light-primary-container/50 dark:bg-dark-secondary-container/70 text-light-on-surface dark:text-dark-on-surface'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
                         }`}
                       >
                         <span className="font-label text-label-md truncate">{book.name}</span>
@@ -411,7 +415,7 @@ export function BibleHubPage() {
                     <Link
                       key={ch}
                       to={`/bible/read/${selectedBook.slug}/${ch}`}
-                      className="min-h-[40px] flex items-center justify-center py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary text-center font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface transition-colors"
+                      className="min-h-[40px] flex items-center justify-center py-1.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary text-center font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface transition-colors"
                     >
                       {ch}
                     </Link>

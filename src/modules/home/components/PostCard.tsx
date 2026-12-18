@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Button, Card, MaterialIcon, Textarea } from '../../../components/ui';
+import { formatAuthError } from '../../../services/authService';
 import { formatRelativeTime } from '../../../services/socialService';
 import type { FeedPost } from '../../../types/domain';
 import { ReportModal } from './ReportModal';
@@ -34,6 +35,7 @@ export function PostCard({
   const [deleting, setDeleting] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const isAuthor = Boolean(currentUserId && currentUserId === post.authorId);
   const primaryImage = post.mediaUrls[0] ?? null;
@@ -41,9 +43,12 @@ export function PostCard({
   const handleSaveEdit = async () => {
     if (!onUpdatePost || !draftBody.trim()) return;
     setSavingEdit(true);
+    setActionError(null);
     try {
       await onUpdatePost(post.id, draftBody.trim());
       setEditing(false);
+    } catch (err) {
+      setActionError(formatAuthError(err));
     } finally {
       setSavingEdit(false);
     }
@@ -52,11 +57,14 @@ export function PostCard({
   const handleConfirmDelete = async () => {
     if (!onDeletePost) return;
     setDeleting(true);
+    setActionError(null);
     try {
       await onDeletePost(post.id);
+      setConfirmDelete(false);
+    } catch (err) {
+      setActionError(formatAuthError(err));
     } finally {
       setDeleting(false);
-      setConfirmDelete(false);
     }
   };
 
@@ -130,6 +138,7 @@ export function PostCard({
                 size="sm"
                 onClick={() => {
                   setDraftBody(post.body);
+                  setActionError(null);
                   setEditing(true);
                 }}
                 aria-label="Edit post"
@@ -143,7 +152,10 @@ export function PostCard({
                 type="button"
                 variant="icon"
                 size="sm"
-                onClick={() => setConfirmDelete((prev) => !prev)}
+                onClick={() => {
+                  setActionError(null);
+                  setConfirmDelete((prev) => !prev);
+                }}
                 aria-label="Delete post"
                 title="Delete post"
               >
@@ -166,18 +178,33 @@ export function PostCard({
         </header>
 
         {confirmDelete && (
-          <div className="p-gutter-sm px-gutter-md rounded-lg bg-light-error-container/60 dark:bg-dark-error-container/60 border border-light-error/30 dark:border-dark-error/30 flex flex-wrap items-center justify-between gap-gutter-sm">
-            <span className="font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container">
-              Remove this post permanently?
-            </span>
-            <div className="flex items-center gap-gutter-xs">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                Cancel
-              </Button>
-              <Button type="button" variant="danger" size="sm" disabled={deleting} onClick={handleConfirmDelete}>
-                {deleting ? 'Deleting...' : 'Delete'}
-              </Button>
+          <div className="p-gutter-sm px-gutter-md rounded-lg bg-light-error-container/60 dark:bg-dark-error-container/60 border border-light-error/30 dark:border-dark-error/30 flex flex-col gap-gutter-xs">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span className="font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container">
+                Remove this post permanently?
+              </span>
+              <div className="flex items-center gap-gutter-xs">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setActionError(null);
+                    setConfirmDelete(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="button" variant="danger" size="sm" disabled={deleting} onClick={handleConfirmDelete}>
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </Button>
+              </div>
             </div>
+            {actionError && (
+              <p className="font-body text-body-sm text-light-error dark:text-dark-error" role="alert">
+                {actionError}
+              </p>
+            )}
           </div>
         )}
 
@@ -193,10 +220,19 @@ export function PostCard({
               rows={3}
               value={draftBody}
               onChange={(e) => setDraftBody(e.target.value)}
+              error={actionError ?? undefined}
               aria-label="Edit post body"
             />
             <div className="flex items-center justify-end gap-gutter-xs">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setActionError(null);
+                  setEditing(false);
+                }}
+              >
                 Cancel
               </Button>
               <Button

@@ -110,7 +110,7 @@ export function ModuleFoundationPage({
             <div className="flex flex-col gap-0.5">
               <h3 className="font-title text-title-md">Dual-mode theme parity</h3>
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Toggle between default charcoal dark mode and crisp ash light mode across every token.
+                Toggle between refined daylight light mode and restrained charcoal dark mode across every token.
               </p>
             </div>
             <ThemeToggle showLabel />

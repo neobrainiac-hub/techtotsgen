@@ -23,6 +23,7 @@ import {
   createCommentSchema,
   fetchComments,
   formatRelativeTime,
+  sanitizeMediaUrl,
 } from '../../../services/socialService';
 import {
   addVideoToPlaylist,
@@ -31,6 +32,7 @@ import {
   fetchWatchCatalog,
   formatDuration,
   formatViews,
+  recordVideoView,
   toggleSaveVideo,
 } from '../../../services/watchService';
 import type { CommentItem, PlaylistSummary, VideoItem } from '../../../types/domain';
@@ -49,6 +51,7 @@ export function WatchPlayerPage() {
   const navigate = useNavigate();
   const { user, profile, isConfigured } = useAuth();
   const videoElRef = useRef<HTMLVideoElement | null>(null);
+  const recordedViewIdRef = useRef<string | null>(null);
 
   const [video, setVideo] = useState<VideoItem | null>(null);
   const [upNext, setUpNext] = useState<VideoItem[]>([]);
@@ -101,6 +104,26 @@ export function WatchPlayerPage() {
   useEffect(() => {
     void loadPlayer();
   }, [loadPlayer]);
+
+  useEffect(() => {
+    if (!video || !isConfigured || video.id.startsWith('preview-')) return;
+    if (recordedViewIdRef.current === video.id) return;
+    recordedViewIdRef.current = video.id;
+    let active = true;
+    void recordVideoView(video.id)
+      .then((nextCount) => {
+        if (!active || typeof nextCount !== 'number') return;
+        setVideo((prev) =>
+          prev && prev.id === video.id ? { ...prev, viewsCount: nextCount } : prev,
+        );
+      })
+      .catch(() => {
+        // Non-blocking view telemetry
+      });
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, video]);
 
   useEffect(() => {
     if (videoElRef.current) {
@@ -379,25 +402,28 @@ export function WatchPlayerPage() {
             {/* Main Video & Discussion */}
             <div className="xl:col-span-8 flex flex-col gap-gutter-md min-w-0">
               <Card surface="low" padding="none" className="overflow-hidden">
-                {video.videoUrl ? (
-                  <video
-                    ref={videoElRef}
-                    src={video.videoUrl}
-                    poster={video.thumbnailUrl ?? undefined}
-                    controls
-                    playsInline
-                    className="w-full aspect-video bg-black object-contain"
-                  />
-                ) : (
-                  <div className="relative aspect-video bg-dark-surface-container-lowest overflow-hidden select-none">
-                    {video.thumbnailUrl ? (
-                      <img
-                        src={video.thumbnailUrl}
-                        alt={video.title}
-                        className="w-full h-full object-cover opacity-90"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-dark-surface-container">
+                {(() => {
+                  const safeVideoSrc = sanitizeMediaUrl(video.videoUrl);
+                  const safeThumbSrc = sanitizeMediaUrl(video.thumbnailUrl);
+                  return safeVideoSrc ? (
+                    <video
+                      ref={videoElRef}
+                      src={safeVideoSrc}
+                      poster={safeThumbSrc ?? undefined}
+                      controls
+                      playsInline
+                      className="w-full aspect-video bg-black object-contain"
+                    />
+                  ) : (
+                    <div className="relative aspect-video bg-[#0B0F17] overflow-hidden select-none">
+                      {safeThumbSrc ? (
+                        <img
+                          src={safeThumbSrc}
+                          alt={video.title}
+                          className="w-full h-full object-cover opacity-90"
+                        />
+                      ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-[#111827]">
                         <MaterialIcon
                           name="smart_display"
                           size="xl"
@@ -411,9 +437,9 @@ export function WatchPlayerPage() {
                       type="button"
                       onClick={() => setIsPlaying((prev) => !prev)}
                       aria-label={isPlaying ? 'Pause lesson' : 'Play lesson'}
-                      className="absolute inset-0 flex items-center justify-center bg-dark-surface-container-lowest/25 hover:bg-dark-surface-container-lowest/35 transition-colors cursor-pointer"
+                      className="absolute inset-0 flex items-center justify-center bg-[#070A10]/25 hover:bg-[#070A10]/35 transition-colors cursor-pointer"
                     >
-                      <span className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-dark-surface-container-lowest/85 text-dark-on-surface border border-dark-outline-variant flex items-center justify-center">
+                      <span className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-[#111827]/90 text-white border border-white/15 flex items-center justify-center shadow-lg">
                         <MaterialIcon
                           name={isPlaying ? 'pause' : 'play_arrow'}
                           size="lg"
@@ -497,7 +523,8 @@ export function WatchPlayerPage() {
                       </div>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {!video.videoUrl && captionsEnabled && (
                   <div className="sm:hidden px-gutter-md py-2 bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant font-body text-body-sm">
@@ -750,17 +777,20 @@ export function WatchPlayerPage() {
                       className="flex gap-gutter-sm items-start"
                     >
                       <div className="relative w-32 aspect-video rounded overflow-hidden bg-light-surface-container dark:bg-dark-surface-container shrink-0">
-                        {item.thumbnailUrl ? (
-                          <img
-                            src={item.thumbnailUrl}
-                            alt={item.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <MaterialIcon name="smart_display" size="md" />
-                          </div>
-                        )}
+                        {(() => {
+                          const safeUpNextThumb = sanitizeMediaUrl(item.thumbnailUrl);
+                          return safeUpNextThumb ? (
+                            <img
+                              src={safeUpNextThumb}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <MaterialIcon name="smart_display" size="md" />
+                            </div>
+                          );
+                        })()}
                         <span className="absolute bottom-1 right-1 px-1 rounded bg-dark-surface-container-lowest/90 text-dark-on-surface font-mono text-[11px] tabular-nums">
                           {formatDuration(item.durationSeconds)}
                         </span>

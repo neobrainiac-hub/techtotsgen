@@ -279,7 +279,11 @@ export function EventsHubPage() {
 
                 <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums pt-1">
                   {formatEventWindow(ev.startsAt, ev.endsAt)} ·{' '}
-                  {seatsLeft > 0 ? `${seatsLeft} seats open` : 'Waitlist open'}
+                  {seatsLeft > 0
+                    ? `${seatsLeft} seats open`
+                    : (ev.waitlistCount ?? 0) > 0
+                      ? `Waitlist open (${ev.waitlistCount} waiting)`
+                      : 'Waitlist open'}
                 </span>
               </div>
 
@@ -503,10 +507,10 @@ export function EventsHubPage() {
                       key={cell.key}
                       type="button"
                       onClick={() => setSelectedDayKey(cell.key)}
-                      className={`min-h-[48px] sm:h-20 p-1 sm:p-1.5 rounded border text-left flex flex-col items-center sm:items-stretch justify-between transition-colors cursor-pointer ${
+                      className={`min-h-[48px] sm:h-20 p-1 sm:p-1.5 rounded-lg border text-left flex flex-col items-center sm:items-stretch justify-between transition-colors cursor-pointer ${
                         isSelected
-                          ? 'border-light-primary dark:border-dark-primary bg-light-surface-container-high dark:bg-dark-surface-container-high'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary-container/55 dark:bg-dark-secondary-container/70'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
                       }`}
                     >
                       <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
@@ -549,7 +553,7 @@ export function EventsHubPage() {
                   {selectedDayEvents.map((ev) => (
                     <div
                       key={ev.id}
-                      className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
+                      className="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
                     >
                       <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
                         {ev.category} · {ev.locationLabel}

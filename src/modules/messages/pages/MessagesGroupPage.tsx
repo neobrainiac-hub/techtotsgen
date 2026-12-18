@@ -12,6 +12,11 @@ import {
   MaterialIcon,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import {
+  applyOptimisticGroupApproval,
+  applyOptimisticGroupMuted,
+  executeWithRollback,
+} from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
   fetchConversationMessages,
@@ -44,7 +49,7 @@ export function MessagesGroupPage() {
         fetchConversationMessages(conversationId),
       ]);
       const match =
-        inboxRes.conversations.find((c) => c.id === conversationId) ??
+        inboxRes.conversations.find((c) => c.id === conversationId && c.type === 'group') ??
         inboxRes.conversations.find((c) => c.type === 'group') ??
         null;
       setConversation(match);
@@ -120,37 +125,57 @@ export function MessagesGroupPage() {
 
   const handleToggleMuted = async () => {
     if (!conversation) return;
+    const prevConversation = conversation;
     const nextMuted = !conversation.viewerIsMuted;
-    setConversation((prev) => (prev ? { ...prev, viewerIsMuted: nextMuted } : prev));
-    if (isConfigured && user) {
-      try {
-        await updateGroupConversationSettings(conversation.id, user.id, {
-          isMuted: nextMuted,
-        });
-      } catch (err) {
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevConversation,
+      optimisticValue: applyOptimisticGroupMuted(prevConversation, nextMuted),
+      applyState: setConversation,
+      commit: async () => {
+        if (isConfigured && user) {
+          await updateGroupConversationSettings(prevConversation.id, user.id, {
+            isMuted: nextMuted,
+          });
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-      }
-    }
+      },
+    });
   };
 
   const handleToggleApproval = async () => {
-    if (!conversation) return;
+    if (!conversation || conversation.type !== 'group' || !isGroupAdmin) return;
+    const prevConversation = conversation;
     const nextApproval = !conversation.requireInviteApproval;
-    setConversation((prev) =>
-      prev ? { ...prev, requireInviteApproval: nextApproval } : prev,
-    );
-    if (isConfigured && user) {
-      try {
-        await updateGroupConversationSettings(conversation.id, user.id, {
-          requireInviteApproval: nextApproval,
-        });
-      } catch (err) {
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevConversation,
+      optimisticValue: applyOptimisticGroupApproval(prevConversation, nextApproval),
+      applyState: setConversation,
+      commit: async () => {
+        if (isConfigured && user) {
+          await updateGroupConversationSettings(prevConversation.id, user.id, {
+            requireInviteApproval: nextApproval,
+          });
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-      }
-    }
+      },
+    });
   };
 
   const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
+  const isGroupAdmin =
+    !isConfigured ||
+    Boolean(
+      conversation &&
+        conversation.type === 'group' &&
+        (conversation.createdBy === viewerId ||
+          conversation.participants.some((p) => p.userId === viewerId && p.role === 'admin')),
+    );
 
   return (
     <AppShell title={conversation?.title || 'Group Chat'}>
@@ -275,7 +300,7 @@ export function MessagesGroupPage() {
                     onChange={(e) => setMessageInput(e.target.value)}
                     placeholder={`Message ${conversation.title}...`}
                     aria-label="Group message"
-                    className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                    className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                   />
                   <Button type="submit" variant="primary" disabled={sending || !messageInput.trim()} className="shrink-0">
                     {sending ? 'Sending...' : 'Send'}
@@ -303,13 +328,18 @@ export function MessagesGroupPage() {
                   />
                 </label>
 
-                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm py-1.5 cursor-pointer">
+                <label
+                  className={`min-h-[44px] flex items-center justify-between gap-gutter-sm py-1.5 ${
+                    isGroupAdmin ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'
+                  }`}
+                >
                   <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Admin approval for invites
                   </span>
                   <input
                     type="checkbox"
                     checked={conversation.requireInviteApproval}
+                    disabled={!isGroupAdmin}
                     onChange={() => void handleToggleApproval()}
                     className="w-4 h-4 shrink-0 accent-light-primary dark:accent-dark-primary"
                   />

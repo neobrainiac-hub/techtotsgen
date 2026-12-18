@@ -28,11 +28,11 @@ export function Input({
       )}
       <input
         id={id}
-        className={`w-full min-w-0 min-h-[44px] md:min-h-[40px] ${icon ? 'pl-10 pr-gutter-md' : 'px-gutter-md'} py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border ${
+        className={`w-full min-w-0 min-h-[44px] md:min-h-[40px] ${icon ? 'pl-10 pr-gutter-md' : 'px-3.5'} py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container border ${
           error
             ? 'border-light-error dark:border-dark-error'
-            : 'border-light-outline-variant dark:border-dark-outline-variant'
-        } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change ${className}`}
+            : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline dark:hover:border-dark-outline'
+        } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/65 dark:placeholder:text-dark-on-surface-variant/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change shadow-xs ${className}`}
         {...props}
       />
     </div>
@@ -43,7 +43,7 @@ export function Input({
   }
 
   return (
-    <label className="flex flex-col gap-gutter-xs w-full min-w-0">
+    <label className="flex flex-col gap-1.5 w-full min-w-0">
       {label && (
         <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
           {label}
@@ -77,11 +77,11 @@ export function Textarea({
 }: TextareaProps) {
   const area = (
     <textarea
-      className={`w-full min-w-0 px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border ${
+      className={`w-full min-w-0 px-3.5 py-2.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border ${
         error
           ? 'border-light-error dark:border-dark-error'
-          : 'border-light-outline-variant dark:border-dark-outline-variant'
-      } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change ${className}`}
+          : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline dark:hover:border-dark-outline'
+      } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/65 dark:placeholder:text-dark-on-surface-variant/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change shadow-xs ${className}`}
       {...props}
     />
   );
@@ -91,7 +91,7 @@ export function Textarea({
   }
 
   return (
-    <label className="flex flex-col gap-gutter-xs w-full min-w-0">
+    <label className="flex flex-col gap-1.5 w-full min-w-0">
       {label && (
         <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
           {label}

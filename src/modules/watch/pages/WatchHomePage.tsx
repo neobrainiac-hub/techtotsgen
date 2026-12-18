@@ -15,7 +15,7 @@ import {
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
 import { formatAuthError } from '../../../services/authService';
-import { formatRelativeTime } from '../../../services/socialService';
+import { formatRelativeTime, sanitizeMediaUrl } from '../../../services/socialService';
 import {
   fetchWatchCatalog,
   formatDuration,
@@ -200,7 +200,7 @@ export function WatchHomePage() {
                 const plVideos = pl.videoIds
                   .map((id) => videos.find((v) => v.id === id))
                   .filter((v): v is VideoItem => Boolean(v));
-                const leadThumb = plVideos[0]?.thumbnailUrl ?? null;
+                const leadThumb = sanitizeMediaUrl(plVideos[0]?.thumbnailUrl);
                 return (
                   <Card key={pl.id} surface="low" padding="lg" className="flex flex-col gap-gutter-md">
                     <div className="flex items-start justify-between gap-gutter-sm">
@@ -307,17 +307,19 @@ export function WatchHomePage() {
                     to={`/watch/${video.id}`}
                     className="relative aspect-video bg-light-surface-container dark:bg-dark-surface-container overflow-hidden block group"
                   >
-                    {video.thumbnailUrl && !thumbFailed ? (
-                      <img
-                        src={video.thumbnailUrl}
-                        alt={video.title}
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setFailedThumbIds((prev) => ({ ...prev, [video.id]: true }))
-                        }
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                      />
-                    ) : (
+                    {(() => {
+                      const safeThumb = sanitizeMediaUrl(video.thumbnailUrl);
+                      return safeThumb && !thumbFailed ? (
+                        <img
+                          src={safeThumb}
+                          alt={video.title}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedThumbIds((prev) => ({ ...prev, [video.id]: true }))
+                          }
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        />
+                      ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <MaterialIcon
                           name="smart_display"
@@ -325,7 +327,8 @@ export function WatchHomePage() {
                           className="text-light-primary dark:text-dark-primary"
                         />
                       </div>
-                    )}
+                      );
+                    })()}
                     <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-dark-surface-container-lowest/90 text-dark-on-surface font-mono text-mono-sm tabular-nums">
                       {formatDuration(video.durationSeconds)}
                     </span>

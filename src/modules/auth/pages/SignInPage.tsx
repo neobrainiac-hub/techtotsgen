@@ -64,14 +64,14 @@ export function SignInPage() {
 
   return (
     <AuthShell backTo="/" backLabel="Back to home">
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md">
         {/* Left Welcome Brand Panel */}
-        <div className="lg:col-span-5 p-gutter-md sm:p-gutter-xl bg-light-surface-container dark:bg-dark-surface-container border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-lg sm:gap-gutter-xl">
+        <div className="lg:col-span-5 p-gutter-md sm:p-gutter-xl bg-light-surface-container-low dark:bg-dark-surface-container border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-lg sm:gap-gutter-xl">
           <div className="flex flex-col gap-gutter-md">
             <img
               src="/assets/aistudio/screen_8b224fba.jpeg"
               alt="TechTots official logo"
-              className="w-16 h-16 object-contain rounded bg-light-surface-container-lowest p-1"
+              className="w-14 h-14 object-contain rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface p-1 shadow-xs"
             />
             <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
               Welcome back
@@ -98,7 +98,7 @@ export function SignInPage() {
 
         {/* Right Sign-In Form */}
         <div className="lg:col-span-7 p-gutter-md sm:p-gutter-xl flex flex-col gap-gutter-lg bg-light-surface dark:bg-dark-surface">
-          <div className="flex flex-col gap-gutter-xs">
+          <div className="flex flex-col gap-1">
             <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
               Sign in to your account
             </h2>

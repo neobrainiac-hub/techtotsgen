@@ -64,7 +64,7 @@ export function formatAuthError(error: unknown): string {
   }
 
   if (isSchemaMissingError(error)) {
-    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 007_profile_settings_support_policies.sql in your Supabase SQL Editor, then retry.';
+    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 009_social_profile_security_containment.sql in your Supabase SQL Editor, then retry.';
   }
 
   if (msg) {
@@ -237,17 +237,27 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
     return { profile: null, preferences: null };
   }
 
-  const { data: existingProfile, error: profileErr } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
+  let profileRow: Record<string, unknown> | null = null;
+  const { data: ownRpcProfile, error: ownRpcErr } = await supabase
+    .rpc('get_own_profile')
     .maybeSingle();
 
-  if (profileErr) {
-    throw profileErr;
-  }
+  if (!ownRpcErr) {
+    profileRow = (ownRpcProfile as Record<string, unknown> | null) ?? null;
+  } else if (isSchemaMissingError(ownRpcErr) || ownRpcErr.code === 'PGRST202') {
+    const { data: fallbackProfile, error: profileErr } = await supabase
+      .from('profiles')
+      .select(
+        'id, username, display_name, bio, avatar_url, primary_role, platform_role, onboarding_completed',
+      )
+      .eq('id', user.id)
+      .maybeSingle();
 
-  let profileRow = existingProfile as Record<string, unknown> | null;
+    if (profileErr) throw profileErr;
+    profileRow = (fallbackProfile as Record<string, unknown> | null) ?? null;
+  } else {
+    throw ownRpcErr;
+  }
 
   if (!profileRow) {
     const fullName =
@@ -258,7 +268,7 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
     const firstName = parts[0] || '';
     const lastName = parts.slice(1).join(' ');
 
-    const { data: inserted, error: insertErr } = await supabase
+    const { error: insertErr } = await supabase
       .from('profiles')
       .upsert(
         {
@@ -269,12 +279,27 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
           onboarding_completed: false,
         },
         { onConflict: 'id' },
-      )
-      .select('*')
-      .single();
+      );
 
     if (insertErr) throw insertErr;
-    profileRow = inserted as Record<string, unknown>;
+
+    const { data: reloadedOwn, error: reloadErr } = await supabase
+      .rpc('get_own_profile')
+      .maybeSingle();
+
+    if (!reloadErr && reloadedOwn) {
+      profileRow = reloadedOwn as Record<string, unknown>;
+    } else {
+      const { data: fallbackReload, error: fallbackReloadErr } = await supabase
+        .from('profiles')
+        .select(
+          'id, username, display_name, bio, avatar_url, primary_role, platform_role, onboarding_completed',
+        )
+        .eq('id', user.id)
+        .single();
+      if (fallbackReloadErr) throw fallbackReloadErr;
+      profileRow = fallbackReload as Record<string, unknown>;
+    }
   }
 
   const { data: existingPrefs, error: prefsErr } = await supabase
@@ -290,9 +315,17 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
   let prefsRow = existingPrefs as Record<string, unknown> | null;
 
   if (!prefsRow) {
+    const isMinor = profileRow.is_minor === undefined ? true : Boolean(profileRow.is_minor);
     const { data: insertedPrefs, error: insertPrefsErr } = await supabase
       .from('user_preferences')
-      .upsert({ user_id: user.id }, { onConflict: 'user_id' })
+      .upsert(
+        {
+          user_id: user.id,
+          dm_permission: 'followers',
+          discoverable_profile: isMinor ? false : true,
+        },
+        { onConflict: 'user_id' },
+      )
       .select('*')
       .single();
 

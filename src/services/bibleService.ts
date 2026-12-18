@@ -812,52 +812,55 @@ export async function fetchBiblePlans(viewerId?: string | null): Promise<BibleRe
     return readSession(STORAGE_PLANS_KEY, PREVIEW_READING_PLANS);
   }
 
-  try {
-    const { data: plansData, error } = await client
-      .from('bible_reading_plans')
-      .select('*')
-      .order('total_days', { ascending: false });
+  const { data: plansData, error } = await client
+    .from('bible_reading_plans')
+    .select('*')
+    .order('total_days', { ascending: false });
 
-    if (error || !plansData || plansData.length === 0) {
-      return readSession(STORAGE_PLANS_KEY, PREVIEW_READING_PLANS);
-    }
-
-    const progressMap = new Map<
-      string,
-      { currentDay: number; completedDays: number[]; updatedAt: string }
-    >();
-
-    if (viewerId) {
-      const { data: progressData } = await client
-        .from('user_reading_progress')
-        .select('*')
-        .eq('user_id', viewerId);
-      for (const row of progressData ?? []) {
-        progressMap.set(String(row.plan_id), {
-          currentDay: Number(row.current_day ?? 1),
-          completedDays: Array.isArray(row.completed_days)
-            ? row.completed_days.map((d: unknown) => Number(d))
-            : [],
-          updatedAt: String(row.updated_at ?? new Date().toISOString()),
-        });
-      }
-    }
-
-    return plansData.map((row) => ({
-      id: String(row.id),
-      slug: String(row.slug),
-      title: String(row.title),
-      description: String(row.description ?? ''),
-      totalDays: Number(row.total_days ?? 30),
-      category: String(row.category ?? 'Study'),
-      minutesPerDay: Number(row.minutes_per_day ?? 5),
-      participantsCount: Number(row.participants_count ?? 250),
-      dailyReadings: parsePlanReadings(row.daily_readings),
-      progress: progressMap.get(String(row.id)) ?? null,
-    }));
-  } catch {
-    return readSession(STORAGE_PLANS_KEY, PREVIEW_READING_PLANS);
+  if (error) {
+    throw error;
   }
+
+  if (!plansData || plansData.length === 0) {
+    return [];
+  }
+
+  const progressMap = new Map<
+    string,
+    { currentDay: number; completedDays: number[]; updatedAt: string }
+  >();
+
+  if (viewerId) {
+    const { data: progressData, error: progressErr } = await client
+      .from('user_reading_progress')
+      .select('*')
+      .eq('user_id', viewerId);
+    if (progressErr) {
+      throw progressErr;
+    }
+    for (const row of progressData ?? []) {
+      progressMap.set(String(row.plan_id), {
+        currentDay: Number(row.current_day ?? 1),
+        completedDays: Array.isArray(row.completed_days)
+          ? row.completed_days.map((d: unknown) => Number(d))
+          : [],
+        updatedAt: String(row.updated_at ?? new Date().toISOString()),
+      });
+    }
+  }
+
+  return plansData.map((row) => ({
+    id: String(row.id),
+    slug: String(row.slug),
+    title: String(row.title),
+    description: String(row.description ?? ''),
+    totalDays: Number(row.total_days ?? 30),
+    category: String(row.category ?? 'Study'),
+    minutesPerDay: Number(row.minutes_per_day ?? 5),
+    participantsCount: Number(row.participants_count ?? 0),
+    dailyReadings: parsePlanReadings(row.daily_readings),
+    progress: progressMap.get(String(row.id)) ?? null,
+  }));
 }
 
 export async function joinOrAdvanceBiblePlan(
@@ -876,7 +879,7 @@ export async function joinOrAdvanceBiblePlan(
       : plan.progress?.currentDay ?? 1;
 
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     const current = readSession(STORAGE_PLANS_KEY, PREVIEW_READING_PLANS);
     const next = current.map((item) =>
       item.id === plan.id
@@ -893,6 +896,10 @@ export async function joinOrAdvanceBiblePlan(
     );
     writeSession(STORAGE_PLANS_KEY, next);
     return next;
+  }
+
+  if (!viewerId) {
+    throw new Error('Please sign in to track reading plans.');
   }
 
   const { error } = await client.from('user_reading_progress').upsert(
@@ -914,34 +921,36 @@ export async function joinOrAdvanceBiblePlan(
 
 export async function fetchBibleBookmarks(viewerId?: string | null): Promise<BibleBookmark[]> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     return readSession(STORAGE_BOOKMARKS_KEY, PREVIEW_BOOKMARKS);
   }
-
-  try {
-    const { data, error } = await client
-      .from('bible_bookmarks')
-      .select('*')
-      .eq('user_id', viewerId)
-      .order('created_at', { ascending: false });
-
-    if (error || !data) {
-      return readSession(STORAGE_BOOKMARKS_KEY, PREVIEW_BOOKMARKS);
-    }
-
-    return data.map((row) => ({
-      id: String(row.id),
-      userId: String(row.user_id),
-      bookName: String(row.book_name),
-      chapter: Number(row.chapter),
-      verse: row.verse === null || row.verse === undefined ? null : Number(row.verse),
-      translation: (String(row.translation ?? 'WEB') as BibleTranslation) || 'WEB',
-      excerpt: `${row.book_name} ${row.chapter}${row.verse ? `:${row.verse}` : ''}`,
-      createdAt: String(row.created_at),
-    }));
-  } catch {
-    return readSession(STORAGE_BOOKMARKS_KEY, PREVIEW_BOOKMARKS);
+  if (!viewerId) {
+    return [];
   }
+
+  const { data, error } = await client
+    .from('bible_bookmarks')
+    .select('*')
+    .eq('user_id', viewerId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    userId: String(row.user_id),
+    bookName: String(row.book_name),
+    chapter: Number(row.chapter),
+    verse: row.verse === null || row.verse === undefined ? null : Number(row.verse),
+    translation: (String(row.translation ?? 'WEB') as BibleTranslation) || 'WEB',
+    excerpt:
+      typeof row.excerpt === 'string' && row.excerpt.trim()
+        ? row.excerpt
+        : `${row.book_name} ${row.chapter}${row.verse ? `:${row.verse}` : ''}`,
+    createdAt: String(row.created_at),
+  }));
 }
 
 export async function toggleBibleBookmark(
@@ -955,7 +964,7 @@ export async function toggleBibleBookmark(
   },
 ): Promise<{ saved: boolean; bookmarks: BibleBookmark[] }> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     const current = readSession(STORAGE_BOOKMARKS_KEY, PREVIEW_BOOKMARKS);
     const existing = current.find(
       (b) =>
@@ -984,6 +993,10 @@ export async function toggleBibleBookmark(
     return { saved: !existing, bookmarks: next };
   }
 
+  if (!viewerId) {
+    throw new Error('Please sign in to save Bible bookmarks.');
+  }
+
   let matchQuery = client
     .from('bible_bookmarks')
     .select('id')
@@ -996,7 +1009,8 @@ export async function toggleBibleBookmark(
       ? matchQuery.is('verse', null)
       : matchQuery.eq('verse', payload.verse);
 
-  const { data: existing } = await matchQuery.maybeSingle();
+  const { data: existing, error: matchErr } = await matchQuery.maybeSingle();
+  if (matchErr) throw new Error(matchErr.message);
 
   if (existing?.id) {
     const { error } = await client
@@ -1014,6 +1028,7 @@ export async function toggleBibleBookmark(
     chapter: payload.chapter,
     verse: payload.verse,
     translation: payload.translation,
+    excerpt: (payload.excerpt ?? '').trim(),
   });
   if (error) throw new Error(error.message);
 
@@ -1025,11 +1040,18 @@ export async function removeBibleBookmark(
   bookmarkId: string,
 ): Promise<BibleBookmark[]> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId || bookmarkId.startsWith('preview-')) {
+  if (!isSupabaseConfigured || !client) {
     const current = readSession(STORAGE_BOOKMARKS_KEY, PREVIEW_BOOKMARKS);
     const next = current.filter((b) => b.id !== bookmarkId);
     writeSession(STORAGE_BOOKMARKS_KEY, next);
     return next;
+  }
+
+  if (!viewerId) {
+    throw new Error('Please sign in to remove Bible bookmarks.');
+  }
+  if (bookmarkId.startsWith('preview-')) {
+    throw new Error('Preview bookmarks cannot be modified in live mode.');
   }
 
   const { error } = await client
@@ -1054,39 +1076,38 @@ export async function fetchBibleNotes(
       : list;
 
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     return filterNotes(readSession(STORAGE_NOTES_KEY, PREVIEW_NOTES));
   }
-
-  try {
-    let query = client
-      .from('bible_notes')
-      .select('*')
-      .eq('user_id', viewerId)
-      .order('created_at', { ascending: false });
-
-    if (bookName && typeof chapter === 'number') {
-      query = query.eq('book_name', bookName).eq('chapter', chapter);
-    }
-
-    const { data, error } = await query;
-    if (error || !data) {
-      return filterNotes(readSession(STORAGE_NOTES_KEY, PREVIEW_NOTES));
-    }
-
-    return data.map((row) => ({
-      id: String(row.id),
-      userId: String(row.user_id),
-      bookName: String(row.book_name),
-      chapter: Number(row.chapter),
-      verse: row.verse === null || row.verse === undefined ? null : Number(row.verse),
-      noteText: String(row.note_text),
-      createdAt: String(row.created_at),
-      updatedAt: String(row.updated_at ?? row.created_at),
-    }));
-  } catch {
-    return filterNotes(readSession(STORAGE_NOTES_KEY, PREVIEW_NOTES));
+  if (!viewerId) {
+    return [];
   }
+
+  let query = client
+    .from('bible_notes')
+    .select('*')
+    .eq('user_id', viewerId)
+    .order('created_at', { ascending: false });
+
+  if (bookName && typeof chapter === 'number') {
+    query = query.eq('book_name', bookName).eq('chapter', chapter);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    userId: String(row.user_id),
+    bookName: String(row.book_name),
+    chapter: Number(row.chapter),
+    verse: row.verse === null || row.verse === undefined ? null : Number(row.verse),
+    noteText: String(row.note_text),
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at ?? row.created_at),
+  }));
 }
 
 export async function createBibleNote(
@@ -1101,7 +1122,7 @@ export async function createBibleNote(
   const parsed = bibleNoteSchema.parse(input);
   const client = supabase;
 
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     const current = readSession(STORAGE_NOTES_KEY, PREVIEW_NOTES);
     const created: BibleNote = {
       id: `preview-note-${Date.now()}`,
@@ -1122,6 +1143,10 @@ export async function createBibleNote(
     );
   }
 
+  if (!viewerId) {
+    throw new Error('Please sign in to save study notes.');
+  }
+
   const { error } = await client.from('bible_notes').insert({
     user_id: viewerId,
     book_name: parsed.bookName,
@@ -1139,13 +1164,20 @@ export async function deleteBibleNote(
   noteId: string,
 ): Promise<void> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId || noteId.startsWith('preview-')) {
+  if (!isSupabaseConfigured || !client) {
     const current = readSession(STORAGE_NOTES_KEY, PREVIEW_NOTES);
     writeSession(
       STORAGE_NOTES_KEY,
       current.filter((n) => n.id !== noteId),
     );
     return;
+  }
+
+  if (!viewerId) {
+    throw new Error('Please sign in to delete study notes.');
+  }
+  if (noteId.startsWith('preview-')) {
+    throw new Error('Preview notes cannot be deleted in live mode.');
   }
 
   const { error } = await client
@@ -1158,33 +1190,39 @@ export async function deleteBibleNote(
 
 export async function fetchBibleHistory(viewerId?: string | null): Promise<BibleHistoryEntry[]> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     return readSession(STORAGE_HISTORY_KEY, PREVIEW_HISTORY);
   }
+  if (!viewerId) {
+    return [];
+  }
 
-  try {
-    const { data, error } = await client
-      .from('bible_history')
-      .select('*')
-      .eq('user_id', viewerId)
-      .order('read_at', { ascending: false })
-      .limit(30);
+  const { data, error } = await client
+    .from('bible_history')
+    .select('*')
+    .eq('user_id', viewerId)
+    .order('read_at', { ascending: false })
+    .limit(30);
 
-    if (error || !data) {
-      return readSession(STORAGE_HISTORY_KEY, PREVIEW_HISTORY);
-    }
+  if (error) {
+    throw error;
+  }
 
-    return data.map((row) => ({
+  return (data ?? []).map((row) => {
+    const rawTrans = String(row.translation ?? 'WEB');
+    const translation: BibleTranslation =
+      rawTrans === 'BSB' || rawTrans === 'WEB' || rawTrans === 'KJV' || rawTrans === 'ASV'
+        ? rawTrans
+        : 'WEB';
+    return {
       id: String(row.id),
       userId: String(row.user_id),
       bookName: String(row.book_name),
       chapter: Number(row.chapter),
-      translation: 'WEB',
+      translation,
       readAt: String(row.read_at),
-    }));
-  } catch {
-    return readSession(STORAGE_HISTORY_KEY, PREVIEW_HISTORY);
-  }
+    };
+  });
 }
 
 export async function logBibleChapterHistory(
@@ -1194,13 +1232,14 @@ export async function logBibleChapterHistory(
   translation: BibleTranslation = 'WEB',
 ): Promise<BibleHistoryEntry[]> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     const current = readSession(STORAGE_HISTORY_KEY, PREVIEW_HISTORY);
     const latest = current[0];
     if (
       latest &&
       latest.bookName.toLowerCase() === bookName.toLowerCase() &&
-      latest.chapter === chapter
+      latest.chapter === chapter &&
+      latest.translation === translation
     ) {
       return current;
     }
@@ -1219,29 +1258,38 @@ export async function logBibleChapterHistory(
     return next;
   }
 
+  if (!viewerId) {
+    return [];
+  }
+
   // Avoid duplicate consecutive logs on simple re-renders within the same session
-  const { data: latestRows } = await client
+  const { data: latestRows, error: latestErr } = await client
     .from('bible_history')
-    .select('book_name, chapter, read_at')
+    .select('book_name, chapter, translation, read_at')
     .eq('user_id', viewerId)
     .order('read_at', { ascending: false })
     .limit(1);
+
+  if (latestErr) throw latestErr;
 
   const latest = latestRows?.[0];
   if (
     latest &&
     String(latest.book_name).toLowerCase() === bookName.toLowerCase() &&
     Number(latest.chapter) === chapter &&
+    String(latest.translation ?? 'WEB') === translation &&
     Date.now() - new Date(String(latest.read_at)).getTime() < 5 * 60 * 1000
   ) {
     return fetchBibleHistory(viewerId);
   }
 
-  await client.from('bible_history').insert({
+  const { error: insertErr } = await client.from('bible_history').insert({
     user_id: viewerId,
     book_name: bookName,
     chapter,
+    translation,
   });
+  if (insertErr) throw insertErr;
 
   return fetchBibleHistory(viewerId);
 }
@@ -1255,14 +1303,19 @@ export async function saveReaderFontSizePreference(
   viewerId: string | null | undefined,
   fontSize: 'sm' | 'md' | 'lg',
 ): Promise<void> {
-  writeSession(STORAGE_FONT_SIZE_KEY, fontSize);
   const client = supabase;
-  if (!isSupabaseConfigured || !client || !viewerId) return;
+  if (!isSupabaseConfigured || !client || !viewerId) {
+    writeSession(STORAGE_FONT_SIZE_KEY, fontSize);
+    return;
+  }
 
-  await client
+  const { error } = await client
     .from('user_preferences')
     .update({ reader_font_size: fontSize, updated_at: new Date().toISOString() })
     .eq('user_id', viewerId);
+
+  if (error) throw error;
+  writeSession(STORAGE_FONT_SIZE_KEY, fontSize);
 }
 
 export function computeBibleStudyStats(

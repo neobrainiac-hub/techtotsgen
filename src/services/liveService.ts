@@ -273,16 +273,34 @@ export async function toggleSessionReminder(
   if (!isSupabaseConfigured || !supabase || sessionId.startsWith('preview-')) return !currentlySet;
 
   const nextVal = !currentlySet;
-  const { error } = await supabase.from('live_session_participants').upsert(
-    {
-      session_id: sessionId,
-      user_id: userId,
-      role: 'participant',
-      reminder_set: nextVal,
-    },
-    { onConflict: 'session_id,user_id' },
-  );
-  if (error) throw error;
+  const { data: updated, error: updateErr } = await supabase
+    .from('live_session_participants')
+    .update({ reminder_set: nextVal })
+    .eq('session_id', sessionId)
+    .eq('user_id', userId)
+    .select('user_id');
+
+  if (updateErr) throw updateErr;
+  if (updated && updated.length > 0) {
+    return nextVal;
+  }
+
+  const { data: sessionRow, error: sessionErr } = await supabase
+    .from('live_sessions')
+    .select('host_id')
+    .eq('id', sessionId)
+    .maybeSingle();
+
+  if (sessionErr) throw sessionErr;
+  const isHost = sessionRow?.host_id === userId;
+
+  const { error: insertErr } = await supabase.from('live_session_participants').insert({
+    session_id: sessionId,
+    user_id: userId,
+    role: isHost ? 'host' : 'participant',
+    reminder_set: nextVal,
+  });
+  if (insertErr) throw insertErr;
   return nextVal;
 }
 
@@ -352,7 +370,7 @@ export async function fetchClassroomState(
         user_id: viewerId,
         role: viewerId === row.host_id ? 'host' : 'participant',
       },
-      { onConflict: 'session_id,user_id' },
+      { onConflict: 'session_id,user_id', ignoreDuplicates: true },
     );
   }
 

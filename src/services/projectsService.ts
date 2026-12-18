@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   AuthorSummary,
   ProjectMember,
@@ -9,7 +9,7 @@ import type {
   ProjectWorkspace,
 } from '../types/domain';
 import { PRESET_AVATARS } from './onboardingService';
-import { sanitizeMediaUrl } from './socialService';
+import { sanitizeExternalHttpUrl, sanitizeMediaUrl } from './socialService';
 
 export const PROJECT_CATEGORIES = [
   'Robotics',
@@ -49,7 +49,11 @@ export const submitArtifactSchema = z.object({
     .string()
     .trim()
     .min(4, 'Provide a repository/demo link or upload a build archive.')
-    .max(500),
+    .max(500)
+    .refine(
+      (val) => sanitizeExternalHttpUrl(val) !== null,
+      'Artifact URL must be a valid https:// or http:// link.',
+    ),
   notes: z.string().trim().max(1000).optional().default(''),
 });
 
@@ -244,97 +248,101 @@ export async function fetchProjectsHub(
     return { projects: PREVIEW_PROJECTS, isLive: false };
   }
 
-  try {
-    const primaryRes = await client
+  const primaryRes = await client
+    .from('projects')
+    .select(
+      'id, owner_id, title, summary, category, visibility, status, repository_label, cover_url, created_at, owner:profiles!projects_owner_id_fkey(id, display_name, username, avatar_url, primary_role)',
+    )
+    .order('created_at', { ascending: false });
+
+  let projectRows = (primaryRes.data ?? []) as Array<Record<string, unknown>>;
+  if (primaryRes.error) {
+    const isColumnOrSchemaErr =
+      isSchemaMissingError(primaryRes.error) || primaryRes.error.code === '42703';
+    if (!isColumnOrSchemaErr) {
+      throw primaryRes.error;
+    }
+    const baseRes = await client
       .from('projects')
       .select(
-        'id, owner_id, title, summary, category, visibility, status, repository_label, cover_url, created_at, owner:profiles!projects_owner_id_fkey(id, display_name, username, avatar_url, primary_role)',
+        'id, owner_id, title, summary, category, visibility, status, created_at, owner:profiles!projects_owner_id_fkey(id, display_name, username, avatar_url, primary_role)',
       )
       .order('created_at', { ascending: false });
-
-    let projectRows = (primaryRes.data ?? []) as Array<Record<string, unknown>>;
-    if (primaryRes.error) {
-      const baseRes = await client
-        .from('projects')
-        .select(
-          'id, owner_id, title, summary, category, visibility, status, created_at, owner:profiles!projects_owner_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .order('created_at', { ascending: false });
-      if (baseRes.error) {
-        return { projects: PREVIEW_PROJECTS, isLive: false };
-      }
-      projectRows = (baseRes.data ?? []) as Array<Record<string, unknown>>;
+    if (baseRes.error) {
+      throw baseRes.error;
     }
-
-    if (projectRows.length === 0) {
-      return { projects: PREVIEW_PROJECTS, isLive: false };
-    }
-
-    const ids = projectRows.map((p) => String(p.id));
-    const membersMap = new Map<string, number>();
-    const viewerRoleMap = new Map<string, 'lead' | 'contributor' | 'mentor'>();
-    const milestonesTotalMap = new Map<string, number>();
-    const milestonesDoneMap = new Map<string, number>();
-
-    if (ids.length > 0) {
-      const [memRes, msRes] = await Promise.all([
-        client.from('project_memberships').select('project_id, user_id, role').in('project_id', ids),
-        client.from('project_milestones').select('project_id, is_completed').in('project_id', ids),
-      ]);
-
-      for (const m of memRes.data ?? []) {
-        membersMap.set(m.project_id, (membersMap.get(m.project_id) ?? 0) + 1);
-        if (viewerId && m.user_id === viewerId) {
-          viewerRoleMap.set(m.project_id, m.role);
-        }
-      }
-
-      for (const ms of msRes.data ?? []) {
-        milestonesTotalMap.set(ms.project_id, (milestonesTotalMap.get(ms.project_id) ?? 0) + 1);
-        if (ms.is_completed) {
-          milestonesDoneMap.set(ms.project_id, (milestonesDoneMap.get(ms.project_id) ?? 0) + 1);
-        }
-      }
-    }
-
-    const projects: ProjectSummary[] = projectRows.map((row) => {
-      const ownerRef = (Array.isArray(row.owner) ? row.owner[0] : row.owner) as
-        | Record<string, unknown>
-        | undefined;
-      const rowId = String(row.id);
-      const ownerId = String(row.owner_id);
-      const isOwner = Boolean(viewerId && ownerId === viewerId);
-      return {
-        id: rowId,
-        ownerId,
-        owner: {
-          id: String(ownerRef?.id ?? ownerId),
-          displayName: String(ownerRef?.display_name || ownerRef?.username || 'Project Lead'),
-          username: String(ownerRef?.username || 'lead'),
-          avatarUrl: typeof ownerRef?.avatar_url === 'string' ? ownerRef.avatar_url : null,
-          primaryRole: (ownerRef?.primary_role as AuthorSummary['primaryRole']) ?? 'creator',
-        },
-        title: String(row.title),
-        summary: String(row.summary ?? ''),
-        category: String(row.category ?? 'Robotics'),
-        visibility: (row.visibility as ProjectSummary['visibility']) ?? 'public',
-        status: (row.status as ProjectSummary['status']) ?? 'active',
-        repositoryLabel: typeof row.repository_label === 'string' ? row.repository_label : '',
-        coverUrl:
-          sanitizeMediaUrl(typeof row.cover_url === 'string' ? row.cover_url : null) ??
-          '/src/assets/images/project_autonomous_rover_1797092548095.jpg',
-        membersCount: Math.max(1, membersMap.get(rowId) ?? 1),
-        milestonesTotal: milestonesTotalMap.get(rowId) ?? 0,
-        milestonesCompleted: milestonesDoneMap.get(rowId) ?? 0,
-        viewerRole: isOwner ? 'lead' : (viewerRoleMap.get(rowId) ?? 'none'),
-        createdAt: String(row.created_at),
-      };
-    });
-
-    return { projects, isLive: true };
-  } catch {
-    return { projects: PREVIEW_PROJECTS, isLive: false };
+    projectRows = (baseRes.data ?? []) as Array<Record<string, unknown>>;
   }
+
+  if (projectRows.length === 0) {
+    return { projects: [], isLive: true };
+  }
+
+  const ids = projectRows.map((p) => String(p.id));
+  const membersMap = new Map<string, number>();
+  const viewerRoleMap = new Map<string, 'lead' | 'contributor' | 'mentor'>();
+  const milestonesTotalMap = new Map<string, number>();
+  const milestonesDoneMap = new Map<string, number>();
+
+  if (ids.length > 0) {
+    const [memRes, msRes] = await Promise.all([
+      client.from('project_memberships').select('project_id, user_id, role').in('project_id', ids),
+      client.from('project_milestones').select('project_id, is_completed').in('project_id', ids),
+    ]);
+
+    if (memRes.error) throw memRes.error;
+    if (msRes.error) throw msRes.error;
+
+    for (const m of memRes.data ?? []) {
+      membersMap.set(m.project_id, (membersMap.get(m.project_id) ?? 0) + 1);
+      if (viewerId && m.user_id === viewerId) {
+        viewerRoleMap.set(m.project_id, m.role);
+      }
+    }
+
+    for (const ms of msRes.data ?? []) {
+      milestonesTotalMap.set(ms.project_id, (milestonesTotalMap.get(ms.project_id) ?? 0) + 1);
+      if (ms.is_completed) {
+        milestonesDoneMap.set(ms.project_id, (milestonesDoneMap.get(ms.project_id) ?? 0) + 1);
+      }
+    }
+  }
+
+  const projects: ProjectSummary[] = projectRows.map((row) => {
+    const ownerRef = (Array.isArray(row.owner) ? row.owner[0] : row.owner) as
+      | Record<string, unknown>
+      | undefined;
+    const rowId = String(row.id);
+    const ownerId = String(row.owner_id);
+    const isOwner = Boolean(viewerId && ownerId === viewerId);
+    return {
+      id: rowId,
+      ownerId,
+      owner: {
+        id: String(ownerRef?.id ?? ownerId),
+        displayName: String(ownerRef?.display_name || ownerRef?.username || 'Project Lead'),
+        username: String(ownerRef?.username || 'lead'),
+        avatarUrl: typeof ownerRef?.avatar_url === 'string' ? ownerRef.avatar_url : null,
+        primaryRole: (ownerRef?.primary_role as AuthorSummary['primaryRole']) ?? 'creator',
+      },
+      title: String(row.title),
+      summary: String(row.summary ?? ''),
+      category: String(row.category ?? 'Robotics'),
+      visibility: (row.visibility as ProjectSummary['visibility']) ?? 'public',
+      status: (row.status as ProjectSummary['status']) ?? 'active',
+      repositoryLabel: typeof row.repository_label === 'string' ? row.repository_label : '',
+      coverUrl:
+        sanitizeMediaUrl(typeof row.cover_url === 'string' ? row.cover_url : null) ??
+        '/src/assets/images/project_autonomous_rover_1797092548095.jpg',
+      membersCount: Math.max(1, membersMap.get(rowId) ?? 1),
+      milestonesTotal: milestonesTotalMap.get(rowId) ?? 0,
+      milestonesCompleted: milestonesDoneMap.get(rowId) ?? 0,
+      viewerRole: isOwner ? 'lead' : (viewerRoleMap.get(rowId) ?? 'none'),
+      createdAt: String(row.created_at),
+    };
+  });
+
+  return { projects, isLive: true };
 }
 
 export async function createProject(params: {
@@ -380,7 +388,8 @@ export async function createProject(params: {
       title: params.initialMilestone.trim(),
       is_completed: false,
     });
-    if (!msErr) milestonesTotal = 1;
+    if (msErr) throw msErr;
+    milestonesTotal = 1;
   }
 
   return {
@@ -406,8 +415,11 @@ export async function fetchProjectWorkspace(
   projectId: string,
   viewerId?: string | null,
 ): Promise<{ workspace: ProjectWorkspace | null; isLive: boolean }> {
-  if (!isSupabaseConfigured || !supabase || projectId.startsWith('preview-')) {
+  if (!isSupabaseConfigured || !supabase) {
     return { workspace: PREVIEW_WORKSPACES[projectId] ?? null, isLive: false };
+  }
+  if (projectId.startsWith('preview-')) {
+    return { workspace: null, isLive: true };
   }
 
   const [projRes, memRes, msRes, subRes] = await Promise.all([
@@ -440,6 +452,9 @@ export async function fetchProjectWorkspace(
   ]);
 
   if (projRes.error) throw projRes.error;
+  if (memRes.error) throw memRes.error;
+  if (msRes.error) throw msRes.error;
+  if (subRes.error) throw subRes.error;
   if (!projRes.data) return { workspace: null, isLive: true };
 
   const row = projRes.data;
@@ -484,7 +499,7 @@ export async function fetchProjectWorkspace(
         avatarUrl: subRef?.avatar_url ?? null,
         primaryRole: subRef?.primary_role ?? 'learner',
       },
-      artifactUrl: s.artifact_url,
+      artifactUrl: sanitizeExternalHttpUrl(s.artifact_url) ?? '',
       notes: s.notes,
       status: s.status,
       createdAt: s.created_at,
@@ -613,7 +628,10 @@ export async function submitProjectBuild(params: {
   artifactUrl: string;
   notes: string;
 }): Promise<ProjectSubmission> {
-  const safeUrl = sanitizeMediaUrl(params.artifactUrl) ?? params.artifactUrl.trim();
+  const safeUrl = sanitizeExternalHttpUrl(params.artifactUrl);
+  if (!safeUrl) {
+    throw new Error('Artifact URL must be a valid https:// or http:// link.');
+  }
 
   if (!isSupabaseConfigured || !supabase) {
     return {
@@ -647,7 +665,7 @@ export async function submitProjectBuild(params: {
     projectId: data.project_id,
     submittedBy: data.submitted_by,
     submitter: params.submitterSummary,
-    artifactUrl: data.artifact_url,
+    artifactUrl: sanitizeExternalHttpUrl(data.artifact_url) ?? safeUrl,
     notes: data.notes,
     status: data.status,
     createdAt: data.created_at,

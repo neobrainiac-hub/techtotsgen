@@ -278,6 +278,7 @@ export function LiveDashboardPage() {
                         <img
                           src={session.thumbnailUrl}
                           alt={session.title}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       ) : (
