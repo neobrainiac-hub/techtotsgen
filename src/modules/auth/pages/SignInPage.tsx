@@ -9,7 +9,9 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import {
   formatAuthError,
+  isPasskeySupported,
   signInSchema,
+  signInWithPasskey,
   signInWithPassword,
 } from '../../../services/authService';
 import { AuthShell } from '../components/AuthShell';
@@ -26,6 +28,7 @@ export function SignInPage() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
 
   const rawNext = searchParams.get('next');
   const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/home';
@@ -59,6 +62,36 @@ export function SignInPage() {
       setError(formatAuthError(err));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handlePasskeySignIn = async () => {
+    setError(null);
+    setInfoMessage(null);
+    setSuccessMessage(null);
+
+    if (!isConfigured) {
+      setInfoMessage(
+        'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to sign in with a passkey.',
+      );
+      return;
+    }
+
+    if (!isPasskeySupported()) {
+      setError('This browser does not support passkeys. Use email and password instead.');
+      return;
+    }
+
+    setPasskeyBusy(true);
+    try {
+      await signInWithPasskey();
+      await refreshProfile();
+      setSuccessMessage('Signed in with your passkey. Redirecting to your workspace...');
+      navigate(safeNext, { replace: true });
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setPasskeyBusy(false);
     }
   };
 
@@ -189,15 +222,12 @@ export function SignInPage() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() =>
-                setInfoMessage(
-                  'Passkey sign-in can be enrolled from Account Security in Settings once you sign in with email.',
-                )
-              }
+              disabled={passkeyBusy || submitting}
+              onClick={() => void handlePasskeySignIn()}
               className="w-full bg-light-surface-container-high dark:bg-dark-surface-container-high"
             >
               <MaterialIcon name="passkey" size="md" />
-              <span>Passkey</span>
+              <span>{passkeyBusy ? 'Waiting for passkey...' : 'Passkey'}</span>
             </Button>
 
             <Link
