@@ -206,6 +206,54 @@
   --transition-timing-function-state-change: cubic-bezier(0.2, 0, 0, 1);
   --transition-timing-function-surface-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-timing-function-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  /* Public experience motion — aurora drift, splash, gentle float */
+  --animate-aurora: aurora-drift 26s ease-in-out infinite alternate;
+  --animate-aurora-reverse: aurora-drift 34s ease-in-out infinite alternate-reverse;
+  --animate-float-soft: float-soft 7s ease-in-out infinite;
+  --animate-splash-rise: splash-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-splash-progress: splash-progress 2.1s cubic-bezier(0.2, 0, 0, 1) both;
+
+  @keyframes aurora-drift {
+    from {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(6%, -8%, 0) scale(1.18);
+    }
+  }
+
+  @keyframes float-soft {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes splash-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes splash-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
 }
 
 @layer base {
@@ -241,6 +289,52 @@
     textarea {
       font-size: 16px;
     }
+  }
+}
+
+@layer components {
+  /* Frosted surfaces for the public landing experience */
+  .glass-panel {
+    background: rgb(255 255 255 / 0.58);
+    border: 1px solid rgb(255 255 255 / 0.72);
+    box-shadow:
+      0 24px 70px -30px rgb(15 23 42 / 0.35),
+      inset 0 1px 0 rgb(255 255 255 / 0.65);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .dark .glass-panel {
+    background: rgb(255 255 255 / 0.06);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow:
+      0 24px 70px -30px rgb(0 0 0 / 0.7),
+      inset 0 1px 0 rgb(255 255 255 / 0.08);
+  }
+
+  .glass-chip {
+    background: rgb(255 255 255 / 0.66);
+    border: 1px solid rgb(255 255 255 / 0.8);
+    box-shadow: 0 10px 30px -18px rgb(15 23 42 / 0.4);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+  }
+
+  .dark .glass-chip {
+    background: rgb(15 23 42 / 0.55);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.7);
+  }
+
+  .text-gradient-brand {
+    background-image: linear-gradient(100deg, #2563eb 0%, #7c3aed 52%, #db2777 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .dark .text-gradient-brand {
+    background-image: linear-gradient(100deg, #60a5fa 0%, #a78bfa 52%, #f472b6 100%);
   }
 }
 
