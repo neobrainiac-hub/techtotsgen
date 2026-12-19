@@ -505,10 +505,10 @@ export function MessagesInboxPage() {
                           setMobileView('thread');
                         }
                       }}
-                      className={`p-gutter-sm rounded-lg border cursor-pointer transition-colors flex flex-col gap-gutter-xs ${
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col gap-gutter-xs ${
                         active
-                          ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high border-light-primary dark:border-dark-primary'
-                          : 'bg-transparent border-transparent hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                          ? 'bg-light-secondary-container/50 dark:bg-dark-surface-container-high border-light-primary/40 dark:border-dark-primary/40 shadow-xs'
+                          : 'bg-transparent border-transparent hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
                       }`}
                     >
                       <div className="flex items-start gap-gutter-sm">
@@ -722,58 +722,105 @@ export function MessagesInboxPage() {
                   )}
                 </div>
 
-                {activeConversation.viewerRequestStatus === 'pending' ? (
-                  <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                        Accept message request to reply
-                      </span>
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Protected by Youth Safeguard DM permissions.
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-gutter-xs">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void handleRespondRequest(activeConversation, 'declined')}
-                      >
-                        Decline
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        onClick={() => void handleRespondRequest(activeConversation, 'accepted')}
-                      >
-                        Accept request
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={handleSendMessage}
-                    className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
-                  >
-                    <input
-                      type="text"
-                      value={composerText}
-                      onChange={(e) => setComposerText(e.target.value)}
-                      placeholder={`Message ${activeConversation.title}...`}
-                      aria-label="Message text"
-                      className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-                    />
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      disabled={sending || !composerText.trim()}
-                      className="shrink-0"
+                {(() => {
+                  const activeDmPeer =
+                    activeConversation.type === 'dm'
+                      ? activeConversation.participants.find((p) => p.userId !== viewerId) ?? null
+                      : null;
+                  const dmDeclinedByPeer =
+                    isConfigured &&
+                    activeConversation.type === 'dm' &&
+                    activeConversation.viewerRequestStatus === 'accepted' &&
+                    activeDmPeer?.requestStatus === 'declined';
+                  const dmAwaitingAcceptance =
+                    isConfigured &&
+                    activeConversation.type === 'dm' &&
+                    activeConversation.viewerRequestStatus === 'accepted' &&
+                    activeDmPeer?.requestStatus === 'pending';
+
+                  if (activeConversation.viewerRequestStatus === 'pending') {
+                    return (
+                      <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                            Accept message request to reply
+                          </span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            Protected by Youth Safeguard DM permissions.
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-gutter-xs">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => void handleRespondRequest(activeConversation, 'declined')}
+                          >
+                            Decline
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => void handleRespondRequest(activeConversation, 'accepted')}
+                          >
+                            Accept request
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (dmDeclinedByPeer) {
+                    return (
+                      <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-0.5">
+                        <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                          Message request declined
+                        </span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          This member declined your direct message request.
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  if (dmAwaitingAcceptance) {
+                    return (
+                      <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-0.5">
+                        <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                          Waiting for recipient approval
+                        </span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Wait for the recipient to accept your message request before sending additional messages.
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <form
+                      onSubmit={handleSendMessage}
+                      className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
                     >
-                      {sending ? 'Sending...' : 'Send'}
-                    </Button>
-                  </form>
-                )}
+                      <input
+                        type="text"
+                        value={composerText}
+                        onChange={(e) => setComposerText(e.target.value)}
+                        placeholder={`Message ${activeConversation.title}...`}
+                        aria-label="Message text"
+                        className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-3.5 py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary shadow-xs"
+                      />
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={sending || !composerText.trim()}
+                        className="shrink-0"
+                      >
+                        {sending ? 'Sending...' : 'Send'}
+                      </Button>
+                    </form>
+                  );
+                })()}
               </>
             )}
           </Card>

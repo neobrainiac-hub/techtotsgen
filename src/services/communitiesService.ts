@@ -246,27 +246,44 @@ export async function fetchCommunitiesDirectory(
   }
 
   const commIds = comms.map((c) => c.id);
-  const { data: memberships } = await supabase
-    .from('community_memberships')
-    .select('community_id, user_id, role, status')
-    .in('community_id', commIds);
+  const [countsRes, myMembershipsRes] = await Promise.all([
+    supabase.rpc('get_community_member_counts', { p_community_ids: commIds }),
+    viewerId
+      ? supabase
+          .from('community_memberships')
+          .select('community_id, role, status')
+          .eq('user_id', viewerId)
+          .in('community_id', commIds)
+      : Promise.resolve({ data: [] as Array<{ community_id: string; role: CommunitySummary['viewerRole']; status: CommunitySummary['viewerMembershipStatus'] }> }),
+  ]);
 
   const countByComm = new Map<string, number>();
+  if (Array.isArray(countsRes.data)) {
+    for (const row of countsRes.data as Array<{ community_id: string; active_count: number | string }>) {
+      countByComm.set(row.community_id, Number(row.active_count ?? 1));
+    }
+  } else if (viewerId) {
+    // Fallback if get_community_member_counts RPC is not deployed yet
+    const { data: memberships } = await supabase
+      .from('community_memberships')
+      .select('community_id, status')
+      .in('community_id', commIds)
+      .eq('status', 'active');
+    for (const m of memberships ?? []) {
+      countByComm.set(m.community_id, (countByComm.get(m.community_id) ?? 0) + 1);
+    }
+  }
+
   const viewerMembership = new Map<
     string,
     { status: CommunitySummary['viewerMembershipStatus']; role: CommunitySummary['viewerRole'] }
   >();
 
-  for (const m of memberships ?? []) {
-    if (m.status === 'active') {
-      countByComm.set(m.community_id, (countByComm.get(m.community_id) ?? 0) + 1);
-    }
-    if (viewerId && m.user_id === viewerId) {
-      viewerMembership.set(m.community_id, {
-        status: m.status,
-        role: m.role,
-      });
-    }
+  for (const m of myMembershipsRes.data ?? []) {
+    viewerMembership.set(m.community_id, {
+      status: m.status,
+      role: m.role,
+    });
   }
 
   return {
@@ -316,13 +333,30 @@ export async function fetchCommunityBySlug(
   }
   if (!c) return { community: null, isLive: true };
 
-  const { data: memberships } = await supabase
-    .from('community_memberships')
-    .select('user_id, role, status')
-    .eq('community_id', c.id);
+  const [countsRes, mineRes] = await Promise.all([
+    supabase.rpc('get_community_member_counts', { p_community_ids: [c.id] }),
+    viewerId
+      ? supabase
+          .from('community_memberships')
+          .select('role, status')
+          .eq('community_id', c.id)
+          .eq('user_id', viewerId)
+          .maybeSingle()
+      : Promise.resolve({ data: null as { role: CommunitySummary['viewerRole']; status: CommunitySummary['viewerMembershipStatus'] } | null }),
+  ]);
 
-  const activeCount = (memberships ?? []).filter((m) => m.status === 'active').length;
-  const mine = viewerId ? (memberships ?? []).find((m) => m.user_id === viewerId) : undefined;
+  let activeCount = 0;
+  if (Array.isArray(countsRes.data) && countsRes.data.length > 0) {
+    activeCount = Number((countsRes.data[0] as { active_count?: number | string }).active_count ?? 1);
+  } else if (viewerId) {
+    const { data: memberships } = await supabase
+      .from('community_memberships')
+      .select('status')
+      .eq('community_id', c.id)
+      .eq('status', 'active');
+    activeCount = (memberships ?? []).length;
+  }
+  const mine = mineRes.data ?? undefined;
 
   return {
     community: {
@@ -409,6 +443,10 @@ export async function toggleJoinCommunity(
   userId: string,
   currentStatus: CommunitySummary['viewerMembershipStatus'],
 ): Promise<CommunitySummary['viewerMembershipStatus']> {
+  if (currentStatus === 'banned') {
+    throw new Error('You cannot rejoin this community because your membership was banned.');
+  }
+
   if (!isSupabaseConfigured || !supabase || communityId.startsWith('preview-')) {
     return currentStatus === 'active' ? 'none' : 'active';
   }
@@ -423,17 +461,11 @@ export async function toggleJoinCommunity(
     return 'none';
   }
 
-  const { error } = await supabase.from('community_memberships').upsert(
-    {
-      community_id: communityId,
-      user_id: userId,
-      role: 'member',
-      status: 'active',
-    },
-    { onConflict: 'community_id,user_id' },
-  );
+  const { data, error } = await supabase.rpc('join_community', {
+    p_community_id: communityId,
+  });
   if (error) throw error;
-  return 'active';
+  return (data as CommunitySummary['viewerMembershipStatus']) ?? 'active';
 }
 
 export async function fetchCommunityDiscussions(
@@ -454,7 +486,43 @@ export async function fetchCommunityDiscussions(
 
   if (error) throw error;
 
-  return (data ?? []).map((row) => {
+  const rows = data ?? [];
+  if (rows.length === 0) return [];
+
+  const discussionIds = rows.map((row) => row.id);
+  const replyCountMap = new Map<string, number>();
+
+  const countsRes = await supabase.rpc('get_discussion_reply_counts', {
+    p_discussion_ids: discussionIds,
+  });
+
+  if (!countsRes.error && Array.isArray(countsRes.data)) {
+    for (const entry of countsRes.data as Array<{
+      discussion_id: string;
+      reply_count: number | string;
+    }>) {
+      replyCountMap.set(String(entry.discussion_id), Number(entry.reply_count) || 0);
+    }
+  } else if (
+    countsRes.error &&
+    (isSchemaMissingError(countsRes.error) || countsRes.error.code === 'PGRST202')
+  ) {
+    const { data: commentRows, error: commentErr } = await supabase
+      .from('comments')
+      .select('target_id')
+      .eq('target_type', 'discussion')
+      .eq('moderation_status', 'approved')
+      .in('target_id', discussionIds);
+    if (commentErr) throw commentErr;
+    for (const c of commentRows ?? []) {
+      const tid = String(c.target_id);
+      replyCountMap.set(tid, (replyCountMap.get(tid) ?? 0) + 1);
+    }
+  } else if (countsRes.error) {
+    throw countsRes.error;
+  }
+
+  return rows.map((row) => {
     const author = Array.isArray(row.author) ? row.author[0] : row.author;
     return {
       id: row.id,
@@ -471,7 +539,7 @@ export async function fetchCommunityDiscussions(
       body: row.body,
       isPinned: row.is_pinned,
       isLocked: row.is_locked,
-      repliesCount: 0,
+      repliesCount: replyCountMap.get(row.id) ?? 0,
       createdAt: row.created_at,
     };
   });
@@ -732,24 +800,17 @@ export async function updateMemberRoleOrStatus(
 
 export async function moderateCommunityPost(
   postId: string,
-  moderatorId: string,
+  _moderatorId: string,
   action: 'approve' | 'remove',
+  notes?: string,
 ): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
-  const nextStatus = action === 'approve' ? 'approved' : 'removed';
-  const { error } = await supabase
-    .from('posts')
-    .update({ moderation_status: nextStatus })
-    .eq('id', postId);
-  if (error) throw error;
-
-  await supabase.from('moderation_actions').insert({
-    moderator_id: moderatorId,
-    target_type: 'post',
-    target_id: postId,
-    action,
-    notes: `Community moderation queue action: ${action}`,
+  const { error: logErr } = await supabase.rpc('moderate_community_post', {
+    p_post_id: postId,
+    p_action: action,
+    p_notes: (notes ?? `Community moderation queue action: ${action}`).trim(),
   });
+  if (logErr) throw logErr;
 }
 
 export async function updateCommunitySettings(
@@ -759,7 +820,12 @@ export async function updateCommunitySettings(
     requirePostApproval: boolean;
     isPrivate: boolean;
   }>,
+  viewerRole?: CommunitySummary['viewerRole'],
 ): Promise<void> {
+  if (viewerRole !== undefined && viewerRole !== 'owner' && updates.isPrivate !== undefined) {
+    throw new Error('Only the community owner can change community privacy or identity settings.');
+  }
+
   if (!isSupabaseConfigured || !supabase) return;
   const payload: Record<string, boolean> = {};
   if (updates.youthSafeOnly !== undefined) payload.youth_safe_only = updates.youthSafeOnly;
@@ -767,6 +833,8 @@ export async function updateCommunitySettings(
     payload.require_post_approval = updates.requirePostApproval;
   }
   if (updates.isPrivate !== undefined) payload.is_private = updates.isPrivate;
+
+  if (Object.keys(payload).length === 0) return;
 
   const { error } = await supabase
     .from('communities')

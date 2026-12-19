@@ -1,7 +1,7 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { DiscoverCardItem, SuggestedCreator, TrendingTopic } from '../types/domain';
 import { PRESET_AVATARS } from './onboardingService';
-import { PREVIEW_TRENDING_TOPICS } from './socialService';
+import { PREVIEW_TRENDING_TOPICS, sanitizeMediaUrl } from './socialService';
 
 export type DiscoverCategory = 'all' | 'stem' | 'design' | 'coding' | 'faith';
 
@@ -138,16 +138,20 @@ export async function searchDiscoverEcosystem(params: {
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })
       .limit(20),
-    supabase
-      .from('profiles')
-      .select('id, display_name, username, avatar_url, primary_role')
-      .eq('status', 'active')
-      .eq('onboarding_completed', true)
-      .limit(12),
+    supabase.rpc('get_discoverable_profiles', {
+      p_query: params.query.trim(),
+      p_roles: null,
+      p_limit: 12,
+    }),
     params.viewerId
       ? supabase.from('follows').select('following_id').eq('follower_id', params.viewerId)
-      : Promise.resolve({ data: [] as Array<{ following_id: string }> }),
+      : Promise.resolve({ data: [] as Array<{ following_id: string }>, error: null }),
   ]);
+
+  if (communitiesRes.error) throw communitiesRes.error;
+  if (postsRes.error) throw postsRes.error;
+  if (profilesRes.error) throw profilesRes.error;
+  if (followsRes.error) throw followsRes.error;
 
   const items: DiscoverCardItem[] = [];
 
@@ -159,17 +163,25 @@ export async function searchDiscoverEcosystem(params: {
       summary: c.description || 'Topic club & mentor-guided workspace.',
       category: mapCategorySlug(c.category || c.name),
       keywords: `${c.name} ${c.description} ${c.category}`.toLowerCase(),
-      imageUrl: c.cover_url || '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
+      imageUrl:
+        sanitizeMediaUrl(c.cover_url) ||
+        '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
       actionLabel: 'Open community',
       actionPath: `/communities/${c.slug}`,
     });
   }
 
+  const tagCounts = new Map<string, number>();
   for (const p of postsRes.data ?? []) {
-    const firstMedia = Array.isArray(p.media_urls) && typeof p.media_urls[0] === 'string'
-      ? p.media_urls[0]
-      : null;
+    const firstMedia =
+      Array.isArray(p.media_urls) && typeof p.media_urls[0] === 'string'
+        ? sanitizeMediaUrl(p.media_urls[0])
+        : null;
     const tagStr = (p.topic_tags ?? []).join(' ');
+    for (const rawTag of p.topic_tags ?? []) {
+      const clean = String(rawTag).replace(/^#/, '').trim();
+      if (clean) tagCounts.set(clean, (tagCounts.get(clean) ?? 0) + 1);
+    }
     items.push({
       id: `post-${p.id}`,
       kind: 'Post',
@@ -183,8 +195,7 @@ export async function searchDiscoverEcosystem(params: {
     });
   }
 
-  const mergedItems = items.length > 0 ? items : PREVIEW_DISCOVER_CARDS;
-  const filteredItems = mergedItems.filter((item) => {
+  const filteredItems = items.filter((item) => {
     const catMatch = params.category === 'all' || item.category === params.category;
     const textMatch =
       !q ||
@@ -194,17 +205,21 @@ export async function searchDiscoverEcosystem(params: {
     return catMatch && textMatch;
   });
 
-  const livePeople: SuggestedCreator[] = (profilesRes.data ?? [])
-    .filter((p) => p.id !== params.viewerId && p.username)
+  const presetAvatarSet = new Set(PRESET_AVATARS.map((a) => a.url));
+  const livePeople: SuggestedCreator[] = ((profilesRes.data ?? []) as Array<Record<string, unknown>>)
+    .filter((p) => String(p.id) !== params.viewerId && typeof p.username === 'string' && p.username)
     .map((p) => ({
-      id: p.id,
-      displayName: p.display_name || p.username || 'Creator',
-      username: p.username || 'creator',
+      id: String(p.id),
+      displayName: String(p.display_name || p.username || 'Creator'),
+      username: String(p.username || 'creator'),
       subtitle: p.primary_role === 'mentor' ? 'Verified Mentor' : 'Creator & Builder',
-      avatarUrl: p.avatar_url ?? null,
+      avatarUrl:
+        typeof p.avatar_url === 'string' && presetAvatarSet.has(p.avatar_url)
+          ? p.avatar_url
+          : sanitizeMediaUrl(typeof p.avatar_url === 'string' ? p.avatar_url : null),
     }));
 
-  const people = (livePeople.length > 0 ? livePeople : PREVIEW_DISCOVER_PEOPLE).filter(
+  const people = livePeople.filter(
     (p) =>
       !q ||
       p.displayName.toLowerCase().includes(q) ||
@@ -212,12 +227,16 @@ export async function searchDiscoverEcosystem(params: {
   );
 
   const followingIds = (followsRes.data ?? []).map((f) => f.following_id);
+  const trendingTopics: TrendingTopic[] = Array.from(tagCounts.entries())
+    .map(([tag, postsCount]) => ({ tag, postsCount }))
+    .sort((a, b) => b.postsCount - a.postsCount)
+    .slice(0, 5);
 
   return {
     items: filteredItems,
     people,
     followingIds,
-    trendingTopics: PREVIEW_TRENDING_TOPICS,
+    trendingTopics,
     isLive: true,
   };
 }
@@ -228,6 +247,12 @@ export async function toggleFollowUser(
   currentlyFollowing: boolean,
 ): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return !currentlyFollowing;
+  if (!followerId) {
+    throw new Error('Please sign in to follow members.');
+  }
+  if (targetUserId.startsWith('preview-')) {
+    throw new Error('Preview profiles cannot be followed in live mode.');
+  }
   if (currentlyFollowing) {
     const { error } = await supabase
       .from('follows')

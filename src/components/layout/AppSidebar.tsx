@@ -32,16 +32,16 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   const linkClasses = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-gutter-sm px-gutter-sm min-h-[44px] lg:min-h-[38px] py-2 rounded font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+    `flex items-center gap-2.5 px-2.5 min-h-[42px] lg:min-h-[36px] py-1.5 rounded-lg font-label text-label-lg whitespace-nowrap transition-all duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 ${
       isActive
-        ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
-        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
+        ? 'bg-light-surface dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-semibold'
+        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant border border-transparent hover:bg-light-surface/70 dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
     }`;
 
   return (
     <div className="flex flex-col justify-between min-h-full">
-      <div className="flex flex-col gap-gutter-lg p-gutter-md">
-        <div className="px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-sm">
+      <div className="flex flex-col gap-5 p-4">
+        <div className="px-1.5 py-1 flex items-center justify-between gap-2">
           <BrandLogo to="/home" size="md" />
           {onNavigate && (
             <Button
@@ -56,7 +56,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </div>
 
-        <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+        <nav aria-label="Primary navigation" className="flex flex-col gap-0.5">
           {primary.map((item) => (
             <NavLink key={item.id} to={item.path} onClick={onNavigate} className={linkClasses}>
               {({ isActive }) => (
@@ -64,8 +64,12 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
                   <MaterialIcon
                     name={item.icon}
                     filled={isActive}
-                    size="lg"
-                    className={isActive ? 'text-light-primary dark:text-dark-primary' : ''}
+                    size="md"
+                    className={
+                      isActive
+                        ? 'text-light-primary dark:text-dark-primary'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                    }
                   />
                   <span>{item.label}</span>
                 </>
@@ -74,9 +78,9 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
           ))}
         </nav>
 
-        <div className="flex flex-col gap-1 pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-          <span className="px-gutter-sm py-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Explore more
+        <div className="flex flex-col gap-0.5 pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <span className="px-2.5 pb-1.5 font-label text-[11px] font-semibold uppercase tracking-[0.06em] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80">
+            Ecosystem
           </span>
           {explore.map((item) => (
             <NavLink key={item.id} to={item.path} onClick={onNavigate} className={linkClasses}>
@@ -86,7 +90,11 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
                     name={item.icon}
                     filled={isActive}
                     size="md"
-                    className={isActive ? 'text-light-primary dark:text-dark-primary' : ''}
+                    className={
+                      isActive
+                        ? 'text-light-primary dark:text-dark-primary'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                    }
                   />
                   <span>{item.label}</span>
                 </>
@@ -96,7 +104,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1 safe-bottom-nav">
+      <div className="p-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-0.5 safe-bottom-nav">
         {account.map((item) => (
           <NavLink key={item.id} to={item.path} onClick={onNavigate} className={linkClasses}>
             {({ isActive }) => (
@@ -105,7 +113,11 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
                   name={item.icon}
                   filled={isActive}
                   size="md"
-                  className={isActive ? 'text-light-primary dark:text-dark-primary' : ''}
+                  className={
+                    isActive
+                      ? 'text-light-primary dark:text-dark-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  }
                 />
                 <span>{item.label}</span>
               </>
@@ -113,8 +125,8 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
 
-        <div className="mt-gutter-xs pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-xs px-gutter-xs">
-          <div className="flex items-center gap-gutter-xs min-w-0">
+        <div className="mt-2 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2 min-w-0">
             <Avatar src={profile?.avatarUrl} name={displayName} size="sm" />
             <div className="flex flex-col min-w-0">
               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
@@ -185,14 +197,14 @@ export function AppSidebar({ drawerOpen, onCloseDrawer }: AppSidebarProps) {
       {/* Tablet & Mobile slide-over navigation drawer */}
       {drawerOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex bg-dark-surface-container-lowest/75 backdrop-blur-[1px]"
+          className="lg:hidden fixed inset-0 z-50 flex bg-slate-950/50 backdrop-blur-[2px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) onCloseDrawer();
           }}
         >
           <aside
             aria-label="Mobile and tablet navigation drawer"
-            className="w-72 max-w-[85vw] h-dvh overflow-y-auto border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low"
+            className="w-72 max-w-[85vw] h-dvh overflow-y-auto border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low shadow-lg"
           >
             <SidebarNavContent onNavigate={onCloseDrawer} />
           </aside>

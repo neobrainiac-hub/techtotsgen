@@ -355,7 +355,7 @@ export function BiblePlansPage() {
                                     </Button>
                                   </div>
                                 </div>
-                                <p className="p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface break-words">
+                                <p className="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface dark:text-dark-on-surface break-words">
                                   {note.noteText}
                                 </p>
                               </Card>

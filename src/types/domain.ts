@@ -356,6 +356,7 @@ export interface EventItem {
   locationLabel: string;
   capacity: number;
   confirmedCount: number;
+  waitlistCount?: number;
   bannerUrl: string | null;
   schedule: EventScheduleSlot[];
   viewerRegistration: EventRegistration | null;
@@ -610,6 +611,7 @@ export interface ProfileBundle {
   followersCount: number;
   followingCount: number;
   projectsCount: number;
+  postsCount?: number;
   viewerIsFollowing: boolean;
   viewerHasBlocked: boolean;
   posts: FeedPost[];
@@ -633,6 +635,8 @@ export interface SupportTicketItem {
   message: string;
   status: 'open' | 'in_progress' | 'resolved';
   createdAt: string;
+  updatedAt?: string;
+  moderatorNotes?: string;
 }
 
 export interface SafetyReportItem {

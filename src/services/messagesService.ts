@@ -8,6 +8,7 @@ import type {
   RequestStatus,
 } from '../types/domain';
 import { PRESET_AVATARS } from './onboardingService';
+import { sanitizeMediaUrl } from './socialService';
 
 export const createGroupSchema = z.object({
   title: z.string().trim().min(3, 'Group name must be at least 3 characters.').max(64),
@@ -414,7 +415,7 @@ export async function fetchConversationMessages(
         primaryRole: s?.primary_role ?? 'learner',
       },
       body: row.body,
-      attachmentUrl: row.attachment_url ?? null,
+      attachmentUrl: sanitizeMediaUrl(row.attachment_url),
       createdAt: row.created_at,
     };
   });
@@ -498,7 +499,7 @@ export function subscribeConversationMessages(
             primaryRole: sender?.primary_role ?? 'learner',
           },
           body: rec.body,
-          attachmentUrl: rec.attachment_url ?? null,
+          attachmentUrl: sanitizeMediaUrl(rec.attachment_url),
           createdAt: rec.created_at,
         });
       },
@@ -512,15 +513,14 @@ export function subscribeConversationMessages(
 
 export async function respondToMessageRequest(
   conversationId: string,
-  userId: string,
+  _userId: string,
   decision: 'accepted' | 'declined',
 ): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
-  const { error } = await supabase
-    .from('conversation_participants')
-    .update({ request_status: decision })
-    .eq('conversation_id', conversationId)
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('respond_to_conversation_invite', {
+    p_conversation_id: conversationId,
+    p_decision: decision,
+  });
   if (error) throw error;
 }
 
@@ -534,62 +534,21 @@ export async function startDirectConversation(params: {
   }
 
   const cleanUsername = params.targetUsername.replace(/^@/, '').trim();
-  const { data: target, error: targetErr } = await supabase
-    .from('profiles')
-    .select('id, is_minor, username')
-    .eq('username', cleanUsername)
-    .maybeSingle();
-
-  if (targetErr) throw targetErr;
-  if (!target) {
-    throw new Error(`No member found with username @${cleanUsername}.`);
-  }
-  if (target.id === params.initiatorId) {
-    throw new Error('Choose another member to message.');
+  if (!cleanUsername) {
+    throw new Error('Enter the username of the member you want to message.');
   }
 
-  const { data: conv, error: convErr } = await supabase
-    .from('conversations')
-    .insert({
-      type: 'dm',
-      created_by: params.initiatorId,
-    })
-    .select('id')
-    .single();
-
-  if (convErr) throw convErr;
-
-  const { error: selfErr } = await supabase.from('conversation_participants').insert({
-    conversation_id: conv.id,
-    user_id: params.initiatorId,
-    role: 'admin',
-    request_status: 'accepted',
+  const { data: conversationId, error } = await supabase.rpc('start_dm_conversation', {
+    p_target_username: cleanUsername,
+    p_initial_message: params.initialMessage.trim(),
   });
-  if (selfErr) throw selfErr;
 
-  const { error: peerErr } = await supabase.from('conversation_participants').insert({
-    conversation_id: conv.id,
-    user_id: target.id,
-    role: 'member',
-    request_status: 'pending',
-  });
-  if (peerErr) {
-    throw new Error(
-      target.is_minor
-        ? 'Youth Safeguard Mode restricts new direct messages to mutual followers.'
-        : peerErr.message,
-    );
+  if (error) throw error;
+  if (typeof conversationId !== 'string' || !conversationId) {
+    throw new Error('Could not start direct conversation.');
   }
 
-  if (params.initialMessage.trim()) {
-    await supabase.from('messages').insert({
-      conversation_id: conv.id,
-      sender_id: params.initiatorId,
-      body: params.initialMessage.trim(),
-    });
-  }
-
-  return { conversationId: conv.id };
+  return { conversationId };
 }
 
 export async function createGroupConversation(params: {

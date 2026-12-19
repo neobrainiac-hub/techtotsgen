@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   ArcadeAchievement,
   ArcadeGame,
@@ -192,207 +192,210 @@ export async function fetchArcadeHub(viewerId?: string | null): Promise<{
     };
   }
 
-  try {
-    const [gamesRes, scoresRes, achRes, userAchRes, lobbiesRes] = await Promise.all([
-      client
-        .from('games')
-        .select('id, slug, title, description, max_players, category, difficulty, cover_url')
-        .order('title', { ascending: true }),
-      client
-        .from('game_scores')
-        .select(
-          'id, game_id, user_id, score, xp_earned, duration_ms, created_at, game:games(id, title), player:profiles!game_scores_user_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .order('score', { ascending: false })
-        .limit(20),
-      client
-        .from('achievements')
-        .select('id, slug, title, description, xp_reward, icon')
-        .order('xp_reward', { ascending: false }),
-      viewerId
-        ? client
-            .from('user_achievements')
-            .select('achievement_id, earned_at')
-            .eq('user_id', viewerId)
-        : Promise.resolve({ data: [], error: null }),
-      client
-        .from('arcade_lobbies')
-        .select(
-          'id, game_id, host_id, status, room_code, title, created_at, game:games(id, slug, title, max_players), host:profiles!arcade_lobbies_host_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .in('status', ['waiting', 'active'])
-        .order('created_at', { ascending: false })
-        .limit(12),
-    ]);
+  const isColumnOrSchemaErr = (err: unknown): boolean =>
+    isSchemaMissingError(err) ||
+    (typeof err === 'object' && err !== null && 'code' in err && err.code === '42703');
 
-    let gameRows = gamesRes.data as Array<Record<string, unknown>> | null;
-    if (gamesRes.error) {
-      const baseGamesRes = await client
-        .from('games')
-        .select('id, slug, title, description, max_players')
-        .order('title', { ascending: true });
-      gameRows = baseGamesRes.data as Array<Record<string, unknown>> | null;
-    }
+  const [gamesRes, scoresRes, achRes, userAchRes, lobbiesRes] = await Promise.all([
+    client
+      .from('games')
+      .select('id, slug, title, description, max_players, category, difficulty, cover_url')
+      .order('title', { ascending: true }),
+    client
+      .from('game_scores')
+      .select(
+        'id, game_id, user_id, score, xp_earned, duration_ms, created_at, game:games(id, title), player:profiles!game_scores_user_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      )
+      .order('score', { ascending: false })
+      .limit(20),
+    client
+      .from('achievements')
+      .select('id, slug, title, description, xp_reward, icon')
+      .order('xp_reward', { ascending: false }),
+    viewerId
+      ? client
+          .from('user_achievements')
+          .select('achievement_id, earned_at')
+          .eq('user_id', viewerId)
+      : Promise.resolve({ data: [], error: null }),
+    client
+      .from('arcade_lobbies')
+      .select(
+        'id, game_id, host_id, status, room_code, title, created_at, game:games(id, slug, title, max_players), host:profiles!arcade_lobbies_host_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      )
+      .in('status', ['waiting', 'active'])
+      .order('created_at', { ascending: false })
+      .limit(12),
+  ]);
 
-    const games: ArcadeGame[] = (gameRows ?? []).map((g) => {
-      const slug = String(g.slug ?? 'circuit-path');
-      return {
-        id: String(g.id),
-        slug,
-        title: String(g.title ?? 'Arcade Game'),
-        description: String(g.description ?? ''),
-        maxPlayers: Number(g.max_players ?? 1),
-        category: inferGameCategory(slug, typeof g.category === 'string' ? g.category : null),
-        difficulty: typeof g.difficulty === 'string' && g.difficulty ? g.difficulty : 'Standard',
-        coverUrl:
-          sanitizeMediaUrl(typeof g.cover_url === 'string' ? g.cover_url : null) ??
-          defaultGameCover(slug),
-      };
-    });
-
-    const leaderboard: LeaderboardEntry[] = (scoresRes.data ?? []).map((row, idx) => {
-      const gameRef = Array.isArray(row.game) ? row.game[0] : row.game;
-      const playerRef = Array.isArray(row.player) ? row.player[0] : row.player;
-      return {
-        id: row.id,
-        rank: idx + 1,
-        gameId: row.game_id,
-        gameTitle: gameRef?.title || 'Arcade Challenge',
-        userId: row.user_id,
-        player: {
-          id: playerRef?.id ?? row.user_id,
-          displayName: playerRef?.display_name || playerRef?.username || 'Player',
-          username: playerRef?.username || 'player',
-          avatarUrl: playerRef?.avatar_url ?? null,
-          primaryRole: playerRef?.primary_role ?? 'learner',
-        },
-        score: row.score,
-        xpEarned: row.xp_earned,
-        durationMs: row.duration_ms,
-        createdAt: row.created_at,
-      };
-    });
-
-    let achRows = achRes.data as Array<Record<string, unknown>> | null;
-    if (achRes.error) {
-      const baseAchRes = await client
-        .from('achievements')
-        .select('id, slug, title, description, xp_reward')
-        .order('xp_reward', { ascending: false });
-      achRows = baseAchRes.data as Array<Record<string, unknown>> | null;
-    }
-
-    const earnedMap = new Map<string, string>();
-    for (const ua of userAchRes.data ?? []) {
-      earnedMap.set(ua.achievement_id, ua.earned_at);
-    }
-
-    const achievements: ArcadeAchievement[] = (achRows ?? []).map((a) => ({
-      id: String(a.id),
-      slug: String(a.slug),
-      title: String(a.title),
-      description: String(a.description ?? ''),
-      xpReward: Number(a.xp_reward ?? 50),
-      icon: typeof a.icon === 'string' && a.icon ? a.icon : 'emoji_events',
-      earnedAt: earnedMap.get(String(a.id)) ?? null,
-    }));
-
-    let lobbyRows = lobbiesRes.data as Array<Record<string, unknown>> | null;
-    if (lobbiesRes.error) {
-      const baseLobbiesRes = await client
-        .from('arcade_lobbies')
-        .select(
-          'id, game_id, host_id, status, created_at, game:games(id, slug, title, max_players), host:profiles!arcade_lobbies_host_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .in('status', ['waiting', 'active'])
-        .order('created_at', { ascending: false })
-        .limit(12);
-      lobbyRows = baseLobbiesRes.data as Array<Record<string, unknown>> | null;
-    }
-
-    const safeLobbyRows = lobbyRows ?? [];
-    const lobbyIds = safeLobbyRows.map((l) => String(l.id));
-    const playersByLobby = new Map<string, ArcadeLobbyPlayer[]>();
-
-    if (lobbyIds.length > 0) {
-      const { data: lpRows } = await client
-        .from('arcade_lobby_players')
-        .select(
-          'lobby_id, user_id, is_ready, joined_at, profile:profiles!arcade_lobby_players_user_id_fkey(id, display_name, username, avatar_url, primary_role)',
-        )
-        .in('lobby_id', lobbyIds);
-
-      for (const lp of lpRows ?? []) {
-        const prof = Array.isArray(lp.profile) ? lp.profile[0] : lp.profile;
-        const list = playersByLobby.get(lp.lobby_id) ?? [];
-        list.push({
-          lobbyId: lp.lobby_id,
-          userId: lp.user_id,
-          isReady: lp.is_ready,
-          joinedAt: lp.joined_at,
-          profile: {
-            id: prof?.id ?? lp.user_id,
-            displayName: prof?.display_name || prof?.username || 'Player',
-            username: prof?.username || 'player',
-            avatarUrl: prof?.avatar_url ?? null,
-            primaryRole: prof?.primary_role ?? 'learner',
-          },
-        });
-        playersByLobby.set(lp.lobby_id, list);
-      }
-    }
-
-    const lobbies: ArcadeLobby[] = safeLobbyRows.map((row) => {
-      const gameRef = (Array.isArray(row.game) ? row.game[0] : row.game) as
-        | Record<string, unknown>
-        | undefined;
-      const hostRef = (Array.isArray(row.host) ? row.host[0] : row.host) as
-        | Record<string, unknown>
-        | undefined;
-      const rowId = String(row.id);
-      const gameTitle = String(gameRef?.title ?? 'Circuit Path: Binary Grid');
-      return {
-        id: rowId,
-        gameId: String(row.game_id),
-        gameSlug: String(gameRef?.slug ?? 'circuit-path'),
-        gameTitle,
-        maxPlayers: Number(gameRef?.max_players ?? 4),
-        hostId: String(row.host_id),
-        host: {
-          id: String(hostRef?.id ?? row.host_id),
-          displayName: String(hostRef?.display_name || hostRef?.username || 'Host'),
-          username: String(hostRef?.username || 'host'),
-          avatarUrl: typeof hostRef?.avatar_url === 'string' ? hostRef.avatar_url : null,
-          primaryRole: (hostRef?.primary_role as AuthorSummary['primaryRole']) ?? 'learner',
-        },
-        title: typeof row.title === 'string' && row.title ? row.title : `${gameTitle} Lobby`,
-        roomCode:
-          typeof row.room_code === 'string' && row.room_code
-            ? row.room_code
-            : `TTG-${rowId.slice(0, 4).toUpperCase()}`,
-        status: (row.status as ArcadeLobby['status']) ?? 'waiting',
-        players: playersByLobby.get(rowId) ?? [],
-        createdAt: String(row.created_at),
-      };
-    });
-
-    const resolvedGames = games.length > 0 ? games : PREVIEW_GAMES;
-    return {
-      games: resolvedGames,
-      leaderboard: leaderboard.length > 0 ? leaderboard : PREVIEW_LEADERBOARD,
-      achievements: achievements.length > 0 ? achievements : PREVIEW_ACHIEVEMENTS,
-      lobbies: lobbies.length > 0 ? lobbies : PREVIEW_LOBBIES,
-      isLive: games.length > 0,
-    };
-  } catch {
-    return {
-      games: PREVIEW_GAMES,
-      leaderboard: PREVIEW_LEADERBOARD,
-      achievements: PREVIEW_ACHIEVEMENTS,
-      lobbies: PREVIEW_LOBBIES,
-      isLive: false,
-    };
+  let gameRows = gamesRes.data as Array<Record<string, unknown>> | null;
+  if (gamesRes.error) {
+    if (!isColumnOrSchemaErr(gamesRes.error)) throw gamesRes.error;
+    const baseGamesRes = await client
+      .from('games')
+      .select('id, slug, title, description, max_players')
+      .order('title', { ascending: true });
+    if (baseGamesRes.error) throw baseGamesRes.error;
+    gameRows = baseGamesRes.data as Array<Record<string, unknown>> | null;
   }
+
+  if (scoresRes.error) throw scoresRes.error;
+  if (userAchRes.error) throw userAchRes.error;
+
+  const games: ArcadeGame[] = (gameRows ?? []).map((g) => {
+    const slug = String(g.slug ?? 'circuit-path');
+    return {
+      id: String(g.id),
+      slug,
+      title: String(g.title ?? 'Arcade Game'),
+      description: String(g.description ?? ''),
+      maxPlayers: Number(g.max_players ?? 1),
+      category: inferGameCategory(slug, typeof g.category === 'string' ? g.category : null),
+      difficulty: typeof g.difficulty === 'string' && g.difficulty ? g.difficulty : 'Standard',
+      coverUrl:
+        sanitizeMediaUrl(typeof g.cover_url === 'string' ? g.cover_url : null) ??
+        defaultGameCover(slug),
+    };
+  });
+
+  const leaderboard: LeaderboardEntry[] = (scoresRes.data ?? []).map((row, idx) => {
+    const gameRef = Array.isArray(row.game) ? row.game[0] : row.game;
+    const playerRef = Array.isArray(row.player) ? row.player[0] : row.player;
+    return {
+      id: row.id,
+      rank: idx + 1,
+      gameId: row.game_id,
+      gameTitle: gameRef?.title || 'Arcade Challenge',
+      userId: row.user_id,
+      player: {
+        id: playerRef?.id ?? row.user_id,
+        displayName: playerRef?.display_name || playerRef?.username || 'Player',
+        username: playerRef?.username || 'player',
+        avatarUrl: playerRef?.avatar_url ?? null,
+        primaryRole: playerRef?.primary_role ?? 'learner',
+      },
+      score: row.score,
+      xpEarned: row.xp_earned,
+      durationMs: row.duration_ms,
+      createdAt: row.created_at,
+    };
+  });
+
+  let achRows = achRes.data as Array<Record<string, unknown>> | null;
+  if (achRes.error) {
+    if (!isColumnOrSchemaErr(achRes.error)) throw achRes.error;
+    const baseAchRes = await client
+      .from('achievements')
+      .select('id, slug, title, description, xp_reward')
+      .order('xp_reward', { ascending: false });
+    if (baseAchRes.error) throw baseAchRes.error;
+    achRows = baseAchRes.data as Array<Record<string, unknown>> | null;
+  }
+
+  const earnedMap = new Map<string, string>();
+  for (const ua of userAchRes.data ?? []) {
+    earnedMap.set(ua.achievement_id, ua.earned_at);
+  }
+
+  const achievements: ArcadeAchievement[] = (achRows ?? []).map((a) => ({
+    id: String(a.id),
+    slug: String(a.slug),
+    title: String(a.title),
+    description: String(a.description ?? ''),
+    xpReward: Number(a.xp_reward ?? 50),
+    icon: typeof a.icon === 'string' && a.icon ? a.icon : 'emoji_events',
+    earnedAt: earnedMap.get(String(a.id)) ?? null,
+  }));
+
+  let lobbyRows = lobbiesRes.data as Array<Record<string, unknown>> | null;
+  if (lobbiesRes.error) {
+    if (!isColumnOrSchemaErr(lobbiesRes.error)) throw lobbiesRes.error;
+    const baseLobbiesRes = await client
+      .from('arcade_lobbies')
+      .select(
+        'id, game_id, host_id, status, created_at, game:games(id, slug, title, max_players), host:profiles!arcade_lobbies_host_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      )
+      .in('status', ['waiting', 'active'])
+      .order('created_at', { ascending: false })
+      .limit(12);
+    if (baseLobbiesRes.error) throw baseLobbiesRes.error;
+    lobbyRows = baseLobbiesRes.data as Array<Record<string, unknown>> | null;
+  }
+
+  const safeLobbyRows = lobbyRows ?? [];
+  const lobbyIds = safeLobbyRows.map((l) => String(l.id));
+  const playersByLobby = new Map<string, ArcadeLobbyPlayer[]>();
+
+  if (lobbyIds.length > 0) {
+    const { data: lpRows, error: lpErr } = await client
+      .from('arcade_lobby_players')
+      .select(
+        'lobby_id, user_id, is_ready, joined_at, profile:profiles!arcade_lobby_players_user_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      )
+      .in('lobby_id', lobbyIds);
+    if (lpErr) throw lpErr;
+
+    for (const lp of lpRows ?? []) {
+      const prof = Array.isArray(lp.profile) ? lp.profile[0] : lp.profile;
+      const list = playersByLobby.get(lp.lobby_id) ?? [];
+      list.push({
+        lobbyId: lp.lobby_id,
+        userId: lp.user_id,
+        isReady: lp.is_ready,
+        joinedAt: lp.joined_at,
+        profile: {
+          id: prof?.id ?? lp.user_id,
+          displayName: prof?.display_name || prof?.username || 'Player',
+          username: prof?.username || 'player',
+          avatarUrl: prof?.avatar_url ?? null,
+          primaryRole: prof?.primary_role ?? 'learner',
+        },
+      });
+      playersByLobby.set(lp.lobby_id, list);
+    }
+  }
+
+  const lobbies: ArcadeLobby[] = safeLobbyRows.map((row) => {
+    const gameRef = (Array.isArray(row.game) ? row.game[0] : row.game) as
+      | Record<string, unknown>
+      | undefined;
+    const hostRef = (Array.isArray(row.host) ? row.host[0] : row.host) as
+      | Record<string, unknown>
+      | undefined;
+    const rowId = String(row.id);
+    const gameTitle = String(gameRef?.title ?? 'Circuit Path: Binary Grid');
+    return {
+      id: rowId,
+      gameId: String(row.game_id),
+      gameSlug: String(gameRef?.slug ?? 'circuit-path'),
+      gameTitle,
+      maxPlayers: Number(gameRef?.max_players ?? 4),
+      hostId: String(row.host_id),
+      host: {
+        id: String(hostRef?.id ?? row.host_id),
+        displayName: String(hostRef?.display_name || hostRef?.username || 'Host'),
+        username: String(hostRef?.username || 'host'),
+        avatarUrl: typeof hostRef?.avatar_url === 'string' ? hostRef.avatar_url : null,
+        primaryRole: (hostRef?.primary_role as AuthorSummary['primaryRole']) ?? 'learner',
+      },
+      title: typeof row.title === 'string' && row.title ? row.title : `${gameTitle} Lobby`,
+      roomCode:
+        typeof row.room_code === 'string' && row.room_code
+          ? row.room_code
+          : `TTG-${rowId.slice(0, 4).toUpperCase()}`,
+      status: (row.status as ArcadeLobby['status']) ?? 'waiting',
+      players: playersByLobby.get(rowId) ?? [],
+      createdAt: String(row.created_at),
+    };
+  });
+
+  return {
+    games,
+    leaderboard,
+    achievements,
+    lobbies,
+    isLive: true,
+  };
 }
 
 export async function submitGameScore(params: {
@@ -411,7 +414,9 @@ export async function submitGameScore(params: {
     .maybeSingle();
 
   if (gameErr) throw gameErr;
-  if (!gameRow) return;
+  if (!gameRow) {
+    throw new Error(`Arcade game "${params.gameSlug}" was not found.`);
+  }
 
   const { error } = await supabase.from('game_scores').insert({
     game_id: gameRow.id,
@@ -436,7 +441,8 @@ export async function unlockAchievement(params: {
     .eq('slug', params.achievementSlug)
     .maybeSingle();
 
-  if (achErr || !achRow) return;
+  if (achErr) throw achErr;
+  if (!achRow) return;
 
   const { error } = await supabase
     .from('user_achievements')
@@ -452,9 +458,12 @@ export async function fetchMultiplayerLobby(
   lobbyId: string,
 ): Promise<{ lobby: ArcadeLobby | null; isLive: boolean }> {
   const client = supabase;
-  if (!isSupabaseConfigured || !client || lobbyId.startsWith('preview-')) {
+  if (!isSupabaseConfigured || !client) {
     const match = PREVIEW_LOBBIES.find((l) => l.id === lobbyId) ?? null;
     return { lobby: match, isLive: false };
+  }
+  if (lobbyId.startsWith('preview-')) {
+    return { lobby: null, isLive: true };
   }
 
   let lobbyRes = await client
@@ -466,6 +475,9 @@ export async function fetchMultiplayerLobby(
     .maybeSingle();
 
   if (lobbyRes.error) {
+    const isColumnOrSchemaErr =
+      isSchemaMissingError(lobbyRes.error) || lobbyRes.error.code === '42703';
+    if (!isColumnOrSchemaErr) throw lobbyRes.error;
     const baseLobbyRes = await client
       .from('arcade_lobbies')
       .select(
@@ -485,6 +497,7 @@ export async function fetchMultiplayerLobby(
     .eq('lobby_id', lobbyId)
     .order('joined_at', { ascending: true });
 
+  if (playersRes.error) throw playersRes.error;
   if (!lobbyRes.data) return { lobby: null, isLive: true };
 
   const row = lobbyRes.data as Record<string, unknown>;
@@ -640,7 +653,10 @@ export async function createMultiplayerLobby(params: {
 }
 
 export async function joinMultiplayerLobby(lobbyId: string, userId: string): Promise<void> {
-  if (!isSupabaseConfigured || !supabase || lobbyId.startsWith('preview-')) return;
+  if (!isSupabaseConfigured || !supabase) return;
+  if (lobbyId.startsWith('preview-')) {
+    throw new Error('Preview lobbies cannot be joined in live mode.');
+  }
   const { error } = await supabase.from('arcade_lobby_players').upsert(
     { lobby_id: lobbyId, user_id: userId, is_ready: false },
     { onConflict: 'lobby_id,user_id', ignoreDuplicates: true },
@@ -649,7 +665,10 @@ export async function joinMultiplayerLobby(lobbyId: string, userId: string): Pro
 }
 
 export async function leaveMultiplayerLobby(lobbyId: string, userId: string): Promise<void> {
-  if (!isSupabaseConfigured || !supabase || lobbyId.startsWith('preview-')) return;
+  if (!isSupabaseConfigured || !supabase) return;
+  if (lobbyId.startsWith('preview-')) {
+    throw new Error('Preview lobbies cannot be left in live mode.');
+  }
   const { error } = await supabase
     .from('arcade_lobby_players')
     .delete()
@@ -663,7 +682,10 @@ export async function toggleLobbyReady(
   userId: string,
   nextReady: boolean,
 ): Promise<void> {
-  if (!isSupabaseConfigured || !supabase || lobbyId.startsWith('preview-')) return;
+  if (!isSupabaseConfigured || !supabase) return;
+  if (lobbyId.startsWith('preview-')) {
+    throw new Error('Preview lobbies cannot be updated in live mode.');
+  }
   const { error } = await supabase
     .from('arcade_lobby_players')
     .update({ is_ready: nextReady })
@@ -677,7 +699,10 @@ export async function updateLobbyStatus(
   hostId: string,
   status: 'waiting' | 'active' | 'finished',
 ): Promise<void> {
-  if (!isSupabaseConfigured || !supabase || lobbyId.startsWith('preview-')) return;
+  if (!isSupabaseConfigured || !supabase) return;
+  if (lobbyId.startsWith('preview-')) {
+    throw new Error('Preview lobbies cannot be updated in live mode.');
+  }
   const { error } = await supabase
     .from('arcade_lobbies')
     .update({ status })

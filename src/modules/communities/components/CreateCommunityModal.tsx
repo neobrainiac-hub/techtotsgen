@@ -125,7 +125,7 @@ export function CreateCommunityModal({ open, onClose, onCreated }: CreateCommuni
             onChange={(e) =>
               setCategory(e.target.value as 'stem' | 'coding' | 'design' | 'faith' | 'general')
             }
-            className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
+            className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
           >
             <option value="stem">STEM &amp; Hardware</option>
             <option value="coding">Software &amp; Coding</option>

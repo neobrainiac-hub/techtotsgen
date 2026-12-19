@@ -13,6 +13,7 @@ import {
   Tabs,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { applyOptimisticLiveHand, executeWithRollback } from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
   fetchClassroomState,
@@ -179,40 +180,40 @@ export function LiveClassroomPage() {
 
   const handleToggleHand = async () => {
     if (!session) return;
+    const prevHandRaised = handRaised;
+    const prevParticipants = participants;
     const next = !handRaised;
-    setHandRaised(next);
     const selfId = user?.id ?? 'preview-current-user';
-
-    setParticipants((prev) => {
-      const exists = prev.some((p) => p.userId === selfId);
-      if (!exists) {
-        return [
-          ...prev,
-          {
-            sessionId: session.id,
-            userId: selfId,
-            role: 'participant',
-            handRaised: next,
-            profile: {
-              id: selfId,
-              displayName: profile?.displayName || profile?.username || 'Jordan Cole',
-              username: profile?.username || 'jordan_builds',
-              avatarUrl: profile?.avatarUrl ?? null,
-              primaryRole: profile?.primaryRole ?? 'learner',
-            },
-          },
-        ];
-      }
-      return prev.map((p) => (p.userId === selfId ? { ...p, handRaised: next } : p));
+    const nextParticipants = applyOptimisticLiveHand(prevParticipants, {
+      sessionId: session.id,
+      userId: selfId,
+      handRaised: next,
+      profile: {
+        id: selfId,
+        displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+        username: profile?.username || 'jordan_builds',
+        avatarUrl: profile?.avatarUrl ?? null,
+        primaryRole: profile?.primaryRole ?? 'learner',
+      },
     });
 
-    if (isConfigured && user) {
-      try {
-        await toggleRaiseHand(session.id, user.id, next);
-      } catch (err) {
+    setError(null);
+    await executeWithRollback({
+      snapshot: { handRaised: prevHandRaised, participants: prevParticipants },
+      optimisticValue: { handRaised: next, participants: nextParticipants },
+      applyState: (state) => {
+        setHandRaised(state.handRaised);
+        setParticipants(state.participants);
+      },
+      commit: async () => {
+        if (isConfigured && user) {
+          await toggleRaiseHand(session.id, user.id, next);
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-      }
-    }
+      },
+    });
   };
 
   const handleSendChat = async (e: FormEvent) => {
@@ -321,7 +322,7 @@ export function LiveClassroomPage() {
               </div>
 
               <Card surface="low" padding="none" className="overflow-hidden">
-                <div className="relative aspect-video bg-dark-surface-container-lowest">
+                <div className="relative aspect-video bg-[#0B0F17]">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -350,7 +351,7 @@ export function LiveClassroomPage() {
                         </div>
                       )}
 
-                      <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg bg-dark-surface-container-lowest/85 border border-dark-outline-variant text-dark-on-surface">
+                      <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded-xl bg-[#0B0F17]/90 backdrop-blur-sm border border-white/10 text-white">
                         <div className="flex items-center gap-gutter-xs min-w-0">
                           <Avatar
                             src={session.host.avatarUrl}
@@ -361,7 +362,7 @@ export function LiveClassroomPage() {
                             <span className="font-label text-label-md truncate">
                               {session.host.displayName} (Host stage)
                             </span>
-                            <span className="font-body text-body-sm text-dark-on-surface-variant truncate">
+                            <span className="font-body text-body-sm text-slate-300 truncate">
                               {screenSharing ? 'Presenting screen' : 'Presenting workshop slide stage'}
                             </span>
                           </div>

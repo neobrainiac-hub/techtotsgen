@@ -139,9 +139,12 @@ export function SettingsPage() {
 
   const loadBlocked = useCallback(async () => {
     setLoadingBlocks(true);
+    setErrorMessage('');
     try {
       const list = await fetchBlockedAccounts(user?.id);
       setBlockedAccounts(list);
+    } catch (err) {
+      setErrorMessage(formatAuthError(err));
     } finally {
       setLoadingBlocks(false);
     }
@@ -156,6 +159,7 @@ export function SettingsPage() {
   const persistPreferences = async (
     patch: Partial<UserPreferences>,
     confirmationText: string,
+    onRollback?: () => void,
   ) => {
     setSavingPrefs(true);
     setErrorMessage('');
@@ -167,6 +171,7 @@ export function SettingsPage() {
       }
       setStatusMessage(confirmationText);
     } catch (err) {
+      onRollback?.();
       setErrorMessage(formatAuthError(err));
     } finally {
       setSavingPrefs(false);
@@ -174,6 +179,8 @@ export function SettingsPage() {
   };
 
   const handleSelectTheme = async (choice: 'dark' | 'light' | 'system') => {
+    const prevSelection = themeSelection;
+    const prevTheme = theme;
     setThemeSelection(choice);
     const resolved: ThemeMode =
       choice === 'system'
@@ -186,6 +193,10 @@ export function SettingsPage() {
     await persistPreferences(
       { theme: resolved },
       `Appearance updated to ${choice === 'system' ? `System (${resolved})` : `${choice} mode`}.`,
+      () => {
+        setThemeSelection(prevSelection);
+        setTheme(prevTheme);
+      },
     );
   };
 
@@ -311,7 +322,7 @@ export function SettingsPage() {
               <div>
                 <h2 className="font-title text-title-md">Appearance</h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Dark mode is the default studio theme. Switch anytime with full crisp light mode support.
+                  Light mode is the crisp default theme. Switch anytime to restrained dark studio mode or sync with your device.
                 </p>
               </div>
 
@@ -319,16 +330,16 @@ export function SettingsPage() {
                 {(
                   [
                     {
-                      id: 'dark',
-                      title: 'Dark Mode',
-                      subtitle: 'Charcoal #131316 studio default',
-                      icon: 'dark_mode',
-                    },
-                    {
                       id: 'light',
                       title: 'Light Mode',
-                      subtitle: 'Crisp ash #FBF8FC daylight',
+                      subtitle: 'Clean daylight #F8FAFC default',
                       icon: 'light_mode',
+                    },
+                    {
+                      id: 'dark',
+                      title: 'Dark Mode',
+                      subtitle: 'Restrained charcoal #0B0F17',
+                      icon: 'dark_mode',
                     },
                     {
                       id: 'system',
@@ -346,8 +357,8 @@ export function SettingsPage() {
                       onClick={() => void handleSelectTheme(option.id)}
                       className={`p-gutter-md rounded-xl border text-left flex flex-col gap-gutter-xs cursor-pointer transition-colors ${
                         selected
-                          ? 'border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-light-primary/60 dark:hover:border-dark-primary/60'
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary-container/50 dark:bg-dark-secondary-container/60 shadow-xs'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-light-primary/60 dark:hover:border-dark-primary/60'
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -380,10 +391,12 @@ export function SettingsPage() {
                   description="Display synchronized transcripts and captions by default across Watch and Live classes."
                   checked={alwaysShowCaptions}
                   onChange={(next) => {
+                    const prev = alwaysShowCaptions;
                     setAlwaysShowCaptions(next);
                     void persistPreferences(
                       { alwaysShowCaptions: next },
                       'Caption preference updated.',
+                      () => setAlwaysShowCaptions(prev),
                     );
                   }}
                 />
@@ -392,10 +405,12 @@ export function SettingsPage() {
                   description="Minimize transitions and animated cues throughout TechTotsGen."
                   checked={reducedMotion}
                   onChange={(next) => {
+                    const prev = reducedMotion;
                     setReducedMotion(next);
                     void persistPreferences(
                       { reducedMotion: next },
                       'Motion preference updated.',
+                      () => setReducedMotion(prev),
                     );
                   }}
                 />
@@ -416,10 +431,12 @@ export function SettingsPage() {
                       size="sm"
                       disabled={savingPrefs}
                       onClick={() => {
+                        const prev = readerFontSize;
                         setReaderFontSize(sz);
                         void persistPreferences(
                           { readerFontSize: sz },
                           `Reader font size set to ${sz.toUpperCase()}.`,
+                          () => setReaderFontSize(prev),
                         );
                       }}
                     >
@@ -464,14 +481,16 @@ export function SettingsPage() {
                 <select
                   value={dmPermission}
                   onChange={(e) => {
+                    const prev = dmPermission;
                     const next = e.target.value as UserPreferences['dmPermission'];
                     setDmPermission(next);
                     void persistPreferences(
                       { dmPermission: next },
                       'Direct messaging permission saved.',
+                      () => setDmPermission(prev),
                     );
                   }}
-                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
                   {!profile?.isMinor && <option value="everyone">Everyone on TechTotsGen</option>}
                   <option value="followers">People you follow & verified mentors</option>
@@ -482,13 +501,21 @@ export function SettingsPage() {
               <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
                 <ToggleRow
                   label="Discoverable profile"
-                  description="Allow learners and educators to find your public profile in Discover search."
-                  checked={discoverableProfile}
+                  description={
+                    profile?.isMinor
+                      ? 'Locked off by Youth Safeguard Mode for accounts under 18.'
+                      : 'Allow learners and educators to find your public profile in Discover search.'
+                  }
+                  checked={profile?.isMinor ? false : discoverableProfile}
+                  disabled={savingPrefs || Boolean(profile?.isMinor)}
                   onChange={(next) => {
+                    if (profile?.isMinor) return;
+                    const prev = discoverableProfile;
                     setDiscoverableProfile(next);
                     void persistPreferences(
                       { discoverableProfile: next },
                       'Profile discoverability updated.',
+                      () => setDiscoverableProfile(prev),
                     );
                   }}
                 />
@@ -497,10 +524,12 @@ export function SettingsPage() {
                   description="Display when you are active in live classrooms, lobbies, or community chat."
                   checked={showOnlineStatus}
                   onChange={(next) => {
+                    const prev = showOnlineStatus;
                     setShowOnlineStatus(next);
                     void persistPreferences(
                       { showOnlineStatus: next },
                       'Online status visibility updated.',
+                      () => setShowOnlineStatus(prev),
                     );
                   }}
                 />
@@ -647,6 +676,7 @@ export function SettingsPage() {
                   checked={Boolean(notifications[item.key])}
                   disabled={savingPrefs}
                   onChange={(next) => {
+                    const prev = notifications;
                     const updated: NotificationSettings = {
                       ...notifications,
                       [item.key]: next,
@@ -655,6 +685,7 @@ export function SettingsPage() {
                     void persistPreferences(
                       { notificationSettings: updated },
                       'Notification settings saved.',
+                      () => setNotifications(prev),
                     );
                   }}
                 />

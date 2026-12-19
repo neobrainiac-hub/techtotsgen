@@ -115,16 +115,22 @@ export function EventDetailPage() {
           ? {
               ...prev,
               confirmedCount:
-                registration.status === 'confirmed'
+                registration.confirmedCount ??
+                (registration.status === 'confirmed'
                   ? prev.confirmedCount + 1
-                  : prev.confirmedCount,
+                  : prev.confirmedCount),
+              waitlistCount:
+                registration.waitlistCount ??
+                (registration.status === 'waitlist'
+                  ? (prev.waitlistCount ?? 0) + 1
+                  : prev.waitlistCount),
               viewerRegistration: registration,
             }
           : prev,
       );
       setNotice(
         registration.status === 'waitlist'
-          ? `Added to waitlist with pass ${registration.ticketCode}.`
+          ? `Event is at capacity. Added to waitlist with pass ${registration.ticketCode}.`
           : `Seat confirmed! Ticket ${registration.ticketCode} is active.`,
       );
     } catch (err) {
@@ -136,21 +142,38 @@ export function EventDetailPage() {
 
   const handleCancel = async () => {
     if (!event || !event.viewerRegistration) return;
+    const prevStatus = event.viewerRegistration.status;
     setSubmitting(true);
     setError(null);
     setNotice(null);
     try {
-      await cancelEventRegistration(event.id, user?.id ?? 'preview-current-user');
+      const cancelRes = await cancelEventRegistration(
+        event.id,
+        user?.id ?? 'preview-current-user',
+      );
       setEvent((prev) =>
         prev
           ? {
               ...prev,
-              confirmedCount: Math.max(0, prev.confirmedCount - 1),
+              confirmedCount:
+                cancelRes.confirmedCount ??
+                (prevStatus === 'confirmed'
+                  ? Math.max(0, prev.confirmedCount - 1)
+                  : prev.confirmedCount),
+              waitlistCount:
+                cancelRes.waitlistCount ??
+                (prevStatus === 'waitlist'
+                  ? Math.max(0, (prev.waitlistCount ?? 0) - 1)
+                  : prev.waitlistCount),
               viewerRegistration: null,
             }
           : prev,
       );
-      setNotice('Your registration has been cancelled and your seat was released.');
+      setNotice(
+        prevStatus === 'waitlist'
+          ? 'Your waitlist pass has been cancelled.'
+          : 'Your registration has been cancelled and your seat was released.',
+      );
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -277,7 +300,12 @@ export function EventDetailPage() {
 
               <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <span>{event.confirmedCount} registered</span>
+                  <span>
+                    {event.confirmedCount} registered
+                    {(event.waitlistCount ?? 0) > 0
+                      ? ` · ${event.waitlistCount} waitlisted`
+                      : ''}
+                  </span>
                   <span>{event.capacity} capacity</span>
                 </div>
                 <div className="h-2 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
@@ -292,7 +320,7 @@ export function EventDetailPage() {
 
               {event.viewerRegistration ? (
                 <div className="flex flex-col gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                  <div className="p-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+                  <div className="p-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-high shadow-xs flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-light-success dark:text-dark-success">
                       {event.viewerRegistration.status === 'waitlist'
                         ? 'WAITLIST PASS'
@@ -350,7 +378,7 @@ export function EventDetailPage() {
                     <select
                       value={trackInterest}
                       onChange={(e) => setTrackInterest(e.target.value)}
-                      className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+                      className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-xs font-body text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                     >
                       {EVENT_TRACK_OPTIONS.map((track) => (
                         <option key={track} value={track}>

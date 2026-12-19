@@ -12,6 +12,7 @@ import {
   MaterialIcon,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { executeWithRollback } from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
   searchDiscoverEcosystem,
@@ -110,22 +111,26 @@ export function DiscoverPage() {
   }, [loadDiscover]);
 
   const handleToggleFollow = async (person: SuggestedCreator) => {
-    const currentlyFollowing = followingSet.has(person.id);
-    setFollowingSet((prev) => {
-      const next = new Set(prev);
-      if (currentlyFollowing) next.delete(person.id);
-      else next.add(person.id);
-      return next;
-    });
+    const prevFollowingSet = followingSet;
+    const currentlyFollowing = prevFollowingSet.has(person.id);
+    const nextFollowingSet = new Set(prevFollowingSet);
+    if (currentlyFollowing) nextFollowingSet.delete(person.id);
+    else nextFollowingSet.add(person.id);
 
-    if (isConfigured && user) {
-      try {
-        await toggleFollowUser(user.id, person.id, currentlyFollowing);
-      } catch (err) {
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevFollowingSet,
+      optimisticValue: nextFollowingSet,
+      applyState: setFollowingSet,
+      commit: async () => {
+        if (isConfigured && user) {
+          await toggleFollowUser(user.id, person.id, currentlyFollowing);
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-        void loadDiscover();
-      }
-    }
+      },
+    });
   };
 
   const handleQueryChange = (nextVal: string) => {
@@ -187,13 +192,13 @@ export function DiscoverPage() {
         <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
           Trending topics
         </h2>
-        <div className="flex flex-wrap gap-gutter-xs">
+        <div className="flex flex-wrap gap-1.5">
           {trending.map((topic) => (
             <button
               key={topic.tag}
               type="button"
               onClick={() => handleQueryChange(topic.tag)}
-              className="px-2.5 py-1 rounded bg-light-surface-container dark:bg-dark-surface-container hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md text-light-on-surface dark:text-dark-on-surface transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-md text-light-on-surface dark:text-dark-on-surface transition-colors cursor-pointer"
             >
               #{topic.tag}
             </button>
@@ -240,10 +245,10 @@ export function DiscoverPage() {
                   type="button"
                   onClick={() => setCategory(cat.id)}
                   aria-pressed={active}
-                  className={`min-h-[40px] px-gutter-sm sm:px-gutter-md py-1.5 rounded-lg font-label text-label-md sm:text-label-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg font-label text-label-md sm:text-label-lg whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                     active
-                      ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
-                      : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high'
+                      ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container shadow-xs'
+                      : 'bg-light-surface dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline dark:hover:border-dark-outline shadow-xs'
                   }`}
                 >
                   {cat.label}

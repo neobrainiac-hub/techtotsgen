@@ -75,12 +75,12 @@ export function SignUpPage() {
 
   return (
     <AuthShell backTo="/" backLabel="Back to home">
-      <div className="w-full max-w-xl p-gutter-md sm:p-gutter-xl rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg">
+      <div className="w-full max-w-xl p-gutter-md sm:p-gutter-xl rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md flex flex-col gap-gutter-lg">
         <div className="flex items-center gap-gutter-md">
           <img
             src="/assets/aistudio/screen_8b224fba.jpeg"
             alt="TechTots official logo"
-            className="w-12 h-12 object-contain rounded-sm bg-light-surface-container-lowest p-0.5 shrink-0"
+            className="w-12 h-12 object-contain rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface p-0.5 shrink-0 shadow-xs"
           />
           <div className="flex flex-col">
             <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">

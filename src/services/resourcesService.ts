@@ -200,89 +200,84 @@ function writePreviewSavedIds(ids: Set<string>): void {
 
 export async function fetchResources(viewerId?: string | null): Promise<ResourceItem[]> {
   const client = supabase;
-  const savedLocal = readPreviewSavedIds();
 
   if (!isSupabaseConfigured || !client) {
+    const savedLocal = readPreviewSavedIds();
     return readPreviewResources().map((item) => ({
       ...item,
       viewerHasSaved: savedLocal.has(item.id),
     }));
   }
 
-  try {
-    const { data, error } = await client
-      .from('resources')
-      .select('*, author:profiles(display_name, username)')
-      .order('created_at', { ascending: false });
+  const { data, error } = await client
+    .from('resources')
+    .select('*, author:profiles(display_name, username)')
+    .order('created_at', { ascending: false });
 
-    if (error || !data || data.length === 0) {
-      return readPreviewResources().map((item) => ({
-        ...item,
-        viewerHasSaved: savedLocal.has(item.id),
-      }));
-    }
-
-    const savedSet = new Set<string>(savedLocal);
-    if (viewerId) {
-      const { data: savedRows } = await client
-        .from('saved_items')
-        .select('item_id')
-        .eq('user_id', viewerId)
-        .eq('item_type', 'resource');
-      for (const row of savedRows ?? []) {
-        savedSet.add(String(row.item_id));
-      }
-    }
-
-    const mapped: ResourceItem[] = data.map((row) => {
-      const authorObj = row.author as
-        | { display_name?: string; username?: string }
-        | null
-        | undefined;
-      const category = (String(row.category ?? 'stem') as ResourceCategory) || 'stem';
-      const format = (String(row.format ?? 'guide') as ResourceFormat) || 'guide';
-      return {
-        id: String(row.id),
-        authorId: row.author_id ? String(row.author_id) : null,
-        authorName:
-          String(row.author_label ?? '').trim() ||
-          authorObj?.display_name ||
-          authorObj?.username ||
-          'TechTotsGen Mentor',
-        title: String(row.title),
-        summary: String(row.summary ?? ''),
-        category,
-        categoryLabel: categoryLabelOf(category),
-        format,
-        formatDetail: String(row.format_detail ?? '').trim() || format.toUpperCase(),
-        fileUrl: sanitizeMediaUrl(row.file_url ? String(row.file_url) : null),
-        ageGroup: String(row.age_group ?? 'All ages'),
-        contentMarkdown:
-          String(row.content_markdown ?? '').trim() ||
-          String(row.summary ?? ''),
-        viewerHasSaved: savedSet.has(String(row.id)),
-        createdAt: String(row.created_at),
-      };
-    });
-
-    return mapped;
-  } catch {
-    return readPreviewResources().map((item) => ({
-      ...item,
-      viewerHasSaved: savedLocal.has(item.id),
-    }));
+  if (error) {
+    throw error;
   }
+
+  if (!data || data.length === 0) {
+    return [];
+  }
+
+  const savedSet = new Set<string>();
+  if (viewerId) {
+    const { data: savedRows, error: savedErr } = await client
+      .from('saved_items')
+      .select('item_id')
+      .eq('user_id', viewerId)
+      .eq('item_type', 'resource');
+    if (savedErr) {
+      throw savedErr;
+    }
+    for (const row of savedRows ?? []) {
+      savedSet.add(String(row.item_id));
+    }
+  }
+
+  return data.map((row) => {
+    const authorObj = row.author as
+      | { display_name?: string; username?: string }
+      | null
+      | undefined;
+    const category = (String(row.category ?? 'stem') as ResourceCategory) || 'stem';
+    const format = (String(row.format ?? 'guide') as ResourceFormat) || 'guide';
+    return {
+      id: String(row.id),
+      authorId: row.author_id ? String(row.author_id) : null,
+      authorName:
+        String(row.author_label ?? '').trim() ||
+        authorObj?.display_name ||
+        authorObj?.username ||
+        'TechTotsGen Mentor',
+      title: String(row.title),
+      summary: String(row.summary ?? ''),
+      category,
+      categoryLabel: categoryLabelOf(category),
+      format,
+      formatDetail: String(row.format_detail ?? '').trim() || format.toUpperCase(),
+      fileUrl: sanitizeMediaUrl(row.file_url ? String(row.file_url) : null),
+      ageGroup: String(row.age_group ?? 'All ages'),
+      contentMarkdown:
+        String(row.content_markdown ?? '').trim() ||
+        String(row.summary ?? ''),
+      viewerHasSaved: savedSet.has(String(row.id)),
+      createdAt: String(row.created_at),
+    };
+  });
 }
 
 export async function toggleSaveResource(
   viewerId: string | null | undefined,
   resourceId: string,
 ): Promise<boolean> {
-  const savedLocal = readPreviewSavedIds();
   const isPreview = resourceId.startsWith('preview-');
   const client = supabase;
 
-  if (!isSupabaseConfigured || !client || !viewerId || isPreview) {
+  if (!isSupabaseConfigured || !client) {
+    const savedLocal = readPreviewSavedIds();
     const nextSaved = !savedLocal.has(resourceId);
     if (nextSaved) {
       savedLocal.add(resourceId);
@@ -293,13 +288,24 @@ export async function toggleSaveResource(
     return nextSaved;
   }
 
-  const { data: existing } = await client
+  if (!viewerId) {
+    throw new Error('Please sign in to save learning resources.');
+  }
+  if (isPreview) {
+    throw new Error('Preview resources cannot be saved in live mode.');
+  }
+
+  const { data: existing, error: existingErr } = await client
     .from('saved_items')
     .select('id')
     .eq('user_id', viewerId)
     .eq('item_type', 'resource')
     .eq('item_id', resourceId)
     .maybeSingle();
+
+  if (existingErr) {
+    throw new Error(existingErr.message);
+  }
 
   if (existing?.id) {
     const { error } = await client
@@ -357,7 +363,7 @@ export async function createResource(
   const parsed = createResourceSchema.parse(input);
   const client = supabase;
 
-  if (!isSupabaseConfigured || !client || !viewerId) {
+  if (!isSupabaseConfigured || !client) {
     const created: ResourceItem = {
       id: `preview-res-${Date.now()}`,
       authorId: viewerId ?? 'preview-self',
@@ -377,6 +383,10 @@ export async function createResource(
     const existing = readPreviewResources();
     writePreviewResources([created, ...existing]);
     return created;
+  }
+
+  if (!viewerId) {
+    throw new Error('Please sign in to publish a learning resource.');
   }
 
   const { data, error } = await client

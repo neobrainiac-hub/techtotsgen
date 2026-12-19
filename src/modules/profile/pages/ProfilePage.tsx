@@ -283,7 +283,12 @@ export function ProfilePage() {
 
   const tabItems = useMemo(() => {
     const base = [
-      { id: 'activity', label: 'Activity', icon: 'article', count: bundle?.posts.length ?? 0 },
+      {
+        id: 'activity',
+        label: 'Activity',
+        icon: 'article',
+        count: bundle?.postsCount ?? bundle?.posts.length ?? 0,
+      },
       { id: 'saved', label: 'Saved', icon: 'bookmark', count: isOwnProfile ? bundle?.savedItems.length ?? 0 : undefined },
       { id: 'badges', label: 'Badges', icon: 'workspace_premium', count: bundle?.achievements.length ?? 0 },
       { id: 'network', label: 'Network', icon: 'group', count: bundle?.network.length ?? 0 },
@@ -539,14 +544,23 @@ export function ProfilePage() {
                       </p>
 
                       {post.topicTags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
+                        <div className="flex flex-wrap gap-x-gutter-sm gap-y-1 pt-1">
                           {post.topicTags.map((tag) => (
-                            <Badge key={tag} variant="neutral">
+                            <span
+                              key={tag}
+                              className="font-label text-label-md text-light-primary dark:text-dark-primary"
+                            >
                               #{tag}
-                            </Badge>
+                            </span>
                           ))}
                         </div>
                       )}
+
+                      <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                        <span>{post.likesCount} likes</span>
+                        <span>{post.commentsCount} comments</span>
+                        <span>{post.savesCount} saves</span>
+                      </div>
                     </Card>
                   ))
                 )}
@@ -578,7 +592,7 @@ export function ProfilePage() {
                     {bundle.savedItems.map((item) => (
                       <Card key={item.id} surface="low" interactive className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-gutter-md">
                         <div className="flex items-start gap-gutter-sm min-w-0 flex-1">
-                          <div className="w-10 h-10 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
+                          <div className="w-10 h-10 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
                             <MaterialIcon
                               name={
                                 item.itemType === 'bible'
@@ -632,7 +646,7 @@ export function ProfilePage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                     {bundle.achievements.map((ach) => (
                       <Card key={ach.id} surface="low" className="flex items-start gap-gutter-md">
-                        <div className="w-12 h-12 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
+                        <div className="w-12 h-12 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
                           <MaterialIcon name={ach.icon || 'workspace_premium'} size="lg" />
                         </div>
                         <div className="flex flex-col gap-1 min-w-0 flex-1">

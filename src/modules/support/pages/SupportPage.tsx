@@ -19,12 +19,14 @@ import { formatAuthError } from '../../../services/authService';
 import {
   createSupportTicket,
   deleteOwnAccount,
+  fetchModerationSupportTickets,
   fetchSafetyReports,
   fetchSupportTickets,
   resolveSafetyReport,
   safetyReportSchema,
   submitSafetyReport,
   supportTicketSchema,
+  updateSupportTicketStatus,
 } from '../../../services/supportService';
 import type { SafetyReportItem, SupportTicketItem } from '../../../types/domain';
 
@@ -91,7 +93,10 @@ export function SupportPage() {
   const [reportErrors, setReportErrors] = useState<Record<string, string>>({});
   const [submittingReport, setSubmittingReport] = useState(false);
 
-  // Moderation notes
+  // Moderation notes & triage
+  const [modTickets, setModTickets] = useState<SupportTicketItem[]>([]);
+  const [ticketTriageNotes, setTicketTriageNotes] = useState<Record<string, string>>({});
+  const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
   const [modNotes, setModNotes] = useState<Record<string, string>>({});
   const [resolvingReportId, setResolvingReportId] = useState<string | null>(null);
 
@@ -108,18 +113,20 @@ export function SupportPage() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const [ticketList, reportList] = await Promise.all([
+      const [ticketList, reportList, modTicketList] = await Promise.all([
         fetchSupportTickets(user?.id),
         fetchSafetyReports(user?.id),
+        isModerator ? fetchModerationSupportTickets(user?.id) : Promise.resolve([]),
       ]);
       setTickets(ticketList);
       setReports(reportList);
+      setModTickets(modTicketList);
     } catch (err) {
       setErrorMsg(formatAuthError(err));
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [isModerator, user?.id]);
 
   useEffect(() => {
     void loadData();
@@ -215,6 +222,30 @@ export function SupportPage() {
     }
   };
 
+  const handleUpdateTicketStatus = async (
+    ticket: SupportTicketItem,
+    nextStatus: SupportTicketItem['status'],
+  ) => {
+    if (!isModerator) return;
+    setUpdatingTicketId(ticket.id);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const updated = await updateSupportTicketStatus(
+        ticket.id,
+        nextStatus,
+        ticketTriageNotes[ticket.id] ?? ticket.moderatorNotes ?? '',
+      );
+      setModTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setStatusMsg(`Support ticket updated to ${nextStatus.replace('_', ' ')}.`);
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
+    } finally {
+      setUpdatingTicketId(null);
+    }
+  };
+
   const handleSignOut = async () => {
     setSigningOut(true);
     setErrorMsg('');
@@ -233,8 +264,11 @@ export function SupportPage() {
     setDeletingAccount(true);
     setErrorMsg('');
     try {
-      await deleteOwnAccount(user?.id);
+      const result = await deleteOwnAccount(user?.id);
       setDeleteModalOpen(false);
+      if (result.mode === 'anonymized') {
+        setStatusMsg('Profile anonymized and personal records removed.');
+      }
       navigate('/');
     } catch (err) {
       setErrorMsg(formatAuthError(err));
@@ -291,7 +325,7 @@ export function SupportPage() {
           {/* Help & Support Ticket Card */}
           <Card surface="low" className="flex flex-col gap-gutter-md">
             <div className="flex items-center gap-gutter-sm">
-              <div className="w-10 h-10 shrink-0 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
                 <MaterialIcon name="help" size="md" />
               </div>
               <div className="min-w-0">
@@ -308,7 +342,7 @@ export function SupportPage() {
                 <select
                   value={ticketTopic}
                   onChange={(e) => setTicketTopic(e.target.value)}
-                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
                   {SUPPORT_TOPICS.map((topic) => (
                     <option key={topic} value={topic}>
@@ -348,17 +382,30 @@ export function SupportPage() {
                   {tickets.slice(0, 4).map((t) => (
                     <div
                       key={t.id}
-                      className="p-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
+                      className="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-title text-title-sm">{t.topic}</span>
-                        <Badge variant={t.status === 'resolved' ? 'success' : 'neutral'}>
-                          {t.status}
+                        <Badge
+                          variant={
+                            t.status === 'resolved'
+                              ? 'success'
+                              : t.status === 'in_progress'
+                                ? 'warning'
+                                : 'neutral'
+                          }
+                        >
+                          {t.status.replace('_', ' ')}
                         </Badge>
                       </div>
                       <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
                         {t.message}
                       </p>
+                      {t.moderatorNotes && t.moderatorNotes.trim() !== '' && (
+                        <p className="font-body text-body-sm text-light-primary dark:text-dark-primary">
+                          Moderator note: {t.moderatorNotes}
+                        </p>
+                      )}
                       <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {formatTimestamp(t.createdAt)}
                       </span>
@@ -372,7 +419,7 @@ export function SupportPage() {
           {/* Report Content / Safety Card */}
           <Card surface="low" className="flex flex-col gap-gutter-md">
             <div className="flex items-center gap-gutter-sm">
-              <div className="w-10 h-10 shrink-0 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-warning dark:text-dark-warning">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-warning dark:text-dark-warning">
                 <MaterialIcon name="flag" size="md" />
               </div>
               <div className="min-w-0">
@@ -389,7 +436,7 @@ export function SupportPage() {
                 <select
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
-                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
                   {REPORT_REASONS.map((reason) => (
                     <option key={reason} value={reason}>
@@ -406,7 +453,7 @@ export function SupportPage() {
                   onChange={(e) =>
                     setReportTargetType(e.target.value as SafetyReportItem['targetType'])
                   }
-                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
                   {TARGET_TYPES.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -446,7 +493,7 @@ export function SupportPage() {
                   {reports.slice(0, 4).map((rep) => (
                     <div
                       key={rep.id}
-                      className="p-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
+                      className="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-title text-title-sm">{rep.reason}</span>
@@ -511,7 +558,7 @@ export function SupportPage() {
                   .map((rep) => (
                     <div
                       key={rep.id}
-                      className="p-gutter-md rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
+                      className="p-gutter-md rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-gutter-xs min-w-0">
@@ -560,6 +607,112 @@ export function SupportPage() {
                       </div>
                     </div>
                   ))}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* Moderator Support Ticket Triage */}
+        {isModerator && (
+          <Card surface="low" className="flex flex-col gap-gutter-md">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-sm min-w-0">
+                <MaterialIcon
+                  name="support_agent"
+                  size="md"
+                  className="text-light-primary dark:text-dark-primary shrink-0"
+                />
+                <div className="min-w-0">
+                  <h2 className="font-title text-title-md">Support Ticket Triage</h2>
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Update status and share resolution notes on member support requests.
+                  </p>
+                </div>
+              </div>
+              <Badge variant="warning">
+                {modTickets.filter((t) => t.status !== 'resolved').length} active
+              </Badge>
+            </div>
+
+            {modTickets.length === 0 ? (
+              <EmptyState
+                icon="inbox"
+                title="No support tickets"
+                description="Member help requests will appear here for moderator triage."
+              />
+            ) : (
+              <div className="flex flex-col gap-gutter-sm">
+                {modTickets.slice(0, 10).map((t) => (
+                  <div
+                    key={t.id}
+                    className="p-gutter-md rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-gutter-xs min-w-0">
+                        <Badge
+                          variant={
+                            t.status === 'resolved'
+                              ? 'success'
+                              : t.status === 'in_progress'
+                                ? 'warning'
+                                : 'neutral'
+                          }
+                        >
+                          {t.status.replace('_', ' ')}
+                        </Badge>
+                        <span className="font-title text-title-sm">{t.topic}</span>
+                      </div>
+                      <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {formatTimestamp(t.createdAt)}
+                      </span>
+                    </div>
+                    <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                      {t.message}
+                    </p>
+                    <Input
+                      placeholder="Moderator note for requester (optional)..."
+                      value={ticketTriageNotes[t.id] ?? t.moderatorNotes ?? ''}
+                      onChange={(e) =>
+                        setTicketTriageNotes((prev) => ({
+                          ...prev,
+                          [t.id]: e.target.value,
+                        }))
+                      }
+                    />
+                    <div className="flex flex-wrap items-center gap-gutter-xs">
+                      {t.status !== 'in_progress' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={updatingTicketId === t.id}
+                          onClick={() => void handleUpdateTicketStatus(t, 'in_progress')}
+                        >
+                          Mark in progress
+                        </Button>
+                      )}
+                      {t.status !== 'resolved' && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={updatingTicketId === t.id}
+                          onClick={() => void handleUpdateTicketStatus(t, 'resolved')}
+                        >
+                          Mark resolved
+                        </Button>
+                      )}
+                      {t.status === 'resolved' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={updatingTicketId === t.id}
+                          onClick={() => void handleUpdateTicketStatus(t, 'open')}
+                        >
+                          Reopen
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </Card>

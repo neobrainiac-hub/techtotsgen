@@ -12,6 +12,12 @@ import {
   Textarea,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import {
+  applyOptimisticSinglePostLike,
+  applyOptimisticSinglePostSave,
+  applyOptimisticSinglePostUpdate,
+  executeWithRollback,
+} from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
   createComment,
@@ -65,57 +71,71 @@ export function PostDetailPage() {
   }, [loadPostDetail]);
 
   const handleToggleLike = async (target: FeedPost) => {
-    const nextLiked = !target.viewerHasLiked;
-    setPost((prev) =>
-      prev
-        ? {
-            ...prev,
-            viewerHasLiked: nextLiked,
-            likesCount: Math.max(0, prev.likesCount + (nextLiked ? 1 : -1)),
-          }
-        : prev,
-    );
-    if (isConfigured && user) {
-      try {
-        await togglePostReaction(target.id, user.id, target.viewerHasLiked);
-      } catch (err) {
+    const prevPost = post;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPost,
+      optimisticValue: applyOptimisticSinglePostLike(prevPost),
+      applyState: setPost,
+      commit: async () => {
+        if (isConfigured && user) {
+          await togglePostReaction(target.id, user.id, target.viewerHasLiked);
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-      }
-    }
+      },
+    });
   };
 
   const handleToggleSave = async (target: FeedPost) => {
-    const nextSaved = !target.viewerHasSaved;
-    setPost((prev) =>
-      prev
-        ? {
-            ...prev,
-            viewerHasSaved: nextSaved,
-            savesCount: Math.max(0, prev.savesCount + (nextSaved ? 1 : -1)),
-          }
-        : prev,
-    );
-    if (isConfigured && user) {
-      try {
-        await togglePostBookmark(target.id, user.id, target.viewerHasSaved);
-      } catch (err) {
+    const prevPost = post;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPost,
+      optimisticValue: applyOptimisticSinglePostSave(prevPost),
+      applyState: setPost,
+      commit: async () => {
+        if (isConfigured && user) {
+          await togglePostBookmark(target.id, user.id, target.viewerHasSaved);
+        }
+      },
+      onError: (err) => {
         setError(formatAuthError(err));
-      }
-    }
+      },
+    });
   };
 
   const handleUpdatePost = async (targetId: string, nextBody: string) => {
-    setPost((prev) => (prev ? { ...prev, body: nextBody } : prev));
-    if (isConfigured && user) {
-      await updatePost(targetId, user.id, nextBody);
-    }
+    const prevPost = post;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPost,
+      optimisticValue: applyOptimisticSinglePostUpdate(prevPost, nextBody),
+      applyState: setPost,
+      commit: async () => {
+        if (isConfigured && user) {
+          await updatePost(targetId, user.id, nextBody);
+        }
+      },
+      onError: (err) => {
+        setError(formatAuthError(err));
+      },
+      rethrow: true,
+    });
   };
 
   const handleDeletePost = async (targetId: string) => {
-    if (isConfigured && user) {
-      await deletePost(targetId, user.id);
+    setError(null);
+    try {
+      if (isConfigured && user) {
+        await deletePost(targetId, user.id);
+      }
+      navigate('/home', { replace: true });
+    } catch (err) {
+      setError(formatAuthError(err));
+      throw err;
     }
-    navigate('/home', { replace: true });
   };
 
   const handleCommentSubmit = async (e: FormEvent) => {
@@ -250,7 +270,7 @@ export function PostDetailPage() {
               <Avatar src={profile?.avatarUrl} name={viewerName} size="md" className="mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0 flex flex-col gap-gutter-sm">
                 {replyingTo && (
-                  <div className="flex items-center justify-between px-gutter-sm py-1 rounded bg-light-surface-container dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <div className="flex items-center justify-between px-gutter-sm py-1.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <span>Replying to {replyingTo.author.displayName}</span>
                     <button
                       type="button"

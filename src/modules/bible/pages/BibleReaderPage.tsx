@@ -10,6 +10,8 @@ import {
   MaterialIcon,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { executeWithRollback } from '../../../lib/optimistic';
+import { formatAuthError } from '../../../services/authService';
 import {
   ALL_BIBLE_BOOKS,
   BIBLE_TRANSLATIONS,
@@ -289,12 +291,23 @@ export function BibleReaderPage() {
 
   const handleCycleFontSize = async () => {
     const order: Array<'sm' | 'md' | 'lg'> = ['sm', 'md', 'lg'];
+    const prevFontSize = fontSize;
     const next = order[(order.indexOf(fontSize) + 1) % order.length];
-    setFontSize(next);
-    await saveReaderFontSizePreference(user?.id, next);
-    if (user) {
-      await refreshProfile().catch(() => {});
-    }
+    setErrorMsg(null);
+    await executeWithRollback({
+      snapshot: prevFontSize,
+      optimisticValue: next,
+      applyState: setFontSize,
+      commit: async () => {
+        await saveReaderFontSizePreference(user?.id, next);
+        if (user) {
+          await refreshProfile().catch(() => {});
+        }
+      },
+      onError: (err) => {
+        setErrorMsg(formatAuthError(err));
+      },
+    });
   };
 
   const handleToggleVerseBookmark = async (verseNum: number, text: string) => {
@@ -385,7 +398,7 @@ export function BibleReaderPage() {
             type="button"
             onClick={handleCycleFontSize}
             aria-label={`Cycle text size (currently ${fontSize.toUpperCase()})`}
-            className="min-h-[36px] px-2 sm:px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm sm:text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer whitespace-nowrap"
+            className="min-h-[36px] px-2 sm:px-gutter-sm py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container font-label text-label-sm sm:text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high cursor-pointer whitespace-nowrap"
           >
             Aa<span className="hidden sm:inline"> ({fontSize.toUpperCase()})</span>
           </button>
@@ -415,7 +428,7 @@ export function BibleReaderPage() {
               aria-label="Select Bible book"
               value={bookMeta.slug}
               onChange={(e) => navigate(`/bible/read/${e.target.value}/1`)}
-              className="min-w-0 max-w-full flex-1 sm:flex-none min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-base md:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="min-w-0 max-w-full flex-1 sm:flex-none min-h-[40px] px-2.5 py-1.5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-label text-base md:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             >
               {ALL_BIBLE_BOOKS.map((b) => (
                 <option key={b.slug} value={b.slug}>
@@ -430,7 +443,7 @@ export function BibleReaderPage() {
               onChange={(e) =>
                 navigate(`/bible/read/${bookMeta.slug}/${Number(e.target.value)}`)
               }
-              className="min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             >
               {Array.from({ length: bookMeta.chapters }, (_, i) => i + 1).map((ch) => (
                 <option key={ch} value={ch}>
@@ -443,7 +456,7 @@ export function BibleReaderPage() {
               aria-label="Translation"
               value={translation}
               onChange={(e) => setTranslation(e.target.value as BibleTranslation)}
-              className="min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             >
               {BIBLE_TRANSLATIONS.map((t) => (
                 <option key={t.code} value={t.code}>
@@ -613,7 +626,7 @@ export function BibleReaderPage() {
                         aria-label="Select audio narrator"
                         value={activeTrack?.id ?? ''}
                         onChange={(e) => void handleTrackChange(e.target.value)}
-                        className="min-w-0 flex-1 sm:flex-none max-w-full min-h-[40px] px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container font-label text-base md:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                        className="min-w-0 flex-1 sm:flex-none max-w-full min-h-[40px] px-2 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-label text-base md:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                       >
                         {passage.audioTracks.map((track) => (
                           <option key={track.id} value={track.id}>
@@ -627,7 +640,7 @@ export function BibleReaderPage() {
                       type="button"
                       onClick={handleCycleAudioSpeed}
                       aria-label="Cycle audio playback speed"
-                      className="min-h-[40px] px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high tabular-nums shrink-0"
+                      className="min-h-[40px] px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high tabular-nums shrink-0"
                     >
                       {SPEED_OPTIONS[audioRateIdx].toFixed(2).replace(/\.00$/, '.0')}x
                     </button>
@@ -682,8 +695,8 @@ export function BibleReaderPage() {
                         }}
                         className={`text-left p-gutter-sm rounded-lg transition-colors cursor-pointer ${
                           isHighlighted
-                            ? 'bg-light-secondary-container/40 dark:bg-dark-secondary-container/40 border-l-2 border-light-primary dark:border-dark-primary'
-                            : 'hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low'
+                            ? 'bg-light-primary-container/50 dark:bg-dark-secondary-container/50 ring-1 ring-light-primary/35 dark:ring-dark-primary/35'
+                            : 'hover:bg-light-surface-container dark:hover:bg-dark-surface-container-low'
                         }`}
                       >
                         <p className="text-pretty text-light-on-surface dark:text-dark-on-surface">
@@ -728,7 +741,7 @@ export function BibleReaderPage() {
                     {notes.map((note) => (
                       <div
                         key={note.id}
-                        className="p-gutter-sm rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
+                        className="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
                       >
                         <div className="flex items-center justify-between gap-gutter-xs">
                           <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary">
@@ -767,7 +780,7 @@ export function BibleReaderPage() {
                       aria-label="Optional verse reference"
                       value={noteVerse}
                       onChange={(e) => setNoteVerse(e.target.value)}
-                      className="min-w-0 max-w-full min-h-[38px] px-2 py-1 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface"
+                      className="min-w-0 max-w-full min-h-[38px] px-2 py-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                     >
                       <option value="">Whole chapter</option>
                       {passage.verses.map((v) => (
@@ -784,7 +797,7 @@ export function BibleReaderPage() {
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
                     placeholder={`Write a reflection on ${bookMeta.name} ${chapterNumber}...`}
-                    className="w-full p-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                    className="w-full p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-base md:text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                   />
 
                   <Button

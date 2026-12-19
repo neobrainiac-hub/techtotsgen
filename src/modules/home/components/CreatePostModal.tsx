@@ -43,10 +43,20 @@ export function CreatePostModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const selectableCommunities = isConfigured
+    ? communities.filter((c) => c.viewerMembershipStatus === 'active')
+    : communities;
+  const selectedCommunity = communities.find((c) => c.id === communityId) ?? null;
+
   const canAnnounce =
     profile?.primaryRole === 'mentor' ||
     profile?.platformRole === 'moderator' ||
-    profile?.platformRole === 'admin';
+    profile?.platformRole === 'admin' ||
+    selectedCommunity?.viewerRole === 'owner' ||
+    selectedCommunity?.viewerRole === 'moderator';
+
+  const requiresModApproval =
+    isConfigured && Boolean(selectedCommunity?.requirePostApproval) && !canAnnounce;
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -187,10 +197,10 @@ export function CreatePostModal({
             <select
               value={communityId}
               onChange={(e) => setCommunityId(e.target.value)}
-              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
+              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
             >
               <option value="">General Home Feed</option>
-              {communities.map((comm) => (
+              {selectableCommunities.map((comm) => (
                 <option key={comm.id} value={comm.id}>
                   {comm.name}
                 </option>
@@ -205,7 +215,7 @@ export function CreatePostModal({
             <select
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as PostVisibility)}
-              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
+              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary text-base md:text-body-md"
             >
               <option value="public">Public ecosystem</option>
               <option value="followers">Followers only</option>
@@ -215,7 +225,7 @@ export function CreatePostModal({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <label className="inline-flex items-center gap-1.5 px-gutter-sm py-1.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md cursor-pointer hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors">
+          <label className="inline-flex items-center gap-1.5 px-gutter-sm py-1.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md cursor-pointer hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors">
             <MaterialIcon name="add_photo_alternate" size="md" />
             <span>{selectedFile ? 'Change photo' : 'Add photo'}</span>
             <input
@@ -238,6 +248,12 @@ export function CreatePostModal({
             </label>
           )}
         </div>
+
+        {requiresModApproval && (
+          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Posts in this community require moderator approval before appearing in the feed.
+          </p>
+        )}
 
         {previewObjectUrl && (
           <div className="relative rounded-lg overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant">

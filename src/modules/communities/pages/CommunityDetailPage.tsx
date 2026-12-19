@@ -14,6 +14,14 @@ import {
   Textarea,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import {
+  applyOptimisticCommunityJoin,
+  applyOptimisticPostDelete,
+  applyOptimisticPostLike,
+  applyOptimisticPostSave,
+  applyOptimisticPostUpdate,
+  executeWithRollback,
+} from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
   COMMUNITY_CHANNELS,
@@ -127,26 +135,105 @@ export function CommunityDetailPage() {
       navigate(`/auth/signin?next=/communities/${community.slug}`);
       return;
     }
-
-    const nextStatus = community.viewerMembershipStatus === 'active' ? 'none' : 'active';
-    setCommunity((prev) =>
-      prev
-        ? {
-            ...prev,
-            viewerMembershipStatus: nextStatus,
-            membersCount: Math.max(1, prev.membersCount + (nextStatus === 'active' ? 1 : -1)),
-          }
-        : prev,
-    );
-
-    if (isConfigured && user) {
-      try {
-        await toggleJoinCommunity(community.id, user.id, community.viewerMembershipStatus);
-      } catch (err) {
-        setError(formatAuthError(err));
-        void loadCommunity();
-      }
+    if (community.viewerMembershipStatus === 'banned') {
+      setError('You cannot rejoin this community because your membership was banned.');
+      return;
     }
+
+    const prevCommunity = community;
+    const nextStatus = community.viewerMembershipStatus === 'active' ? 'none' : 'active';
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevCommunity,
+      optimisticValue: applyOptimisticCommunityJoin(prevCommunity, nextStatus),
+      applyState: setCommunity,
+      commit: async () => {
+        if (isConfigured && user) {
+          await toggleJoinCommunity(
+            prevCommunity.id,
+            user.id,
+            prevCommunity.viewerMembershipStatus,
+          );
+        }
+      },
+      onError: (err) => {
+        setError(formatAuthError(err));
+      },
+    });
+  };
+
+  const handleTogglePostLike = async (target: FeedPost) => {
+    const prevPosts = posts;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPosts,
+      optimisticValue: applyOptimisticPostLike(prevPosts, target.id),
+      applyState: setPosts,
+      commit: async () => {
+        if (isConfigured && user) {
+          await togglePostReaction(target.id, user.id, target.viewerHasLiked);
+        }
+      },
+      onError: (err) => {
+        setError(formatAuthError(err));
+      },
+    });
+  };
+
+  const handleTogglePostSave = async (target: FeedPost) => {
+    const prevPosts = posts;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPosts,
+      optimisticValue: applyOptimisticPostSave(prevPosts, target.id),
+      applyState: setPosts,
+      commit: async () => {
+        if (isConfigured && user) {
+          await togglePostBookmark(target.id, user.id, target.viewerHasSaved);
+        }
+      },
+      onError: (err) => {
+        setError(formatAuthError(err));
+      },
+    });
+  };
+
+  const handleUpdateCommunityPost = async (postId: string, nextBody: string) => {
+    const prevPosts = posts;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPosts,
+      optimisticValue: applyOptimisticPostUpdate(prevPosts, postId, nextBody),
+      applyState: setPosts,
+      commit: async () => {
+        if (isConfigured && user) {
+          await updatePost(postId, user.id, nextBody);
+        }
+      },
+      onError: (err) => {
+        setError(formatAuthError(err));
+      },
+      rethrow: true,
+    });
+  };
+
+  const handleDeleteCommunityPost = async (postId: string) => {
+    const prevPosts = posts;
+    setError(null);
+    await executeWithRollback({
+      snapshot: prevPosts,
+      optimisticValue: applyOptimisticPostDelete(prevPosts, postId),
+      applyState: setPosts,
+      commit: async () => {
+        if (isConfigured && user) {
+          await deletePost(postId, user.id);
+        }
+      },
+      onError: (err) => {
+        setError(formatAuthError(err));
+      },
+      rethrow: true,
+    });
   };
 
   const handleCreateDiscussion = async (e: FormEvent) => {
@@ -260,6 +347,7 @@ export function CommunityDetailPage() {
   };
 
   const isMember = community?.viewerMembershipStatus === 'active';
+  const canParticipate = !isConfigured || isMember;
   const canManage =
     community?.viewerRole === 'owner' ||
     community?.viewerRole === 'moderator' ||
@@ -269,7 +357,8 @@ export function CommunityDetailPage() {
     <AppShell
       title={community?.name || 'Community'}
       primaryAction={
-        community && (
+        community &&
+        canParticipate && (
           <Button
             type="button"
             variant="primary"
@@ -332,7 +421,7 @@ export function CommunityDetailPage() {
                   className="w-full h-44 object-cover"
                 />
               ) : (
-                <div className="w-full h-44 bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center">
+                <div className="w-full h-44 bg-light-primary-container/35 dark:bg-dark-surface-container flex items-center justify-center">
                   <MaterialIcon name="groups" size="xl" className="text-light-primary dark:text-dark-primary" />
                 </div>
               )}
@@ -352,9 +441,19 @@ export function CommunityDetailPage() {
                 <Button
                   type="button"
                   variant={isMember ? 'secondary' : 'primary'}
+                  disabled={
+                    community.viewerMembershipStatus === 'banned' ||
+                    (!isMember && community.isPrivate && isConfigured)
+                  }
                   onClick={handleToggleJoin}
                 >
-                  {isMember ? 'Joined' : 'Join community'}
+                  {community.viewerMembershipStatus === 'banned'
+                    ? 'Restricted'
+                    : isMember
+                      ? 'Joined'
+                      : community.isPrivate
+                        ? 'Invite only'
+                        : 'Join community'}
                 </Button>
               </div>
             </Card>
@@ -379,9 +478,26 @@ export function CommunityDetailPage() {
                     title="No posts in this community yet"
                     description="Share a project update or question with fellow members."
                     action={
-                      <Button variant="primary" onClick={() => setPostModalOpen(true)}>
-                        Post update
-                      </Button>
+                      canParticipate ? (
+                        <Button variant="primary" onClick={() => setPostModalOpen(true)}>
+                          Post update
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          disabled={
+                            community.viewerMembershipStatus === 'banned' ||
+                            community.isPrivate
+                          }
+                          onClick={handleToggleJoin}
+                        >
+                          {community.viewerMembershipStatus === 'banned'
+                            ? 'Restricted'
+                            : community.isPrivate
+                              ? 'Invite only'
+                              : 'Join community'}
+                        </Button>
+                      )
                     }
                   />
                 ) : (
@@ -390,54 +506,10 @@ export function CommunityDetailPage() {
                       key={post.id}
                       post={post}
                       currentUserId={user?.id ?? profile?.id ?? 'preview-current-user'}
-                      onToggleLike={async (target) => {
-                        const nextLiked = !target.viewerHasLiked;
-                        setPosts((prev) =>
-                          prev.map((p) =>
-                            p.id === target.id
-                              ? {
-                                  ...p,
-                                  viewerHasLiked: nextLiked,
-                                  likesCount: Math.max(0, p.likesCount + (nextLiked ? 1 : -1)),
-                                }
-                              : p,
-                          ),
-                        );
-                        if (isConfigured && user) {
-                          await togglePostReaction(target.id, user.id, target.viewerHasLiked);
-                        }
-                      }}
-                      onToggleSave={async (target) => {
-                        const nextSaved = !target.viewerHasSaved;
-                        setPosts((prev) =>
-                          prev.map((p) =>
-                            p.id === target.id
-                              ? {
-                                  ...p,
-                                  viewerHasSaved: nextSaved,
-                                  savesCount: Math.max(0, p.savesCount + (nextSaved ? 1 : -1)),
-                                }
-                              : p,
-                          ),
-                        );
-                        if (isConfigured && user) {
-                          await togglePostBookmark(target.id, user.id, target.viewerHasSaved);
-                        }
-                      }}
-                      onUpdatePost={async (postId, nextBody) => {
-                        setPosts((prev) =>
-                          prev.map((p) => (p.id === postId ? { ...p, body: nextBody } : p)),
-                        );
-                        if (isConfigured && user) {
-                          await updatePost(postId, user.id, nextBody);
-                        }
-                      }}
-                      onDeletePost={async (postId) => {
-                        setPosts((prev) => prev.filter((p) => p.id !== postId));
-                        if (isConfigured && user) {
-                          await deletePost(postId, user.id);
-                        }
-                      }}
+                      onToggleLike={handleTogglePostLike}
+                      onToggleSave={handleTogglePostSave}
+                      onUpdatePost={handleUpdateCommunityPost}
+                      onDeletePost={handleDeleteCommunityPost}
                     />
                   ))
                 )}
@@ -451,17 +523,23 @@ export function CommunityDetailPage() {
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Structured questions &amp; mentor guides
                   </span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowDiscussionForm((prev) => !prev)}
-                  >
-                    {showDiscussionForm ? 'Cancel' : 'Start discussion'}
-                  </Button>
+                  {canParticipate ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowDiscussionForm((prev) => !prev)}
+                    >
+                      {showDiscussionForm ? 'Cancel' : 'Start discussion'}
+                    </Button>
+                  ) : (
+                    <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Join community to start discussions
+                    </span>
+                  )}
                 </div>
 
-                {showDiscussionForm && (
+                {showDiscussionForm && canParticipate && (
                   <Card surface="low" padding="lg">
                     <form onSubmit={handleCreateDiscussion} className="flex flex-col gap-gutter-sm" noValidate>
                       <Input
@@ -495,9 +573,26 @@ export function CommunityDetailPage() {
                     title="No discussions started yet"
                     description="Ask a question or kick off a study thread for this community."
                     action={
-                      <Button variant="primary" onClick={() => setShowDiscussionForm(true)}>
-                        Start discussion
-                      </Button>
+                      canParticipate ? (
+                        <Button variant="primary" onClick={() => setShowDiscussionForm(true)}>
+                          Start discussion
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          disabled={
+                            community.viewerMembershipStatus === 'banned' ||
+                            community.isPrivate
+                          }
+                          onClick={handleToggleJoin}
+                        >
+                          {community.viewerMembershipStatus === 'banned'
+                            ? 'Restricted'
+                            : community.isPrivate
+                              ? 'Invite only'
+                              : 'Join community'}
+                        </Button>
+                      )
                     }
                   />
                 ) : (
@@ -541,10 +636,10 @@ export function CommunityDetailPage() {
                           key={channel}
                           type="button"
                           onClick={() => setActiveChannel(channel)}
-                          className={`text-left min-h-[38px] px-gutter-sm py-1.5 rounded font-label text-label-md md:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                          className={`text-left min-h-[38px] px-gutter-sm py-1.5 rounded-lg font-label text-label-md md:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                             active
-                              ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'
-                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                              ? 'bg-light-primary-container text-light-on-primary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container'
+                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
                           }`}
                         >
                           # {channel}
@@ -601,7 +696,7 @@ export function CommunityDetailPage() {
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder={`Message #${activeChannel}`}
                         aria-label={`Message #${activeChannel}`}
-                        className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                        className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                       />
                       <Button type="submit" variant="primary" disabled={sendingChat || !chatInput.trim()}>
                         {sendingChat ? 'Sending...' : 'Send'}

@@ -74,7 +74,7 @@ function CommunityCard({
         {isJoined ? (
           <Link
             to={`/communities/${community.slug}`}
-            className="min-h-[40px] inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-bright transition-colors whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center justify-center px-gutter-md py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap shadow-xs"
           >
             Open space
           </Link>

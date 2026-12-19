@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+const supabaseUrl = env.VITE_SUPABASE_URL;
+const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY;
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-
-export const supabase: SupabaseClient | null = isSupabaseConfigured
+const initialIsConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+const initialSupabaseClient: SupabaseClient | null = initialIsConfigured
   ? createClient(supabaseUrl!, supabaseAnonKey!, {
       auth: {
         persistSession: true,
@@ -14,6 +14,41 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       },
     })
   : null;
+
+export let isSupabaseConfigured = initialIsConfigured;
+
+export let supabase: SupabaseClient | null = initialSupabaseClient;
+
+export function isProductionEnvironment(
+  envOverride?: { PROD?: boolean | string; MODE?: string },
+): boolean {
+  if (envOverride) {
+    return Boolean(
+      envOverride.PROD === true ||
+        envOverride.PROD === 'true' ||
+        envOverride.MODE === 'production',
+    );
+  }
+  const viteEnv = (import.meta as { env?: { PROD?: boolean | string; MODE?: string } }).env;
+  return Boolean(
+    viteEnv?.PROD === true || viteEnv?.PROD === 'true' || viteEnv?.MODE === 'production',
+  );
+}
+
+export function configureSupabaseForTests(
+  next: { isConfigured: boolean; client: SupabaseClient | null } | null,
+): void {
+  if (typeof window !== 'undefined' && isProductionEnvironment()) {
+    throw new Error('Test runtime overrides are not permitted in production.');
+  }
+  if (next === null) {
+    isSupabaseConfigured = initialIsConfigured;
+    supabase = initialSupabaseClient;
+    return;
+  }
+  isSupabaseConfigured = next.isConfigured;
+  supabase = next.client;
+}
 
 export function isSchemaMissingError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;

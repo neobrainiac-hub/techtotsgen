@@ -10,6 +10,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   fetchOrCreateUserRecord,
+  formatAuthError,
   signOutAccount,
 } from '../services/authService';
 import type { UserPreferences, UserProfile } from '../types/domain';
@@ -23,14 +24,41 @@ interface AuthContextValue {
   isLoading: boolean;
   isConfigured: boolean;
   isRecoverySession: boolean;
+  authError: string | null;
   pendingVerificationEmail: string;
   setPendingVerificationEmail: (email: string) => void;
   clearRecoverySession: () => void;
+  clearAuthError: () => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+export async function initializeAuthSession(params: {
+  getSession: () => Promise<{ data: { session: Session | null }; error?: unknown }>;
+  loadUserRecords: (user: User | null) => Promise<void>;
+  onSession: (session: Session | null) => void;
+  onAuthError: (message: string | null) => void;
+  onFinishLoading: () => void;
+}): Promise<void> {
+  try {
+    const { data, error } = await params.getSession();
+    if (error) {
+      params.onSession(null);
+      params.onAuthError(formatAuthError(error));
+      return;
+    }
+    params.onAuthError(null);
+    params.onSession(data.session ?? null);
+    await params.loadUserRecords(data.session?.user ?? null);
+  } catch (err) {
+    params.onSession(null);
+    params.onAuthError(formatAuthError(err));
+  } finally {
+    params.onFinishLoading();
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { setTheme } = useTheme();
@@ -39,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
   const [isRecoverySession, setIsRecoverySession] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
 
   const loadUserRecords = useCallback(
@@ -46,8 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!activeUser || !isSupabaseConfigured) {
         setProfile(null);
         setPreferences(null);
+        setAuthError(null);
         return;
       }
+      setAuthError(null);
       try {
         const result = await fetchOrCreateUserRecord(activeUser);
         setProfile(result.profile);
@@ -55,9 +86,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (result.preferences?.theme) {
           setTheme(result.preferences.theme);
         }
-      } catch {
+      } catch (err) {
         setProfile(null);
         setPreferences(null);
+        setAuthError(formatAuthError(err));
       }
     },
     [setTheme],
@@ -69,21 +101,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const client = supabase;
     let mounted = true;
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data }) => {
+    void initializeAuthSession({
+      getSession: () => client.auth.getSession(),
+      loadUserRecords: async (activeUser) => {
         if (!mounted) return;
-        setSession(data.session ?? null);
-        await loadUserRecords(data.session?.user ?? null);
+        await loadUserRecords(activeUser);
+      },
+      onSession: (nextSession) => {
+        if (mounted) setSession(nextSession);
+      },
+      onAuthError: (message) => {
+        if (mounted) setAuthError(message);
+      },
+      onFinishLoading: () => {
         if (mounted) setIsLoading(false);
-      })
-      .catch(() => {
-        if (mounted) setIsLoading(false);
-      });
+      },
+    });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(
+    const { data: subscription } = client.auth.onAuthStateChange(
       async (event, nextSession) => {
         if (!mounted) return;
         setSession(nextSession ?? null);
@@ -94,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsRecoverySession(false);
           setProfile(null);
           setPreferences(null);
+          setAuthError(null);
           return;
         }
         await loadUserRecords(nextSession?.user ?? null);
@@ -116,10 +155,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setPreferences(null);
     setIsRecoverySession(false);
+    setAuthError(null);
   }, []);
 
   const clearRecoverySession = useCallback(() => {
     setIsRecoverySession(false);
+  }, []);
+
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
   }, []);
 
   return (
@@ -132,9 +176,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         isConfigured: isSupabaseConfigured,
         isRecoverySession,
+        authError,
         pendingVerificationEmail,
         setPendingVerificationEmail,
         clearRecoverySession,
+        clearAuthError,
         refreshProfile,
         signOut,
       }}

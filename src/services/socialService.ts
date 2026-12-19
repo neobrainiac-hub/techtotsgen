@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   ActivityHighlight,
   AuthorSummary,
@@ -51,18 +51,41 @@ export function formatRelativeTime(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString();
 }
 
+const CONTROL_OR_WHITESPACE_IN_SCHEME_RE = /[\u0000-\u001F\u007F]/;
+
+export function sanitizeExternalHttpUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed || CONTROL_OR_WHITESPACE_IN_SCHEME_RE.test(trimmed)) return null;
+  if (trimmed.startsWith('//')) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    if (!parsed.hostname) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function sanitizeMediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
-  if (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/src/assets/') ||
-    trimmed.startsWith('/assets/')
-  ) {
+  if (!trimmed || CONTROL_OR_WHITESPACE_IN_SCHEME_RE.test(trimmed)) return null;
+
+  if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) {
+    if (trimmed.includes('..') || trimmed.includes('\\') || trimmed.startsWith('//')) {
+      return null;
+    }
     return trimmed;
   }
-  return null;
+
+  return sanitizeExternalHttpUrl(trimmed);
 }
 
 export function parseHashtags(text: string): string[] {
@@ -319,6 +342,10 @@ async function hydratePosts(rows: RawPostRow[], viewerId?: string | null): Promi
       .in('item_id', postIds),
   ]);
 
+  if (reactionsRes.error) throw reactionsRes.error;
+  if (commentsRes.error) throw commentsRes.error;
+  if (savesRes.error) throw savesRes.error;
+
   const likesByPost = new Map<string, number>();
   const viewerLiked = new Set<string>();
   for (const r of reactionsRes.data ?? []) {
@@ -405,10 +432,11 @@ export async function fetchHomeFeed(params: {
 
   let followingIds: string[] = [];
   if (params.filter === 'following' && params.viewerId) {
-    const { data: followRows } = await supabase
+    const { data: followRows, error: followErr } = await supabase
       .from('follows')
       .select('following_id')
       .eq('follower_id', params.viewerId);
+    if (followErr) throw followErr;
     followingIds = (followRows ?? []).map((f) => f.following_id);
     if (followingIds.length === 0) {
       return { posts: [], isLive: true };
@@ -418,11 +446,12 @@ export async function fetchHomeFeed(params: {
   let savedIds: string[] = [];
   if (params.filter === 'saved') {
     if (!params.viewerId) return { posts: [], isLive: true };
-    const { data: savedRows } = await supabase
+    const { data: savedRows, error: savedErr } = await supabase
       .from('saved_items')
       .select('item_id')
       .eq('user_id', params.viewerId)
       .eq('item_type', 'post');
+    if (savedErr) throw savedErr;
     savedIds = (savedRows ?? []).map((s) => s.item_id);
     if (savedIds.length === 0) {
       return { posts: [], isLive: true };
@@ -454,9 +483,6 @@ export async function fetchHomeFeed(params: {
 
   const { data, error } = await query;
   if (error) {
-    if (isSchemaMissingError(error)) {
-      return { posts: PREVIEW_POSTS, isLive: false };
-    }
     throw error;
   }
 
@@ -468,9 +494,12 @@ export async function fetchPostById(
   postId: string,
   viewerId?: string | null,
 ): Promise<{ post: FeedPost | null; isLive: boolean }> {
-  if (!isSupabaseConfigured || !supabase || postId.startsWith('preview-')) {
+  if (!isSupabaseConfigured || !supabase) {
     const match = PREVIEW_POSTS.find((p) => p.id === postId) ?? null;
     return { post: match, isLive: false };
+  }
+  if (postId.startsWith('preview-')) {
+    return { post: null, isLive: true };
   }
 
   const { data, error } = await supabase
@@ -482,10 +511,6 @@ export async function fetchPostById(
     .maybeSingle();
 
   if (error) {
-    if (isSchemaMissingError(error)) {
-      const match = PREVIEW_POSTS.find((p) => p.id === postId) ?? PREVIEW_POSTS[0];
-      return { post: match, isLive: false };
-    }
     throw error;
   }
   if (!data) return { post: null, isLive: true };
@@ -606,6 +631,7 @@ export async function updatePost(
   body: string,
 ): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
+  if (!authorId) throw new Error('Please sign in to edit this post.');
   const { error } = await supabase
     .from('posts')
     .update({
@@ -620,6 +646,7 @@ export async function updatePost(
 
 export async function deletePost(postId: string, authorId: string): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
+  if (!authorId) throw new Error('Please sign in to delete this post.');
   const { error } = await supabase
     .from('posts')
     .delete()
@@ -634,6 +661,7 @@ export async function togglePostReaction(
   currentlyLiked: boolean,
 ): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return !currentlyLiked;
+  if (!userId) throw new Error('Please sign in to react to posts.');
   if (currentlyLiked) {
     const { error } = await supabase
       .from('reactions')
@@ -663,6 +691,7 @@ export async function togglePostBookmark(
   currentlySaved: boolean,
 ): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return !currentlySaved;
+  if (!userId) throw new Error('Please sign in to save posts.');
   if (currentlySaved) {
     const { error } = await supabase
       .from('saved_items')
@@ -808,7 +837,8 @@ export async function fetchTrendingTopics(): Promise<TrendingTopic[]> {
     .order('created_at', { ascending: false })
     .limit(100);
 
-  if (error || !data || data.length === 0) return PREVIEW_TRENDING_TOPICS;
+  if (error) throw error;
+  if (!data || data.length === 0) return [];
 
   const counts = new Map<string, number>();
   for (const row of data) {
@@ -817,10 +847,8 @@ export async function fetchTrendingTopics(): Promise<TrendingTopic[]> {
       if (clean) counts.set(clean, (counts.get(clean) ?? 0) + 1);
     }
   }
-  const sorted = Array.from(counts.entries())
+  return Array.from(counts.entries())
     .map(([tag, postsCount]) => ({ tag, postsCount }))
     .sort((a, b) => b.postsCount - a.postsCount)
     .slice(0, 5);
-
-  return sorted.length > 0 ? sorted : PREVIEW_TRENDING_TOPICS;
 }

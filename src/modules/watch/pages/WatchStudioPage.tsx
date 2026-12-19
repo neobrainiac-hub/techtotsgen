@@ -18,7 +18,7 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import { formatAuthError } from '../../../services/authService';
 import { toggleFollowUser } from '../../../services/discoverService';
-import { formatRelativeTime } from '../../../services/socialService';
+import { formatRelativeTime, sanitizeMediaUrl } from '../../../services/socialService';
 import {
   fetchWatchCatalog,
   formatDuration,
@@ -47,11 +47,35 @@ export function WatchStudioPage() {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<'stem' | 'coding' | 'design' | 'faith' | 'general'>('stem');
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoDurationSeconds, setVideoDurationSeconds] = useState<number | null>(null);
   const [thumbFile, setThumbFile] = useState<File | null>(null);
   const [thumbPreviewUrl, setThumbPreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publishedVideo, setPublishedVideo] = useState<VideoItem | null>(null);
+
+  const probeVideoDuration = useCallback((file: File | null) => {
+    setVideoDurationSeconds(null);
+    if (!file || typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    const cleanup = () => {
+      probe.removeAttribute('src');
+      URL.revokeObjectURL(objectUrl);
+    };
+    probe.onloadedmetadata = () => {
+      const secs = Number.isFinite(probe.duration) ? Math.max(0, Math.round(probe.duration)) : 0;
+      setVideoDurationSeconds(secs);
+      cleanup();
+    };
+    probe.onerror = () => {
+      cleanup();
+    };
+    probe.src = objectUrl;
+  }, []);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -166,7 +190,7 @@ export function WatchStudioPage() {
         thumbnailUrl:
           thumbPreviewUrl ||
           '/src/assets/images/nigerian_watch_coding_1797094461972.jpg',
-        durationSeconds: 320,
+        durationSeconds: videoDurationSeconds ?? 0,
         viewsCount: 1,
         isPublished: true,
         createdAt: new Date().toISOString(),
@@ -178,6 +202,7 @@ export function WatchStudioPage() {
       setTitle('');
       setDescription('');
       setVideoFile(null);
+      setVideoDurationSeconds(null);
       setThumbFile(null);
       return;
     }
@@ -196,6 +221,7 @@ export function WatchStudioPage() {
         category: parsed.data.category,
         videoUrl,
         thumbnailUrl,
+        durationSeconds: videoDurationSeconds ?? 0,
       });
 
       setVideos((prev) => [created, ...prev]);
@@ -203,6 +229,7 @@ export function WatchStudioPage() {
       setTitle('');
       setDescription('');
       setVideoFile(null);
+      setVideoDurationSeconds(null);
       setThumbFile(null);
     } catch (err) {
       setUploadError(formatAuthError(err));
@@ -312,17 +339,21 @@ export function WatchStudioPage() {
                         className="overflow-hidden flex flex-col h-full"
                       >
                         <div className="relative aspect-video bg-light-surface-container dark:bg-dark-surface-container">
-                          {vid.thumbnailUrl ? (
-                            <img
-                              src={vid.thumbnailUrl}
-                              alt={vid.title}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <MaterialIcon name="smart_display" size="xl" />
-                            </div>
-                          )}
+                          {(() => {
+                            const safeThumb = sanitizeMediaUrl(vid.thumbnailUrl);
+                            return safeThumb ? (
+                              <img
+                                src={safeThumb}
+                                alt={vid.title}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <MaterialIcon name="smart_display" size="xl" />
+                              </div>
+                            );
+                          })()}
                           <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-dark-surface-container-lowest/90 text-dark-on-surface font-mono text-mono-sm tabular-nums">
                             {formatDuration(vid.durationSeconds)}
                           </span>
@@ -374,23 +405,33 @@ export function WatchStudioPage() {
               {uploadError && <ErrorBanner title="Upload error" message={uploadError} />}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                <label className="flex flex-col gap-gutter-xs p-gutter-md rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container cursor-pointer hover:border-light-primary dark:hover:border-dark-primary">
+                <label className="flex flex-col gap-gutter-xs p-gutter-md rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer hover:border-light-primary dark:hover:border-dark-primary transition-colors">
                   <div className="flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
                     <MaterialIcon name="movie" size="md" className="text-light-primary dark:text-dark-primary" />
                     <span>Video file (MP4, WebM, MOV · max 50 MB)</span>
                   </div>
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {videoFile ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB)` : 'Choose video file from device'}
+                    {videoFile
+                      ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB${
+                          videoDurationSeconds !== null
+                            ? ` · ${formatDuration(videoDurationSeconds)}`
+                            : ''
+                        })`
+                      : 'Choose video file from device'}
                   </span>
                   <input
                     type="file"
                     accept="video/mp4,video/webm,video/quicktime"
                     className="sr-only"
-                    onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+                    onChange={(e) => {
+                      const picked = e.target.files?.[0] ?? null;
+                      setVideoFile(picked);
+                      probeVideoDuration(picked);
+                    }}
                   />
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs p-gutter-md rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container cursor-pointer hover:border-light-primary dark:hover:border-dark-primary">
+                <label className="flex flex-col gap-gutter-xs p-gutter-md rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer hover:border-light-primary dark:hover:border-dark-primary transition-colors">
                   <div className="flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
                     <MaterialIcon name="image" size="md" className="text-light-primary dark:text-dark-primary" />
                     <span>Cover thumbnail (JPG, PNG, WebP)</span>
@@ -435,7 +476,7 @@ export function WatchStudioPage() {
                         e.target.value as 'stem' | 'coding' | 'design' | 'faith' | 'general',
                       )
                     }
-                    className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                    className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                   >
                     <option value="stem">STEM &amp; Robotics</option>
                     <option value="coding">Coding &amp; Python</option>

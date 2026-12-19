@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { OfflineIndicator } from '../ui';
 import { AppSidebar } from './AppSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { TopUtilityBar } from './TopUtilityBar';
@@ -14,7 +15,7 @@ export function AppShell({ title, primaryAction, rightRail, children }: AppShell
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <div className="min-h-dvh overflow-x-clip flex bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
+    <div className="min-h-dvh overflow-x-clip flex bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface">
       <AppSidebar drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} />
 
       <div className="flex-1 min-w-0 flex flex-col pb-mobile-nav-clearance">
@@ -24,13 +25,13 @@ export function AppShell({ title, primaryAction, rightRail, children }: AppShell
           primaryAction={primaryAction}
         />
 
-        <div className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-lg py-gutter-md sm:py-gutter-lg flex flex-col xl:flex-row gap-gutter-lg items-start">
+        <div className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-gutter-md lg:px-gutter-xl py-gutter-md sm:py-gutter-lg flex flex-col xl:flex-row gap-gutter-lg items-start">
           <main className="w-full min-w-0 xl:flex-1">{children}</main>
 
           {rightRail && (
             <aside
               aria-label="Contextual rail"
-              className="w-full xl:w-[300px] shrink-0 flex flex-col gap-gutter-md xl:sticky xl:top-24"
+              className="w-full xl:w-[310px] shrink-0 flex flex-col gap-gutter-md xl:sticky xl:top-24"
             >
               {rightRail}
             </aside>
@@ -39,6 +40,7 @@ export function AppShell({ title, primaryAction, rightRail, children }: AppShell
       </div>
 
       <MobileBottomNav />
+      <OfflineIndicator />
     </div>
   );
 }

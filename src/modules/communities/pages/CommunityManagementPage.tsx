@@ -61,8 +61,17 @@ export function CommunityManagementPage() {
     void loadManagement();
   }, [loadManagement]);
 
+  const isOwner = isConfigured
+    ? community?.viewerRole === 'owner' || Boolean(user?.id && community?.createdBy === user.id)
+    : community?.viewerRole !== 'moderator';
+  const canManage =
+    !isConfigured ||
+    community?.viewerRole === 'owner' ||
+    community?.viewerRole === 'moderator' ||
+    Boolean(user?.id && community?.createdBy === user.id);
+
   const handleRoleToggle = async (member: CommunityMember) => {
-    if (!community || member.role === 'owner') return;
+    if (!community || member.role === 'owner' || !isOwner) return;
     const nextRole = member.role === 'moderator' ? 'member' : 'moderator';
     setMembers((prev) =>
       prev.map((m) => (m.userId === member.userId ? { ...m, role: nextRole } : m)),
@@ -78,6 +87,7 @@ export function CommunityManagementPage() {
   };
 
   const handleQueueDecision = async (item: ModerationQueueItem, action: 'approve' | 'remove') => {
+    if (!canManage) return;
     setQueue((prev) => prev.filter((q) => q.id !== item.id));
     setStatusMessage(
       action === 'approve'
@@ -99,11 +109,20 @@ export function CommunityManagementPage() {
     key: 'youthSafeOnly' | 'requirePostApproval' | 'isPrivate',
     nextVal: boolean,
   ) => {
-    if (!community) return;
+    if (!community || !canManage) return;
+    const isModeratorAllowed = key === 'youthSafeOnly' || key === 'requirePostApproval';
+    if (!isOwner && !isModeratorAllowed) {
+      setError('Only the community owner can change community privacy or identity settings.');
+      return;
+    }
     setCommunity((prev) => (prev ? { ...prev, [key]: nextVal } : prev));
     if (isConfigured) {
       try {
-        await updateCommunitySettings(community.id, { [key]: nextVal });
+        await updateCommunitySettings(
+          community.id,
+          { [key]: nextVal },
+          isOwner ? 'owner' : community.viewerRole,
+        );
       } catch (err) {
         setError(formatAuthError(err));
         void loadManagement();
@@ -136,6 +155,17 @@ export function CommunityManagementPage() {
             action={
               <Link to="/communities">
                 <Button variant="primary">Browse communities</Button>
+              </Link>
+            }
+          />
+        ) : !canManage ? (
+          <EmptyState
+            icon="lock"
+            title="Moderator access required"
+            description="Only the community owner and appointed moderators can manage members and moderation settings."
+            action={
+              <Link to={`/communities/${community.slug}`}>
+                <Button variant="primary">Return to community</Button>
               </Link>
             }
           />
@@ -183,7 +213,7 @@ export function CommunityManagementPage() {
                         <Badge variant="neutral">Member</Badge>
                       )}
 
-                      {member.role !== 'owner' && (
+                      {isOwner && member.role !== 'owner' && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -221,7 +251,7 @@ export function CommunityManagementPage() {
                   queue.map((item) => (
                     <div
                       key={item.id}
-                      className="p-gutter-sm rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
+                      className="p-gutter-sm rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm"
                     >
                       <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {item.summary}
@@ -280,17 +310,34 @@ export function CommunityManagementPage() {
                   />
                 </label>
 
-                <label className="min-h-[44px] flex items-center justify-between gap-gutter-sm cursor-pointer">
-                  <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                    Private invite-only club
-                  </span>
+                <label
+                  className={`min-h-[44px] flex items-center justify-between gap-gutter-sm ${
+                    isOwner ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                  }`}
+                >
+                  <div className="flex flex-col">
+                    <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                      Private invite-only club
+                    </span>
+                    {!isOwner && (
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Owner-only setting
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="checkbox"
+                    disabled={!isOwner}
                     checked={community.isPrivate}
                     onChange={(e) => handleSettingChange('isPrivate', e.target.checked)}
-                    className="w-4 h-4 shrink-0 rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container"
+                    className="w-4 h-4 shrink-0 rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary-container disabled:opacity-50"
                   />
                 </label>
+                {!isOwner && (
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Privacy, slug, name, description, category, and cover settings are restricted to the community owner.
+                  </p>
+                )}
               </Card>
             </div>
           </div>

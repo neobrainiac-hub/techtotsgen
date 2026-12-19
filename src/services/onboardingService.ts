@@ -166,7 +166,7 @@ export async function saveStep1PersonalInfo(
   }
 
   const displayName = `${payload.firstName.trim()} ${payload.lastName.trim()}`.trim();
-  const { data: updatedProfile, error: profileErr } = await supabase
+  const { error: profileErr } = await supabase
     .from('profiles')
     .update({
       first_name: payload.firstName.trim(),
@@ -175,15 +175,23 @@ export async function saveStep1PersonalInfo(
       date_of_birth: payload.dateOfBirth,
       primary_role: payload.primaryRole,
     })
-    .eq('id', userId)
-    .select('*')
-    .single();
+    .eq('id', userId);
 
   if (profileErr) throw profileErr;
 
+  const { data: ownProfile } = await supabase
+    .rpc('get_own_profile')
+    .maybeSingle();
+
+  const age = calculateAgeFromDob(payload.dateOfBirth);
+  const isMinor =
+    ownProfile && typeof ownProfile === 'object' && 'is_minor' in ownProfile
+      ? Boolean((ownProfile as { is_minor?: unknown }).is_minor)
+      : age === null || age < 18;
+
   // Enforce strict Youth Safeguard privacy defaults when server computes is_minor = true
-  if (updatedProfile?.is_minor) {
-    await supabase
+  if (isMinor) {
+    const { error: prefErr } = await supabase
       .from('user_preferences')
       .upsert(
         {
@@ -193,9 +201,10 @@ export async function saveStep1PersonalInfo(
         },
         { onConflict: 'user_id' },
       );
+    if (prefErr) throw prefErr;
   }
 
-  return updatedProfile;
+  return ownProfile;
 }
 
 export async function checkUsernameAvailability(
@@ -209,6 +218,18 @@ export async function checkUsernameAvailability(
 
   if (!isSupabaseConfigured || !supabase) {
     return { available: true };
+  }
+
+  const { data: rpcAvailable, error: rpcErr } = await supabase.rpc('is_username_available', {
+    p_username: cleaned,
+  });
+
+  if (!rpcErr && typeof rpcAvailable === 'boolean') {
+    return { available: rpcAvailable };
+  }
+
+  if (rpcErr && rpcErr.code !== 'PGRST202') {
+    return { available: false, error: 'Unable to check' };
   }
 
   let query = supabase.from('profiles').select('id').ilike('username', cleaned);
@@ -349,13 +370,11 @@ export async function fetchSuggestedConnections(currentUserId: string): Promise<
   }
 
   const [{ data: profileRows }, { data: communityRows }] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('id, display_name, username, primary_role, bio, avatar_url')
-      .neq('id', currentUserId)
-      .eq('onboarding_completed', true)
-      .in('primary_role', ['mentor', 'creator'])
-      .limit(5),
+    supabase.rpc('get_discoverable_profiles', {
+      p_query: '',
+      p_roles: ['mentor', 'creator'],
+      p_limit: 5,
+    }),
     supabase
       .from('communities')
       .select('id, slug, name, description, youth_safe_only')
@@ -364,15 +383,22 @@ export async function fetchSuggestedConnections(currentUserId: string): Promise<
   ]);
 
   const creators: SuggestedCreator[] =
-    profileRows && profileRows.length > 0
-      ? profileRows.map((r) => ({
-          id: String(r.id),
-          displayName: r.display_name || r.username || 'TechTotsGen Member',
-          username: r.username || 'member',
-          subtitle: r.bio || (r.primary_role === 'mentor' ? 'Verified Mentor' : 'Creator'),
-          avatarUrl: r.avatar_url,
-          isLiveRecord: true,
-        }))
+    Array.isArray(profileRows) && profileRows.length > 0
+      ? profileRows
+          .filter((r: Record<string, unknown>) => String(r.id) !== currentUserId)
+          .map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            displayName: String(r.display_name || r.username || 'TechTotsGen Member'),
+            username: String(r.username || 'member'),
+            subtitle:
+              typeof r.bio === 'string' && r.bio
+                ? r.bio
+                : r.primary_role === 'mentor'
+                  ? 'Verified Mentor'
+                  : 'Creator',
+            avatarUrl: typeof r.avatar_url === 'string' ? r.avatar_url : null,
+            isLiveRecord: true,
+          }))
       : [];
 
   const communities: SuggestedCommunity[] =
@@ -413,16 +439,12 @@ export async function completeOnboardingWorkflow(
   }
 
   if (payload.joinedCommunityIds.length > 0) {
-    const { error: joinErr } = await supabase.from('community_memberships').upsert(
-      payload.joinedCommunityIds.map((communityId) => ({
-        community_id: communityId,
-        user_id: userId,
-        role: 'member',
-        status: 'active',
-      })),
-      { onConflict: 'community_id,user_id' },
-    );
-    if (joinErr) throw joinErr;
+    for (const communityId of payload.joinedCommunityIds) {
+      const { error: joinErr } = await supabase.rpc('join_community', {
+        p_community_id: communityId,
+      });
+      if (joinErr) throw joinErr;
+    }
   }
 
   const { error: prefsErr } = await supabase
