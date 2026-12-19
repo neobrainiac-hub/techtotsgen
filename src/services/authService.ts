@@ -64,7 +64,7 @@ export function formatAuthError(error: unknown): string {
   }
 
   if (isSchemaMissingError(error)) {
-    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 009_social_profile_security_containment.sql in your Supabase SQL Editor, then retry.';
+    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 011_permissions_rls_cycle_and_block_fix.sql in your Supabase SQL Editor, then retry.';
   }
 
   if (msg) {
