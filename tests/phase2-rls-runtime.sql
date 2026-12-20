@@ -150,6 +150,7 @@ begin
   -- Add moderator adult_b & members via admin context for deterministic fixture state
   execute 'reset role';
   perform set_config('request.jwt.claim.role', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '', true);
 
   insert into public.community_memberships (community_id, user_id, role, status)
@@ -162,7 +163,7 @@ begin
 
   -- Seed a safety report for V-22 platform moderator check
   insert into public.reports (reporter_id, target_type, target_id, reason, details, status)
-  values (v_learner, 'user', v_outsider::text, 'Harassment', 'Test report', 'open')
+  values (v_learner, 'user', v_outsider, 'Harassment', 'Test report', 'open')
   returning id into v_report_id;
 
   -- ==========================================================================
@@ -259,7 +260,7 @@ begin
     raise exception 'FAIL V-14: minor escalated platform_role';
   end if;
 
-  -- Minor cannot set dm_permission = 'everyone' or discoverable_profile = true
+  -- Minor cannot set dm_permission = 'everyone'
   v_raised := false;
   begin
     update public.user_preferences set dm_permission = 'everyone' where user_id = v_minor;
@@ -270,22 +271,41 @@ begin
     raise exception 'FAIL V-14: minor bypassed dm_permission youth safeguard';
   end if;
 
+  -- Minor CAN opt into profile discoverability (restriction removed in Migration 012)
   v_raised := false;
   begin
     update public.user_preferences set discoverable_profile = true where user_id = v_minor;
-  exception when raise_exception then
+  exception when others then
     v_raised := true;
   end;
-  if not v_raised then
-    raise exception 'FAIL V-14: minor bypassed discoverable_profile youth safeguard';
+  if v_raised then
+    raise exception 'FAIL V-14: minor discoverability opt-in was blocked';
   end if;
 
-  -- get_discoverable_profiles excludes minor & non-discoverable v_learner, includes v_adult_a
+  select discoverable_profile into v_bool from public.user_preferences where user_id = v_minor;
+  if v_bool is distinct from true then
+    raise exception 'FAIL V-14: minor discoverable_profile preference did not persist';
+  end if;
+
+  -- get_discoverable_profiles includes the opted-in minor and v_adult_a, excludes non-discoverable v_learner
+  execute 'reset role';
+  perform set_config('request.jwt.claim.role', 'anon', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+
   select count(*) into v_count
   from public.get_discoverable_profiles('p2_', null, 20) gp
-  where gp.id in (v_minor, v_learner);
+  where gp.id = v_minor;
+  if v_count <> 1 then
+    raise exception 'FAIL V-14: get_discoverable_profiles omitted opted-in minor profile';
+  end if;
+
+  select count(*) into v_count
+  from public.get_discoverable_profiles('p2_', null, 20) gp
+  where gp.id = v_learner;
   if v_count <> 0 then
-    raise exception 'FAIL V-14: get_discoverable_profiles exposed minor or non-discoverable profile';
+    raise exception 'FAIL V-14: get_discoverable_profiles exposed non-discoverable profile';
   end if;
 
   select count(*) into v_count

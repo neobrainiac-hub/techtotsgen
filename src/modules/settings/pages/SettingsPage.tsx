@@ -501,15 +501,10 @@ export function SettingsPage() {
               <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
                 <ToggleRow
                   label="Discoverable profile"
-                  description={
-                    profile?.isMinor
-                      ? 'Locked off by Youth Safeguard Mode for accounts under 18.'
-                      : 'Allow learners and educators to find your public profile in Discover search.'
-                  }
-                  checked={profile?.isMinor ? false : discoverableProfile}
-                  disabled={savingPrefs || Boolean(profile?.isMinor)}
+                  description="Allow learners and educators to find your public profile in Discover search."
+                  checked={discoverableProfile}
+                  disabled={savingPrefs}
                   onChange={(next) => {
-                    if (profile?.isMinor) return;
                     const prev = discoverableProfile;
                     setDiscoverableProfile(next);
                     void persistPreferences(
