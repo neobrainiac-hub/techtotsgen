@@ -13,9 +13,11 @@ import {
   Tabs,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { formatRecordingTime, useClassroomMedia } from '../../../hooks/useClassroomMedia';
 import { applyOptimisticLiveHand, executeWithRollback } from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
+  endLiveSession,
   fetchClassroomState,
   sendClassroomChatMessage,
   subscribeClassroomChat,
@@ -27,6 +29,10 @@ import type {
   LiveParticipant,
   LiveSessionItem,
 } from '../../../types/domain';
+import { ChatEmojiPicker } from '../components/ChatEmojiPicker';
+import { ClassroomControls } from '../components/ClassroomControls';
+import { ClassroomStage } from '../components/ClassroomStage';
+import { EndCallDialog } from '../components/EndCallDialog';
 
 type ClassroomSidebarTab = 'chat' | 'participants';
 
@@ -35,42 +41,26 @@ export function LiveClassroomPage() {
   const navigate = useNavigate();
   const { user, profile, isConfigured } = useAuth();
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
 
   const [session, setSession] = useState<LiveSessionItem | null>(null);
   const [participants, setParticipants] = useState<LiveParticipant[]>([]);
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mediaNotice, setMediaNotice] = useState<string | null>(null);
 
   const [sidebarTab, setSidebarTab] = useState<ClassroomSidebarTab>('chat');
-  const [micMuted, setMicMuted] = useState(true);
-  const [cameraOn, setCameraOn] = useState(false);
-  const [screenSharing, setScreenSharing] = useState(false);
-  const [recordingActive, setRecordingActive] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
+  const [endDialogOpen, setEndDialogOpen] = useState(false);
+  const [ending, setEnding] = useState(false);
 
-  const stopActiveTracks = useCallback(() => {
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
-      }
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      stopActiveTracks();
-    };
-  }, [stopActiveTracks]);
+  const media = useClassroomMedia({
+    onRecordingReady: (url) => {
+      setSession((prev) => (prev ? { ...prev, recordingUrl: url } : prev));
+    },
+  });
 
   const loadClassroom = useCallback(async () => {
     if (!sessionId) return;
@@ -105,78 +95,6 @@ export function LiveClassroomPage() {
     });
     return unsubscribe;
   }, [sessionId]);
-
-  const handleToggleMic = () => {
-    const nextMuted = !micMuted;
-    setMicMuted(nextMuted);
-    if (streamRef.current) {
-      for (const track of streamRef.current.getAudioTracks()) {
-        track.enabled = !nextMuted;
-      }
-    }
-  };
-
-  const handleToggleCamera = async () => {
-    setMediaNotice(null);
-    if (cameraOn) {
-      stopActiveTracks();
-      setCameraOn(false);
-      setScreenSharing(false);
-      return;
-    }
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setMediaNotice('Camera capture is not available in this browser environment.');
-      return;
-    }
-
-    try {
-      stopActiveTracks();
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: !micMuted,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      setCameraOn(true);
-      setScreenSharing(false);
-    } catch {
-      setMediaNotice('Camera permission was declined or no camera device was detected.');
-    }
-  };
-
-  const handleToggleScreenShare = async () => {
-    setMediaNotice(null);
-    if (screenSharing) {
-      stopActiveTracks();
-      setScreenSharing(false);
-      setCameraOn(false);
-      return;
-    }
-
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      setMediaNotice('Screen sharing is not supported in this browser window.');
-      return;
-    }
-
-    try {
-      stopActiveTracks();
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
-        setScreenSharing(false);
-      });
-      setScreenSharing(true);
-      setCameraOn(false);
-    } catch {
-      setMediaNotice('Screen sharing cancelled.');
-    }
-  };
 
   const handleToggleHand = async () => {
     if (!session) return;
@@ -213,6 +131,22 @@ export function LiveClassroomPage() {
       onError: (err) => {
         setError(formatAuthError(err));
       },
+    });
+  };
+
+  const handleEmojiSelect = (emoji: string) => {
+    const input = chatInputRef.current;
+    if (!input) {
+      setChatInput((prev) => prev + emoji);
+      return;
+    }
+    const start = input.selectionStart ?? chatInput.length;
+    const end = input.selectionEnd ?? chatInput.length;
+    setChatInput(`${chatInput.slice(0, start)}${emoji}${chatInput.slice(end)}`);
+    const caret = start + emoji.length;
+    requestAnimationFrame(() => {
+      input.focus();
+      input.setSelectionRange(caret, caret);
     });
   };
 
@@ -268,9 +202,29 @@ export function LiveClassroomPage() {
     }
   };
 
-  const handleLeaveRoom = () => {
-    stopActiveTracks();
+  const viewerId = user?.id ?? 'preview-current-user';
+  const isHost = session ? session.hostId === viewerId || !isConfigured : false;
+
+  const leaveRoom = () => {
+    media.cleanup();
     navigate('/live');
+  };
+
+  const handleEndForEveryone = async () => {
+    if (!session) return;
+    setEnding(true);
+    try {
+      if (isConfigured && user) {
+        await endLiveSession(session.id, session.recordingUrl);
+      }
+    } catch (err) {
+      setError(formatAuthError(err));
+      setEnding(false);
+      return;
+    }
+    setEnding(false);
+    setEndDialogOpen(false);
+    leaveRoom();
   };
 
   return (
@@ -279,18 +233,28 @@ export function LiveClassroomPage() {
       backLabel="Back to Live"
       rightSlot={
         session && (
-          <div className="hidden sm:flex items-center gap-gutter-xs">
+          <div className="flex items-center gap-gutter-xs">
             <Badge variant={session.status === 'live' ? 'error' : 'neutral'}>
               {session.status === 'live' ? 'LIVE' : session.status.toUpperCase()}
             </Badge>
-            {recordingActive && <Badge variant="error">REC</Badge>}
+            {media.recording && (
+              <Badge variant="error">
+                REC {formatRecordingTime(media.recordingSeconds)}
+              </Badge>
+            )}
           </div>
         )
       }
     >
       <div className="max-w-7xl w-full mx-auto flex flex-col gap-gutter-md">
         {error && <ErrorBanner title="Classroom notice" message={error} onRetry={loadClassroom} />}
-        {mediaNotice && <ErrorBanner title="Media device status" message={mediaNotice} />}
+        {media.notice && (
+          <ErrorBanner
+            title={media.notice.title}
+            message={media.notice.message}
+            onRetry={media.dismissNotice}
+          />
+        )}
 
         {loading ? (
           <LoadingSkeleton rows={5} />
@@ -322,143 +286,47 @@ export function LiveClassroomPage() {
               </div>
 
               <Card surface="low" padding="none" className="overflow-hidden">
-                <div className="relative aspect-video bg-[#0B0F17]">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className={`w-full h-full object-cover ${
-                      cameraOn || screenSharing ? 'block' : 'hidden'
-                    }`}
-                  />
+                <ClassroomStage
+                  session={session}
+                  videoRef={media.videoRef}
+                  cameraOn={media.cameraOn}
+                  screenSharing={media.screenSharing}
+                  micEnabled={media.micEnabled}
+                  recording={media.recording}
+                  recordingSeconds={media.recordingSeconds}
+                />
 
-                  {!cameraOn && !screenSharing && (
-                    <>
-                      {session.thumbnailUrl ? (
-                        <img
-                          src={session.thumbnailUrl}
-                          alt={session.title}
-                          className="w-full h-full object-cover opacity-90"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <MaterialIcon
-                            name="podcasts"
-                            size="xl"
-                            className="text-dark-primary"
-                          />
-                        </div>
-                      )}
-
-                      <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded-xl bg-[#0B0F17]/90 backdrop-blur-sm border border-white/10 text-white">
-                        <div className="flex items-center gap-gutter-xs min-w-0">
-                          <Avatar
-                            src={session.host.avatarUrl}
-                            name={session.host.displayName}
-                            size="sm"
-                          />
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-label text-label-md truncate">
-                              {session.host.displayName} (Host stage)
-                            </span>
-                            <span className="font-body text-body-sm text-slate-300 truncate">
-                              {screenSharing ? 'Presenting screen' : 'Presenting workshop slide stage'}
-                            </span>
-                          </div>
-                        </div>
-                        <Badge variant="neutral">
-                          {micMuted ? 'Mic muted' : 'Mic live'}
-                        </Badge>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {!cameraOn && !screenSharing && (
-                  <div className="sm:hidden flex items-center justify-between gap-gutter-sm px-gutter-md py-2 bg-light-surface-container dark:bg-dark-surface-container border-t border-light-outline-variant dark:border-dark-outline-variant">
-                    <div className="flex items-center gap-gutter-xs min-w-0">
-                      <Avatar
-                        src={session.host.avatarUrl}
-                        name={session.host.displayName}
-                        size="sm"
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                          {session.host.displayName}
-                        </span>
-                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                          Host stage
-                        </span>
-                      </div>
-                    </div>
-                    <Badge variant="neutral">{micMuted ? 'Mic muted' : 'Mic live'}</Badge>
-                  </div>
-                )}
-
-                {/* Bottom Controls Toolbar */}
-                <div className="p-gutter-sm sm:p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <div className="flex flex-wrap items-center gap-gutter-xs">
-                    <Button
-                      type="button"
-                      variant={micMuted ? 'secondary' : 'primary'}
-                      size="sm"
-                      onClick={handleToggleMic}
-                    >
-                      <MaterialIcon name={micMuted ? 'mic_off' : 'mic'} size="sm" />
-                      <span>{micMuted ? 'Unmute' : 'Mute'}</span>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant={cameraOn ? 'primary' : 'secondary'}
-                      size="sm"
-                      onClick={() => void handleToggleCamera()}
-                    >
-                      <MaterialIcon
-                        name={cameraOn ? 'videocam' : 'videocam_off'}
-                        size="sm"
-                      />
-                      <span>{cameraOn ? 'Stop video' : 'Start video'}</span>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant={screenSharing ? 'primary' : 'secondary'}
-                      size="sm"
-                      onClick={() => void handleToggleScreenShare()}
-                    >
-                      <MaterialIcon name="present_to_all" size="sm" />
-                      <span>{screenSharing ? 'Stop sharing' : 'Share screen'}</span>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant={recordingActive ? 'danger' : 'secondary'}
-                      size="sm"
-                      onClick={() => setRecordingActive((prev) => !prev)}
-                    >
-                      <MaterialIcon name="radio_button_checked" size="sm" />
-                      <span>{recordingActive ? 'Stop record' : 'Record'}</span>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant={handRaised ? 'primary' : 'secondary'}
-                      size="sm"
-                      onClick={() => void handleToggleHand()}
-                    >
-                      <MaterialIcon name="front_hand" size="sm" />
-                      <span>{handRaised ? 'Lower hand' : 'Raise hand'}</span>
-                    </Button>
-                  </div>
-
-                  <Button type="button" variant="danger" size="sm" onClick={handleLeaveRoom}>
-                    <MaterialIcon name="call_end" size="sm" />
-                    <span>Leave room</span>
-                  </Button>
-                </div>
+                <ClassroomControls
+                  micEnabled={media.micEnabled}
+                  cameraOn={media.cameraOn}
+                  screenSharing={media.screenSharing}
+                  recording={media.recording}
+                  recordingSeconds={media.recordingSeconds}
+                  handRaised={handRaised}
+                  onToggleMic={() => void media.toggleMic()}
+                  onToggleCamera={() => void media.toggleCamera()}
+                  onToggleScreenShare={() => void media.toggleScreenShare()}
+                  onToggleRecording={media.toggleRecording}
+                  onToggleHand={() => void handleToggleHand()}
+                  onEndCall={() => setEndDialogOpen(true)}
+                />
               </Card>
+
+              {media.recordingUrl && (
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container">
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Recording saved to your downloads.
+                  </span>
+                  <a
+                    href={media.recordingUrl}
+                    download="live-recording.webm"
+                    className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                  >
+                    <MaterialIcon name="download" size="sm" />
+                    Download again
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Right Panel: Chat & Participants */}
@@ -509,8 +377,12 @@ export function LiveClassroomPage() {
                       )}
                     </div>
 
-                    <form onSubmit={handleSendChat} className="flex gap-1.5 pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                    <form
+                      onSubmit={handleSendChat}
+                      className="flex items-center gap-1.5 pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant"
+                    >
                       <input
+                        ref={chatInputRef}
                         type="text"
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
@@ -518,6 +390,7 @@ export function LiveClassroomPage() {
                         aria-label="Classroom chat message"
                         className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base sm:text-body-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                       />
+                      <ChatEmojiPicker onSelect={handleEmojiSelect} />
                       <Button
                         type="submit"
                         variant="primary"
@@ -565,6 +438,20 @@ export function LiveClassroomPage() {
           </div>
         )}
       </div>
+
+      <EndCallDialog
+        open={endDialogOpen}
+        isHost={isHost}
+        onCancel={() => setEndDialogOpen(false)}
+        onLeave={leaveRoom}
+        onEndForEveryone={() => void handleEndForEveryone()}
+      />
+
+      {ending && (
+        <span className="sr-only" role="status">
+          Ending the call…
+        </span>
+      )}
     </FocusedShell>
   );
 }
