@@ -74,7 +74,7 @@ export function SignUpPage() {
   };
 
   return (
-    <AuthShell backTo="/" backLabel="Back to home">
+    <AuthShell backTo="/" backLabel="Back to welcome">
       <div className="w-full max-w-xl p-gutter-md sm:p-gutter-xl rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md flex flex-col gap-gutter-lg">
         <div className="flex items-center gap-gutter-md">
           <img

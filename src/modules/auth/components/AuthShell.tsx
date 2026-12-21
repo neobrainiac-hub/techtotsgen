@@ -11,7 +11,7 @@ interface AuthShellProps {
 
 export function AuthShell({
   backTo = '/',
-  backLabel = 'Back to home',
+  backLabel = 'Back to welcome',
   children,
 }: AuthShellProps) {
   return (

@@ -96,7 +96,7 @@ export function SignInPage() {
   };
 
   return (
-    <AuthShell backTo="/" backLabel="Back to home">
+    <AuthShell backTo="/" backLabel="Back to welcome">
       <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md">
         {/* Left Welcome Brand Panel */}
         <div className="lg:col-span-5 p-gutter-md sm:p-gutter-xl bg-light-surface-container-low dark:bg-dark-surface-container border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-lg sm:gap-gutter-xl">

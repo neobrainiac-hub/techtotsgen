@@ -133,7 +133,7 @@ export function ModuleFoundationPage({
           description="The Phase 3 navigation shell, theme tokens, and route structure are ready. Live records and interactive workflows will be wired in the scheduled phase."
           action={
             <Link to="/">
-              <Button variant="secondary">Return to public landing</Button>
+              <Button variant="secondary">Return to welcome</Button>
             </Link>
           }
         />
@@ -143,7 +143,7 @@ export function ModuleFoundationPage({
 
   if (shell === 'focused') {
     return (
-      <FocusedShell backTo="/" backLabel="Public landing">
+      <FocusedShell backTo="/" backLabel="Welcome">
         <div className="max-w-4xl w-full mx-auto">{content}</div>
       </FocusedShell>
     );
