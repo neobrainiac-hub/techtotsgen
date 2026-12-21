@@ -69,6 +69,8 @@ export interface NavItem {
   badgeCount?: number;
   isLiveIndicator?: boolean;
   group: 'primary' | 'explore' | 'account';
+  /** Included in the compact authenticated mobile navigation bar. */
+  mobilePrimary?: boolean;
 }
 
 export interface RouteModuleMeta {

@@ -83,7 +83,7 @@ test('Phase 2 aligned services and UI enforce V-12 through V-16, V-21, and V-22 
   const authSvc = fs.readFileSync(path.join(REPO_ROOT, 'src/services/authService.ts'), 'utf8');
   assert.match(authSvc, /rpc\('get_own_profile'\)/);
   assert.match(authSvc, /discoverable_profile:\s*isMinor\s*\?\s*false\s*:\s*true/);
-  assert.match(authSvc, /009_social_profile_security_containment\.sql/);
+  assert.match(authSvc, /011_permissions_rls_cycle_and_block_fix\.sql/);
 
   const onboardingSvc = fs.readFileSync(
     path.join(REPO_ROOT, 'src/services/onboardingService.ts'),
@@ -139,7 +139,48 @@ test('Phase 2 aligned services and UI enforce V-12 through V-16, V-21, and V-22 
     path.join(REPO_ROOT, 'src/modules/settings/pages/SettingsPage.tsx'),
     'utf8',
   );
-  assert.match(settingsPage, /disabled=\{savingPrefs\s*\|\|\s*Boolean\(profile\?\.isMinor\)\}/);
+  assert.equal(
+    /disabled=\{savingPrefs\s*\|\|\s*Boolean\(profile\?\.isMinor\)\}/.test(settingsPage),
+    false,
+    'Discoverability toggle must not be locked for minor accounts',
+  );
+  assert.match(settingsPage, /checked=\{discoverableProfile\}/);
+});
+
+test('static migration 012 checks: minor discoverability restriction removed while DM safeguard stays', () => {
+  const migration012Path = path.join(
+    REPO_ROOT,
+    'supabase/migrations/012_remove_minor_discoverability_restriction.sql',
+  );
+  assert.equal(fs.existsSync(migration012Path), true, 'Migration 012 file must exist');
+  const sql = fs.readFileSync(migration012Path, 'utf8');
+  const sqlNoComments = sql.replace(/--.*$/gm, '');
+
+  assert.equal(
+    /requires minor profiles to remain non-discoverable/i.test(sqlNoComments),
+    false,
+    'Migration 012 must not restore the minor non-discoverable exception',
+  );
+  assert.match(sqlNoComments, /create\s+or\s+replace\s+function\s+public\.guard_user_preferences/i);
+  assert.match(sqlNoComments, /Youth Safeguard Mode does not permit direct messages from everyone/i);
+  assert.match(sqlNoComments, /create\s+or\s+replace\s+function\s+public\.sync_minor_user_preferences/i);
+  assert.match(sqlNoComments, /create\s+or\s+replace\s+function\s+public\.get_discoverable_profiles/i);
+  assert.equal(
+    /p\.is_minor\s*=\s*false/i.test(sqlNoComments),
+    false,
+    'Discoverable profiles RPC must not exclude minors',
+  );
+
+  const secDefBlocks = sqlNoComments.split(/security\s+definer/gi);
+  assert.ok(secDefBlocks.length > 1, 'Expected SECURITY DEFINER functions in migration 012');
+  for (let i = 1; i < secDefBlocks.length; i += 1) {
+    const headerWindow = secDefBlocks[i].slice(0, 140);
+    assert.match(
+      headerWindow,
+      /set\s+search_path\s*=\s*pg_catalog,\s*public\b/i,
+      `SECURITY DEFINER function #${i} in Migration 012 must declare safe search_path`,
+    );
+  }
 });
 
 test('static migration 009 checks: V-12 through V-16, V-21, V-22 triggers, policies, column revokes & safe search_path', () => {

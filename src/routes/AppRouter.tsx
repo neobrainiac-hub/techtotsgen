@@ -30,7 +30,7 @@ import { OnboardingProfilePage } from '../modules/onboarding/pages/OnboardingPro
 import { ProfilePage } from '../modules/profile/pages/ProfilePage';
 import { ProjectWorkspacePage } from '../modules/projects/pages/ProjectWorkspacePage';
 import { ProjectsHubPage } from '../modules/projects/pages/ProjectsHubPage';
-import { PublicLandingPage } from '../modules/public/PublicLandingPage';
+import { WelcomePage } from '../modules/public/WelcomePage';
 import { ResourcesHubPage } from '../modules/resources/pages/ResourcesHubPage';
 import { SettingsPage } from '../modules/settings/pages/SettingsPage';
 import { SupportPage } from '../modules/support/pages/SupportPage';
@@ -41,7 +41,7 @@ import { GuestOnlyRoute, RequireAuth } from './RouteGuards';
 
 function NotFoundPage() {
   return (
-    <FocusedShell backTo="/" backLabel="Public landing">
+    <FocusedShell backTo="/" backLabel="Welcome">
       <div className="max-w-md mx-auto text-center flex flex-col items-center gap-gutter-md">
         <h1 className="font-headline text-headline-lg">Page not found</h1>
         <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -49,7 +49,7 @@ function NotFoundPage() {
         </p>
         <div className="flex items-center gap-gutter-sm">
           <Link to="/">
-            <Button variant="primary">Go to landing</Button>
+            <Button variant="primary">Go to welcome</Button>
           </Link>
           <Link to="/home">
             <Button variant="secondary">Open workspace</Button>
@@ -64,8 +64,15 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Landing */}
-        <Route path="/" element={<PublicLandingPage />} />
+        {/* Welcome (unauthenticated entry) */}
+        <Route
+          path="/"
+          element={
+            <GuestOnlyRoute>
+              <WelcomePage />
+            </GuestOnlyRoute>
+          }
+        />
 
         {/* Authentication */}
         <Route
@@ -130,12 +137,40 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
-        <Route path="/posts/:postId" element={<PostDetailPage />} />
-        <Route path="/discover" element={<DiscoverPage />} />
+        <Route
+          path="/posts/:postId"
+          element={
+            <RequireAuth>
+              <PostDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/discover"
+          element={
+            <RequireAuth>
+              <DiscoverPage />
+            </RequireAuth>
+          }
+        />
 
         {/* Communities */}
-        <Route path="/communities" element={<CommunitiesDirectoryPage />} />
-        <Route path="/communities/:slug" element={<CommunityDetailPage />} />
+        <Route
+          path="/communities"
+          element={
+            <RequireAuth>
+              <CommunitiesDirectoryPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/communities/:slug"
+          element={
+            <RequireAuth>
+              <CommunityDetailPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/communities/:slug/manage"
           element={
@@ -146,7 +181,14 @@ export function AppRouter() {
         />
 
         {/* Watch, Messages & Live */}
-        <Route path="/watch" element={<WatchHomePage />} />
+        <Route
+          path="/watch"
+          element={
+            <RequireAuth>
+              <WatchHomePage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/watch/studio"
           element={
@@ -155,7 +197,14 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
-        <Route path="/watch/:videoId" element={<WatchPlayerPage />} />
+        <Route
+          path="/watch/:videoId"
+          element={
+            <RequireAuth>
+              <WatchPlayerPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/messages"
           element={
@@ -172,15 +221,64 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
-        <Route path="/live" element={<LiveDashboardPage />} />
-        <Route path="/live/:sessionId" element={<LiveClassroomPage />} />
+        <Route
+          path="/live"
+          element={
+            <RequireAuth>
+              <LiveDashboardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/live/:sessionId"
+          element={
+            <RequireAuth>
+              <LiveClassroomPage />
+            </RequireAuth>
+          }
+        />
 
         {/* Events, Arcade & Projects */}
-        <Route path="/events" element={<EventsHubPage />} />
-        <Route path="/events/:eventId" element={<EventDetailPage />} />
-        <Route path="/arcade" element={<ArcadeHubPage />} />
-        <Route path="/arcade/play/:gameSlug" element={<ArcadePlayPage />} />
-        <Route path="/arcade/lobby/:lobbyId" element={<ArcadeLobbyPage />} />
+        <Route
+          path="/events"
+          element={
+            <RequireAuth>
+              <EventsHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/events/:eventId"
+          element={
+            <RequireAuth>
+              <EventDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/arcade"
+          element={
+            <RequireAuth>
+              <ArcadeHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/arcade/play/:gameSlug"
+          element={
+            <RequireAuth>
+              <ArcadePlayPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/arcade/lobby/:lobbyId"
+          element={
+            <RequireAuth>
+              <ArcadeLobbyPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/projects"
           element={
@@ -199,10 +297,38 @@ export function AppRouter() {
         />
 
         {/* Bible & Resources */}
-        <Route path="/bible" element={<BibleHubPage />} />
-        <Route path="/bible/plans" element={<BiblePlansPage />} />
-        <Route path="/bible/read/:book/:chapter" element={<BibleReaderPage />} />
-        <Route path="/resources" element={<ResourcesHubPage />} />
+        <Route
+          path="/bible"
+          element={
+            <RequireAuth>
+              <BibleHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bible/plans"
+          element={
+            <RequireAuth>
+              <BiblePlansPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bible/read/:book/:chapter"
+          element={
+            <RequireAuth>
+              <BibleReaderPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/resources"
+          element={
+            <RequireAuth>
+              <ResourcesHubPage />
+            </RequireAuth>
+          }
+        />
 
         {/* Profile, Settings & Support */}
         <Route
@@ -213,7 +339,14 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
-        <Route path="/profile/:username" element={<ProfilePage />} />
+        <Route
+          path="/profile/:username"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/settings"
           element={

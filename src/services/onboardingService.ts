@@ -189,7 +189,7 @@ export async function saveStep1PersonalInfo(
       ? Boolean((ownProfile as { is_minor?: unknown }).is_minor)
       : age === null || age < 18;
 
-  // Enforce strict Youth Safeguard privacy defaults when server computes is_minor = true
+  // Apply the Youth Safeguard DM default when server computes is_minor = true
   if (isMinor) {
     const { error: prefErr } = await supabase
       .from('user_preferences')
@@ -197,7 +197,6 @@ export async function saveStep1PersonalInfo(
         {
           user_id: userId,
           dm_permission: 'followers',
-          discoverable_profile: false,
         },
         { onConflict: 'user_id' },
       );

@@ -74,19 +74,21 @@ export function SignUpPage() {
   };
 
   return (
-    <AuthShell backTo="/" backLabel="Back to home">
-      <div className="w-full max-w-xl p-gutter-md sm:p-gutter-xl rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md flex flex-col gap-gutter-lg">
-        <div className="flex items-center gap-gutter-md">
-          <img
-            src="/assets/aistudio/screen_8b224fba.jpeg"
-            alt="TechTots official logo"
-            className="w-12 h-12 object-contain rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface p-0.5 shrink-0 shadow-xs"
-          />
-          <div className="flex flex-col">
-            <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+    <AuthShell backTo="/" backLabel="Back to welcome">
+      <div className="glass-panel w-full max-w-xl p-6 sm:p-8 rounded-[28px] flex flex-col gap-5">
+        <div className="flex flex-col items-center text-center gap-3">
+          <div className="rounded-[22px] border border-white/70 bg-white/70 p-1.5 shadow-[0_18px_45px_-24px_rgba(37,99,235,0.75)] dark:border-white/10 dark:bg-white/5">
+            <img
+              src="/assets/aistudio/screen_8b224fba.jpeg"
+              alt="TechTots official logo"
+              className="h-16 w-16 rounded-[18px] object-contain sm:h-20 sm:w-20"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h1 className="font-display text-[clamp(1.75rem,1.2rem+2.5vw,2.35rem)] font-extrabold leading-tight tracking-[-0.035em] text-balance">
               Create your account
             </h1>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-headline text-title-sm font-semibold text-light-primary dark:text-dark-primary">
               Sparking Curiosity, Building the Future.
             </p>
           </div>
@@ -104,7 +106,7 @@ export function SignUpPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Jordan Cole"
-              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
+              className="w-full min-w-0 min-h-[48px] px-4 py-2.5 rounded-2xl bg-white/70 dark:bg-white/5 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-white/70 dark:border-white/10 backdrop-blur-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md transition-colors"
             />
           </label>
 
@@ -119,7 +121,7 @@ export function SignUpPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="jordan.cole@techtotsgen.org"
-              className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
+              className="w-full min-w-0 min-h-[48px] px-4 py-2.5 rounded-2xl bg-white/70 dark:bg-white/5 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-white/70 dark:border-white/10 backdrop-blur-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md transition-colors"
             />
           </label>
 
@@ -140,7 +142,7 @@ export function SignUpPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
-                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] pl-gutter-md pr-10 py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
+                className="w-full min-w-0 min-h-[48px] pl-4 pr-10 py-2.5 rounded-2xl bg-white/70 dark:bg-white/5 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-white/70 dark:border-white/10 backdrop-blur-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md transition-colors"
               />
               <button
                 type="button"
@@ -201,12 +203,17 @@ export function SignUpPage() {
             </div>
           )}
 
-          <Button type="submit" variant="primary" disabled={submitting} className="w-full">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={submitting}
+            className="w-full min-h-[48px] rounded-full shadow-[0_14px_34px_-16px_rgba(37,99,235,0.85)]"
+          >
             {submitting ? 'Creating account...' : 'Create account'}
           </Button>
         </form>
 
-        <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+        <div className="pt-4 border-t border-white/60 dark:border-white/10 flex items-center justify-center gap-2">
           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Already registered?
           </span>

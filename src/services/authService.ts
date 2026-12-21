@@ -330,20 +330,19 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
     const firstName = parts[0] || '';
     const lastName = parts.slice(1).join(' ');
 
+    // Use a plain INSERT: ON CONFLICT DO UPDATE on first_name/last_name is
+    // rejected because those columns are hidden from client SELECT grants.
     const { error: insertErr } = await supabase
       .from('profiles')
-      .upsert(
-        {
-          id: user.id,
-          first_name: firstName,
-          last_name: lastName,
-          display_name: fullName,
-          onboarding_completed: false,
-        },
-        { onConflict: 'id' },
-      );
+      .insert({
+        id: user.id,
+        first_name: firstName,
+        last_name: lastName,
+        display_name: fullName,
+        onboarding_completed: false,
+      });
 
-    if (insertErr) throw insertErr;
+    if (insertErr && insertErr.code !== '23505') throw insertErr;
 
     const { data: reloadedOwn, error: reloadErr } = await supabase
       .rpc('get_own_profile')
