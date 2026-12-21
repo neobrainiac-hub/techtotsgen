@@ -11,4 +11,5 @@ export * from './PWAInstallButton';
 export * from './StateViews';
 export * from './Tabs';
 export * from './ThemeToggle';
+export * from './UnreadBadge';
 

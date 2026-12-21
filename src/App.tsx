@@ -4,6 +4,7 @@
  */
 import { SplashScreen } from './components/ui/SplashScreen';
 import { AuthProvider } from './contexts/AuthContext';
+import { NotificationCenterProvider } from './contexts/NotificationCenterContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AppRouter } from './routes/AppRouter';
 
@@ -11,8 +12,10 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <SplashScreen />
-        <AppRouter />
+        <NotificationCenterProvider>
+          <SplashScreen />
+          <AppRouter />
+        </NotificationCenterProvider>
       </AuthProvider>
     </ThemeProvider>
   );

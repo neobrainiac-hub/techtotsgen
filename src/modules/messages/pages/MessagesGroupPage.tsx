@@ -12,6 +12,11 @@ import {
   MaterialIcon,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useNotificationCenter } from '../../../contexts/NotificationCenterContext';
+import {
+  markConversationNotificationsRead,
+  markConversationRead,
+} from '../../../services/notificationsService';
 import {
   applyOptimisticGroupApproval,
   applyOptimisticGroupMuted,
@@ -31,6 +36,7 @@ import type { ConversationSummary, DirectMessageItem } from '../../../types/doma
 export function MessagesGroupPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const { user, profile, isConfigured } = useAuth();
+  const { refresh: refreshNotifications } = useNotificationCenter();
 
   const [conversation, setConversation] = useState<ConversationSummary | null>(null);
   const [messages, setMessages] = useState<DirectMessageItem[]>([]);
@@ -38,6 +44,18 @@ export function MessagesGroupPage() {
   const [error, setError] = useState<string | null>(null);
   const [messageInput, setMessageInput] = useState('');
   const [sending, setSending] = useState(false);
+
+  const markGroupRead = useCallback(() => {
+    if (!conversationId || !isConfigured || !user || conversationId.startsWith('preview-')) {
+      return;
+    }
+    void markConversationRead(conversationId, user.id)
+      .then(() => markConversationNotificationsRead(user.id, conversationId))
+      .then(() => refreshNotifications())
+      .catch(() => {
+        // Read receipts are best-effort; never block the group stream.
+      });
+  }, [conversationId, isConfigured, user, refreshNotifications]);
 
   const loadGroup = useCallback(async () => {
     if (!conversationId) return;
@@ -54,12 +72,13 @@ export function MessagesGroupPage() {
         null;
       setConversation(match);
       setMessages(msgRes);
+      markGroupRead();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setLoading(false);
     }
-  }, [conversationId, user?.id]);
+  }, [conversationId, user?.id, markGroupRead]);
 
   useEffect(() => {
     void loadGroup();
@@ -71,9 +90,10 @@ export function MessagesGroupPage() {
       setMessages((prev) =>
         prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
       );
+      markGroupRead();
     });
     return unsubscribe;
-  }, [conversationId]);
+  }, [conversationId, markGroupRead]);
 
   const handleSend = async (e: FormEvent) => {
     e.preventDefault();

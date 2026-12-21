@@ -23,6 +23,7 @@ import { LiveClassroomPage } from '../modules/live/pages/LiveClassroomPage';
 import { LiveDashboardPage } from '../modules/live/pages/LiveDashboardPage';
 import { MessagesGroupPage } from '../modules/messages/pages/MessagesGroupPage';
 import { MessagesInboxPage } from '../modules/messages/pages/MessagesInboxPage';
+import { NotificationsPage } from '../modules/notifications/pages/NotificationsPage';
 import { OnboardingConnectPage } from '../modules/onboarding/pages/OnboardingConnectPage';
 import { OnboardingIdentityPage } from '../modules/onboarding/pages/OnboardingIdentityPage';
 import { OnboardingPreferencesPage } from '../modules/onboarding/pages/OnboardingPreferencesPage';
@@ -218,6 +219,14 @@ export function AppRouter() {
           element={
             <RequireAuth>
               <MessagesGroupPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <RequireAuth>
+              <NotificationsPage />
             </RequireAuth>
           }
         />

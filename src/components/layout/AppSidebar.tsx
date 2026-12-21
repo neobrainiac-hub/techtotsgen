@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotificationCenter } from '../../contexts/NotificationCenterContext';
 import { APP_NAV_ITEMS } from './navigationConfig';
-import { Avatar, BrandLogo, Button, MaterialIcon } from '../ui';
+import { Avatar, BrandLogo, Button, MaterialIcon, UnreadBadge } from '../ui';
 
 interface AppSidebarProps {
   drawerOpen: boolean;
@@ -12,6 +13,7 @@ interface AppSidebarProps {
 function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
   const { user, profile, isConfigured, signOut } = useAuth();
+  const { unreadMessages } = useNotificationCenter();
   const [signingOut, setSigningOut] = useState(false);
 
   const primary = APP_NAV_ITEMS.filter((i) => i.group === 'primary');
@@ -72,6 +74,9 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
                     }
                   />
                   <span>{item.label}</span>
+                  {item.id === 'messages' && (
+                    <UnreadBadge count={unreadMessages} className="ml-auto" />
+                  )}
                 </>
               )}
             </NavLink>

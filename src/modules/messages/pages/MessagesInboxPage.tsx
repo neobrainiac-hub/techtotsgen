@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
 import {
   Avatar,
@@ -16,7 +16,12 @@ import {
   Textarea,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useNotificationCenter } from '../../../contexts/NotificationCenterContext';
 import { formatAuthError } from '../../../services/authService';
+import {
+  markConversationNotificationsRead,
+  markConversationRead,
+} from '../../../services/notificationsService';
 import {
   createGroupConversation,
   createGroupSchema,
@@ -36,7 +41,10 @@ type ComposeMode = 'dm' | 'group';
 
 export function MessagesInboxPage() {
   const { user, profile, isConfigured } = useAuth();
+  const { refresh: refreshNotifications } = useNotificationCenter();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedConversationId = searchParams.get('conversation');
 
   const [folder, setFolder] = useState<InboxFolder>('direct');
   const [searchQuery, setSearchQuery] = useState('');
@@ -66,19 +74,33 @@ export function MessagesInboxPage() {
     try {
       const res = await fetchConversationsInbox(user?.id ?? null);
       setConversations(res.conversations);
+      const requested = requestedConversationId
+        ? res.conversations.find((c) => c.id === requestedConversationId) ?? null
+        : null;
       setSelectedId((prev) => {
+        if (requested) return requested.id;
         if (prev && res.conversations.some((c) => c.id === prev)) return prev;
         const firstAccepted = res.conversations.find(
           (c) => c.viewerRequestStatus === 'accepted',
         );
         return firstAccepted?.id ?? res.conversations[0]?.id ?? null;
       });
+      if (requested) {
+        setFolder(
+          requested.viewerRequestStatus === 'pending'
+            ? 'requests'
+            : requested.type === 'group'
+              ? 'groups'
+              : 'direct',
+        );
+        setMobileView('thread');
+      }
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setLoadingInbox(false);
     }
-  }, [user?.id]);
+  }, [user?.id, requestedConversationId]);
 
   useEffect(() => {
     void loadInbox();
@@ -126,6 +148,19 @@ export function MessagesInboxPage() {
     [conversations, selectedId],
   );
 
+  const markThreadRead = useCallback(
+    (conversationId: string) => {
+      if (!isConfigured || !user || conversationId.startsWith('preview-')) return;
+      void markConversationRead(conversationId, user.id)
+        .then(() => markConversationNotificationsRead(user.id, conversationId))
+        .then(() => refreshNotifications())
+        .catch(() => {
+          // Read receipts are best-effort; never block the thread.
+        });
+    },
+    [isConfigured, user, refreshNotifications],
+  );
+
   useEffect(() => {
     if (!selectedId) {
       setMessages([]);
@@ -134,6 +169,7 @@ export function MessagesInboxPage() {
 
     let mounted = true;
     setLoadingThread(true);
+    markThreadRead(selectedId);
     fetchConversationMessages(selectedId)
       .then((rows) => {
         if (mounted) setMessages(rows);
@@ -160,13 +196,14 @@ export function MessagesInboxPage() {
             : c,
         ),
       );
+      markThreadRead(incoming.conversationId);
     });
 
     return () => {
       mounted = false;
       unsubscribe();
     };
-  }, [selectedId]);
+  }, [selectedId, markThreadRead]);
 
   const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault();
