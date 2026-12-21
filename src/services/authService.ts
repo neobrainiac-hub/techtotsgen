@@ -1,4 +1,4 @@
-import type { User } from '@supabase/supabase-js';
+import type { PasskeyListItem, User } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
@@ -64,7 +64,7 @@ export function formatAuthError(error: unknown): string {
   }
 
   if (isSchemaMissingError(error)) {
-    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 009_social_profile_security_containment.sql in your Supabase SQL Editor, then retry.';
+    return 'Your Supabase tables are not initialized yet. Run supabase/migrations/001_initial_schema.sql through 011_permissions_rls_cycle_and_block_fix.sql in your Supabase SQL Editor, then retry.';
   }
 
   if (msg) {
@@ -227,6 +227,68 @@ export async function signOutAccount() {
   if (!isSupabaseConfigured || !supabase) return;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
+}
+
+export function isPasskeySupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.PublicKeyCredential !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.credentials !== 'undefined'
+  );
+}
+
+function formatPasskeyError(error: unknown): string {
+  const name =
+    typeof error === 'object' && error !== null && 'name' in error
+      ? String((error as { name?: unknown }).name ?? '')
+      : '';
+  if (name === 'NotAllowedError') {
+    return 'The passkey prompt was cancelled or timed out. Please try again.';
+  }
+  if (name === 'InvalidStateError') {
+    return 'This device already has a passkey registered for your account.';
+  }
+  return formatAuthError(error);
+}
+
+export async function signInWithPasskey() {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  if (!isPasskeySupported()) {
+    throw new Error('This browser does not support passkeys.');
+  }
+  const { data, error } = await supabase.auth.signInWithPasskey();
+  if (error) throw new Error(formatPasskeyError(error));
+  return data;
+}
+
+export async function registerPasskey(): Promise<PasskeyListItem | null> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  if (!isPasskeySupported()) {
+    throw new Error('This browser does not support passkeys.');
+  }
+  const { data, error } = await supabase.auth.registerPasskey();
+  if (error) throw new Error(formatPasskeyError(error));
+  return (data as PasskeyListItem | null) ?? null;
+}
+
+export async function listAccountPasskeys(): Promise<PasskeyListItem[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase.auth.passkey.list();
+  if (error) throw new Error(formatPasskeyError(error));
+  return data ?? [];
+}
+
+export async function deleteAccountPasskey(passkeyId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const { error } = await supabase.auth.passkey.delete({ passkeyId });
+  if (error) throw new Error(formatPasskeyError(error));
 }
 
 export async function fetchOrCreateUserRecord(user: User): Promise<{

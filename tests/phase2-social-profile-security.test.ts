@@ -83,7 +83,7 @@ test('Phase 2 aligned services and UI enforce V-12 through V-16, V-21, and V-22 
   const authSvc = fs.readFileSync(path.join(REPO_ROOT, 'src/services/authService.ts'), 'utf8');
   assert.match(authSvc, /rpc\('get_own_profile'\)/);
   assert.match(authSvc, /discoverable_profile:\s*isMinor\s*\?\s*false\s*:\s*true/);
-  assert.match(authSvc, /009_social_profile_security_containment\.sql/);
+  assert.match(authSvc, /011_permissions_rls_cycle_and_block_fix\.sql/);
 
   const onboardingSvc = fs.readFileSync(
     path.join(REPO_ROOT, 'src/services/onboardingService.ts'),

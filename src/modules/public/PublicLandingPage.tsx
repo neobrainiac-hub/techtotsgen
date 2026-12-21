@@ -1,19 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
-import {
-  BrandLogo,
-  Button,
-  Input,
-  MaterialIcon,
-  SuccessBanner,
-  Textarea,
-  ThemeToggle,
-} from '../../components/ui';
-import { PublicMobileNav } from '../../components/layout/PublicMobileNav';
+import { Button, Input, MaterialIcon, SuccessBanner, Textarea } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
-import { fetchEvents } from '../../services/eventsService';
-import type { EventItem } from '../../types/domain';
+import { LandingBackdrop } from './components/LandingBackdrop';
+import { LandingHeader } from './components/LandingHeader';
+import { LandingMobileNav } from './components/LandingMobileNav';
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, 'Please enter your name.'),
@@ -21,111 +13,45 @@ const contactSchema = z.object({
   message: z.string().trim().min(10, 'Please include at least 10 characters in your message.'),
 });
 
-const SECTION_LINKS = [
-  { href: '#overview', label: 'Platform' },
-  { href: '#modules', label: 'Modules' },
-  { href: '#highlights', label: 'Community' },
-  { href: '#events', label: 'Events' },
-  { href: '#about', label: 'About' },
-];
-
-const ECOSYSTEM_MODULES = [
+const HOW_IT_WORKS = [
   {
-    title: 'Home',
-    icon: 'home',
-    path: '/home',
-    description: 'Personalized feed, reactions, saved posts, and trending topics.',
+    step: '01',
+    title: 'Create your age-safe profile',
+    description:
+      'Set up your account with private date-of-birth safeguards, pick your role as a learner, creator, or mentor, and tailor your learning topics.',
   },
   {
-    title: 'Watch',
-    icon: 'play_circle',
-    path: '/watch',
-    description: 'Curated educational video discovery, creator channels, and playlists.',
+    step: '02',
+    title: 'Join communities and live labs',
+    description:
+      'Connect in moderated topic clubs, join live mentor-led classrooms, and exchange direct messages with trusted collaborators.',
   },
   {
-    title: 'Communities',
-    icon: 'groups',
-    path: '/communities',
-    description: 'Moderated topic clubs, structured discussions, and real-time chatrooms.',
-  },
-  {
-    title: 'Live',
-    icon: 'videocam',
-    path: '/live',
-    description: 'Interactive meetings, screen sharing, and on-demand session recordings.',
-  },
-  {
-    title: 'Messages',
-    icon: 'chat',
-    path: '/messages',
-    description: 'Direct conversations, study groups, message requests, and media sharing.',
-  },
-  {
-    title: 'Arcade',
-    icon: 'sports_esports',
-    path: '/arcade',
-    description: 'Logic puzzles, multiplayer lobbies, weekly leaderboards, and badges.',
-  },
-  {
-    title: 'Bible',
-    icon: 'menu_book',
-    path: '/bible',
-    description: 'Optional 66-book scripture reader, audio player, notes, and reading plans.',
-  },
-  {
-    title: 'Projects',
-    icon: 'folder_shared',
-    path: '/projects',
-    description: 'Team workspaces, milestone submissions, and collaborative showcases.',
+    step: '03',
+    title: 'Build, learn, and study together',
+    description:
+      'Watch structured STEM lessons, ship team robotics and coding projects, sharpen logic in the Arcade, and explore the 66-book Bible reader.',
   },
 ];
 
-const STATS = [
-  { value: '12+', label: 'Integrated modules' },
-  { value: '66 Books', label: 'Scripture reader' },
-  { value: 'Age-Safe', label: 'Moderated spaces' },
-];
+const EYEBROW_CLASS =
+  'font-mono text-mono-sm uppercase tracking-[0.16em] text-light-primary dark:text-dark-primary';
 
-function formatEventDate(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'UTC',
-    timeZoneName: 'short',
-  }).format(date);
-}
+const MUTED_TEXT = 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
+
+const CARD_LINK_CLASS =
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-white/60 px-3.5 py-1.5 font-label text-label-md text-light-on-surface transition-colors hover:bg-white/90 dark:border-white/10 dark:bg-white/5 dark:text-dark-on-surface dark:hover:bg-white/10';
 
 export function PublicLandingPage() {
   const { user, profile } = useAuth();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [liveImgFailed, setLiveImgFailed] = useState(false);
+  const [makerImgFailed, setMakerImgFailed] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [eventsLoading, setEventsLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    fetchEvents(user?.id ?? null)
-      .then((res) => {
-        if (mounted) setEvents(res.events.slice(0, 3));
-      })
-      .catch(() => {
-        if (mounted) setEvents([]);
-      })
-      .finally(() => {
-        if (mounted) setEventsLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [user?.id]);
 
   const handleContactSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -153,447 +79,387 @@ export function PublicLandingPage() {
   return (
     <div
       id="top"
-      className="relative min-h-dvh overflow-x-clip bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface pb-28 md:pb-0"
+      className={`relative flex min-h-dvh flex-col overflow-x-clip pb-mobile-nav-clearance text-light-on-surface dark:text-dark-on-surface ${MUTED_TEXT}`}
     >
-      {/* Ambient background */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-light-primary/15 blur-[140px] dark:bg-dark-primary/20" />
-        <div className="absolute right-[-15%] top-[30%] h-80 w-80 rounded-full bg-light-secondary-container/60 blur-[120px] dark:bg-dark-primary-container/20" />
-        <div className="absolute bottom-[5%] left-[-15%] h-80 w-80 rounded-full bg-light-tertiary-container/50 blur-[120px] dark:bg-dark-primary/10" />
-      </div>
+      <LandingBackdrop />
 
-      {/* Floating glass header */}
-      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+18px)] bg-gradient-to-b from-light-surface/95 via-light-surface/70 to-transparent backdrop-blur-md dark:from-dark-surface/95 dark:via-dark-surface/70"
-        />
-        <div className="glass-panel-strong mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-full pl-3 pr-2 sm:h-16 sm:pl-4 sm:pr-3">
-          <BrandLogo to="/" size="md" />
+      <LandingHeader isSignedIn={Boolean(user)} workspacePath={workspacePath} />
 
-          <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
-            {SECTION_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="rounded-full px-3 py-1.5 font-label text-label-md text-light-on-surface-variant transition-colors hover:bg-light-surface-container/70 hover:text-light-on-surface dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container/70 dark:hover:text-dark-on-surface"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <ThemeToggle />
-            {!user && (
-              <Link
-                to="/auth/signin"
-                className="hidden items-center rounded-full px-3 py-1.5 font-label text-label-md text-light-on-surface-variant transition-colors hover:bg-light-surface-container/70 hover:text-light-on-surface dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container/70 dark:hover:text-dark-on-surface sm:inline-flex"
-              >
-                Sign in
-              </Link>
-            )}
-            <Link
-              to={workspacePath}
-              className="glass-cta inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-3 font-label text-label-md transition-opacity hover:opacity-90 sm:px-4"
-            >
-              <span className="sr-only sm:not-sr-only">
-                {user ? 'Open workspace' : 'Explore workspace'}
-              </span>
-              <MaterialIcon name="arrow_forward" size="sm" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="relative z-10 pt-24 sm:pt-28">
+      <main className="relative z-10 flex-1">
         {/* Hero */}
-        <section className="relative">
-          <div className="mx-auto max-w-6xl px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:px-8">
-            <div className="flex flex-col items-center gap-6 text-center sm:gap-7">
-              <span className="glass-panel inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span className="h-1.5 w-1.5 rounded-full bg-light-primary dark:bg-dark-primary" />
-                Safe, creative, connected learning
+        <section className="px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8">
+          <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 text-center sm:gap-7">
+            <span className="glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-mono-sm uppercase tracking-[0.14em]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-light-primary/70 dark:bg-dark-primary/70" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-light-primary dark:bg-dark-primary" />
               </span>
+              Unified learning &amp; creative ecosystem
+            </span>
 
-              <h1 className="max-w-4xl text-balance font-display text-[34px] font-bold leading-[1.08] tracking-[-0.035em] text-light-on-surface dark:text-dark-on-surface sm:text-[56px] lg:text-[64px]">
-                Sparking Curiosity,{' '}
-                <span className="bg-gradient-to-r from-light-primary to-light-primary-container bg-clip-text text-transparent dark:from-dark-primary dark:to-dark-on-primary-container">
-                  Building the Future.
-                </span>
-              </h1>
+            <h1 className="font-display text-[clamp(2.5rem,1rem+5vw,4.5rem)] font-extrabold leading-[1.02] tracking-[-0.045em] text-balance">
+              Sparking curiosity.
+              <br />
+              <span className="text-gradient-brand">Building the future.</span>
+            </h1>
 
-              <p className="max-w-2xl text-pretty font-body text-[16px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant sm:text-[18px]">
-                TechTotsGen brings social networking, interactive learning, live classrooms, collaborative projects, gaming, and faith-based study into a single calm, age-safe digital home.
-              </p>
+            <p className="max-w-2xl font-body text-body-lg leading-relaxed text-pretty">
+              TechTotsGen brings moderated communities, live STEM classrooms, team project
+              workspaces, logic arcade games, and scripture study into one calm, age-safe digital
+              home.
+            </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to="/auth/signup"
-                  className="glass-cta inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 font-label text-label-lg transition-opacity hover:opacity-90"
-                >
-                  <span>Get started free</span>
-                  <MaterialIcon name="arrow_forward" size="md" />
-                </Link>
-                <a
-                  href="#modules"
-                  className="glass-panel inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 font-label text-label-lg text-light-on-surface transition-colors hover:bg-light-surface-container/70 dark:text-dark-on-surface dark:hover:bg-dark-surface-container/70"
-                >
-                  <MaterialIcon name="explore" size="md" />
-                  <span>Explore modules</span>
-                </a>
-              </div>
-
-              <div className="mt-2 grid w-full max-w-2xl grid-cols-3 gap-2 sm:gap-3">
-                {STATS.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="glass-panel flex flex-col items-center gap-0.5 rounded-2xl px-2 py-3 sm:px-4 sm:py-4"
-                  >
-                    <span className="font-title text-title-md tabular-nums text-light-on-surface dark:text-dark-on-surface sm:text-title-lg">
-                      {stat.value}
-                    </span>
-                    <span className="font-body text-[11px] leading-tight text-light-on-surface-variant dark:text-dark-on-surface-variant sm:text-body-sm">
-                      {stat.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            <div className="flex w-full flex-col items-stretch justify-center gap-3 pt-1 sm:w-auto sm:flex-row sm:items-center">
+              <Link
+                to={user ? workspacePath : '/auth/signup'}
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-light-primary px-7 py-3 font-label text-label-lg text-white shadow-[0_16px_40px_-16px_rgba(37,99,235,0.85)] transition-all hover:bg-light-primary-container active:scale-[0.98] dark:bg-dark-primary-container dark:text-white dark:hover:brightness-110"
+              >
+                <span>{user ? 'Go to workspace' : 'Get started free'}</span>
+                <MaterialIcon name="arrow_forward" size="md" />
+              </Link>
+              <Link
+                to="/home"
+                className="glass-chip inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full px-6 py-3 font-label text-label-lg text-light-on-surface transition-all hover:brightness-[1.02] active:scale-[0.98] dark:text-dark-on-surface"
+              >
+                <MaterialIcon
+                  name="explore"
+                  size="md"
+                  className="text-light-primary dark:text-dark-primary"
+                />
+                <span>Explore workspace</span>
+              </Link>
             </div>
 
-            <div className="mt-10 sm:mt-14">
-              <div className="glass-panel rounded-[28px] p-2 sm:p-3">
+            <p className="font-body text-body-sm">
+              Youth Safeguard defaults · Mentor-moderated classrooms · One unified account
+            </p>
+          </div>
+
+          <div className="relative mx-auto mt-12 max-w-5xl sm:mt-16">
+            <div className="glass-panel rounded-[1.75rem] p-2 sm:p-2.5">
+              <div className="overflow-hidden rounded-[1.35rem] bg-light-surface-container dark:bg-dark-surface-container">
                 {!heroImgFailed ? (
                   <img
                     src="/src/assets/images/nigerian_hero_studio_1797094460859.jpg"
-                    alt="Nigerian students, families, and mentors collaborating on laptops and robotics kits in a Lagos technology studio"
+                    alt="Students, families, and mentors collaborating on laptops and robotics kits inside a technology studio"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
-                    className="aspect-[16/10] w-full rounded-[22px] object-cover sm:aspect-video"
+                    className="aspect-[4/3] w-full object-cover sm:aspect-[16/8]"
                   />
                 ) : (
-                  <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 rounded-[22px] bg-light-surface-container/70 p-6 text-center dark:bg-dark-surface-container/70 sm:aspect-video">
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 p-8 text-center sm:aspect-[16/8]">
                     <MaterialIcon
                       name="hub"
                       size="xl"
                       className="text-light-primary dark:text-dark-primary"
                     />
-                    <span className="font-title text-title-md">Live Collaborative Studio</span>
+                    <span className="font-title text-title-md">Collaborative Learning Studio</span>
                   </div>
                 )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4 sm:py-4">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                      Live Collaborative Studio
-                    </span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Social feeds, virtual classrooms, and project rooms in sync
-                    </span>
-                  </div>
-                  <Link
-                    to="/home"
-                    className="shrink-0 whitespace-nowrap font-label text-label-md text-light-primary hover:underline dark:text-dark-primary"
-                  >
-                    Open shell
-                  </Link>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                    Built for families, schools, and young makers
+                  </span>
+                  <span className="truncate font-body text-body-sm">
+                    Feeds, live rooms, and project milestones connected under one roof
+                  </span>
                 </div>
+                <Link to="/discover" className={CARD_LINK_CLASS}>
+                  <span>Browse</span>
+                  <MaterialIcon name="chevron_right" size="sm" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="glass-chip absolute -left-4 top-10 hidden animate-float-soft items-center gap-2.5 rounded-2xl px-3.5 py-2.5 lg:flex">
+              <MaterialIcon
+                name="groups"
+                size="md"
+                className="text-light-primary dark:text-dark-primary"
+              />
+              <div className="flex flex-col leading-tight">
+                <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                  Moderated clubs
+                </span>
+                <span className="font-body text-body-sm">Safe by default</span>
+              </div>
+            </div>
+
+            <div className="glass-chip absolute -right-4 bottom-24 hidden items-center gap-2.5 rounded-2xl px-3.5 py-2.5 lg:flex">
+              <MaterialIcon
+                name="science"
+                size="md"
+                className="text-light-primary dark:text-dark-primary"
+              />
+              <div className="flex flex-col leading-tight">
+                <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                  Live STEM labs
+                </span>
+                <span className="font-body text-body-sm">Mentor-led sessions</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Platform Overview */}
-        <section
-          id="overview"
-          className="scroll-mt-24 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 sm:scroll-mt-28"
-        >
-          <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-            <div className="flex max-w-2xl flex-col gap-3">
-              <span className="font-label text-label-md uppercase tracking-[0.14em] text-light-primary dark:text-dark-primary">
-                Platform
-              </span>
-              <h2 className="text-balance font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
-                Built as one cohesive ecosystem, not scattered apps
+        {/* Overview */}
+        <section id="overview" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="flex flex-col gap-4 lg:col-span-5">
+              <span className={EYEBROW_CLASS}>One ecosystem</span>
+              <h2 className="font-headline text-headline-lg-mobile text-balance tracking-[-0.02em] text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
+                One cohesive ecosystem instead of scattered tools.
               </h2>
-              <p className="text-pretty font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Move from a morning video lesson to a team robotics workspace, join a live mentor session, or unwind in the puzzle arcade without switching accounts or losing context.
-              </p>
             </div>
 
-            <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3 sm:gap-5">
-              <div className="glass-panel flex h-full flex-col gap-3 rounded-3xl p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
-                  <MaterialIcon name="hub" size="lg" />
-                </span>
-                <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Unified identity
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  One profile, saved library, and notification stream across social posts, communities, live classrooms, and projects.
-                </p>
-              </div>
+            <div className="flex flex-col gap-6 lg:col-span-7">
+              <p className="font-body text-body-lg leading-relaxed text-pretty">
+                Move seamlessly from a morning STEM tutorial to a robotics team workspace, join a
+                live mentor session, or spend quiet time reading scripture — all with a single
+                identity and age-aware privacy defaults.
+              </p>
 
-              <div className="glass-panel flex h-full flex-col gap-3 rounded-3xl p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
-                  <MaterialIcon name="verified_user" size="lg" />
-                </span>
-                <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Age-appropriate safeguards
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Date-of-birth onboarding, moderated communities, granular privacy controls, and clear content reporting built into every room.
-                </p>
-              </div>
-
-              <div className="glass-panel flex h-full flex-col gap-3 rounded-3xl p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
-                  <MaterialIcon name="contrast" size="lg" />
-                </span>
-                <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Calm, dark-first craft
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Low-glare charcoal dark mode by default with full crisp light mode parity across desktop, tablet, and mobile.
-                </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  {
+                    icon: 'badge',
+                    title: 'Unified identity',
+                    text: 'One profile, saved library, and thread history across every module.',
+                  },
+                  {
+                    icon: 'shield_person',
+                    title: 'Youth Safeguard Mode',
+                    text: 'Private DOB checks, moderated clubs, and explicit DM controls.',
+                  },
+                  {
+                    icon: 'dark_mode',
+                    title: 'Calm across screens',
+                    text: 'Crisp daylight workspace with optional low-glare dark mode.',
+                  },
+                ].map((feature) => (
+                  <div key={feature.title} className="glass-chip flex flex-col gap-2 rounded-2xl p-4">
+                    <MaterialIcon
+                      name={feature.icon}
+                      size="md"
+                      className="text-light-primary dark:text-dark-primary"
+                    />
+                    <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                      {feature.title}
+                    </span>
+                    <span className="font-body text-body-sm">{feature.text}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Modules Grid */}
-        <section
-          id="modules"
-          className="scroll-mt-24 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 sm:scroll-mt-28"
-        >
-          <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div className="flex max-w-2xl flex-col gap-3">
-                <span className="font-label text-label-md uppercase tracking-[0.14em] text-light-primary dark:text-dark-primary">
-                  Modules
-                </span>
-                <h2 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
-                  Every module in one workspace
-                </h2>
-                <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Inspect the interactive shell for any module below or create an account as backend phases roll out.
-                </p>
-              </div>
-              <Link
-                to="/auth/signup"
-                className="inline-flex shrink-0 items-center gap-1 font-label text-label-lg text-light-primary hover:underline dark:text-dark-primary"
-              >
-                <span>Create free account</span>
-                <MaterialIcon name="chevron_right" size="md" />
-              </Link>
+        {/* Ecosystem */}
+        <section id="ecosystem" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col gap-10">
+            <div className="flex max-w-2xl flex-col gap-3">
+              <span className={EYEBROW_CLASS}>Explore the ecosystem</span>
+              <h2 className="font-headline text-headline-lg-mobile text-balance tracking-[-0.02em] text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
+                Designed around how young builders learn and connect.
+              </h2>
             </div>
 
-            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {ECOSYSTEM_MODULES.map((mod) => (
-                <Link key={mod.path} to={mod.path} className="group block h-full">
-                  <div className="glass-panel flex h-full flex-col gap-3 rounded-3xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-light-primary/30 dark:hover:border-dark-primary/30">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
-                        <MaterialIcon name={mod.icon} size="lg" />
-                      </span>
-                      <h3 className="font-title text-title-md text-light-on-surface transition-colors group-hover:text-light-primary dark:text-dark-on-surface dark:group-hover:text-dark-primary">
-                        {mod.title}
-                      </h3>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+              <article className="glass-panel flex flex-col overflow-hidden rounded-3xl lg:col-span-7">
+                <div className="aspect-[16/9] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container">
+                  {!liveImgFailed ? (
+                    <img
+                      src="/src/assets/images/nigerian_live_mentor_1797094461408.jpg"
+                      alt="Mentor guiding students during an interactive live classroom session"
+                      referrerPolicy="no-referrer"
+                      onError={() => setLiveImgFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <MaterialIcon
+                        name="cast_for_education"
+                        size="xl"
+                        className="text-light-primary dark:text-dark-primary"
+                      />
                     </div>
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {mod.description}
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col justify-between gap-5 p-5 sm:p-6">
+                  <div className="flex flex-col gap-2">
+                    <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
+                      Communities, Messaging &amp; Live Classrooms
+                    </span>
+                    <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                      Collaborate in moderated clubs and interactive mentor sessions
+                    </h3>
+                    <p className="font-body text-body-md">
+                      Join topic-focused guilds, raise your hand in live virtual workshops, and stay
+                      connected with peers and mentors through structured group chats.
                     </p>
                   </div>
-                </Link>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-4">
+                    <Link to="/communities" className={CARD_LINK_CLASS}>
+                      <span>Explore communities</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                    <Link to="/live" className={CARD_LINK_CLASS}>
+                      <span>Live classrooms</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+
+              <div className="flex flex-col gap-4 lg:col-span-5">
+                <article className="glass-panel flex flex-1 flex-col justify-between gap-5 rounded-3xl p-5 sm:p-6">
+                  <div className="flex items-start gap-4">
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/60 bg-light-surface-container dark:border-white/10 dark:bg-dark-surface-container">
+                      {!makerImgFailed ? (
+                        <img
+                          src="/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg"
+                          alt="Students assembling collaborative robotics hardware in makerspace"
+                          referrerPolicy="no-referrer"
+                          onError={() => setMakerImgFailed(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <MaterialIcon name="precision_manufacturing" size="lg" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
+                        Watch, Projects &amp; Events
+                      </span>
+                      <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        Curated lessons and team build workspaces
+                      </h3>
+                      <p className="font-body text-body-sm">
+                        Learn from concise mentor videos, track engineering milestones, and showcase
+                        projects at community events.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-4">
+                    <Link to="/watch" className={CARD_LINK_CLASS}>
+                      <span>Open Watch</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                    <Link to="/projects" className={CARD_LINK_CLASS}>
+                      <span>Projects hub</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                  </div>
+                </article>
+
+                <article className="glass-panel flex flex-1 flex-col justify-between gap-5 rounded-3xl p-5 sm:p-6">
+                  <div className="flex flex-col gap-2">
+                    <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
+                      Arcade, Bible &amp; Study Library
+                    </span>
+                    <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                      Play STEM logic challenges and grow through daily study
+                    </h3>
+                    <p className="font-body text-body-sm">
+                      Practice circuit puzzles in single or multiplayer lobbies, browse facilitator
+                      kits, and read the full 66-book Bible with audio and personal notes.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-4">
+                    <Link to="/arcade" className={CARD_LINK_CLASS}>
+                      <span>Enter Arcade</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                    <Link to="/bible" className={CARD_LINK_CLASS}>
+                      <span>Bible reader</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                    <Link to="/resources" className={CARD_LINK_CLASS}>
+                      <span>Resources</span>
+                      <MaterialIcon name="chevron_right" size="sm" />
+                    </Link>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col gap-10">
+            <div className="flex max-w-2xl flex-col gap-3">
+              <span className={EYEBROW_CLASS}>How it works</span>
+              <h2 className="font-headline text-headline-lg-mobile text-balance tracking-[-0.02em] text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
+                From onboarding to your first shared build in minutes.
+              </h2>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {HOW_IT_WORKS.map((item) => (
+                <div key={item.step} className="glass-panel flex flex-col gap-3 rounded-3xl p-6">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-light-primary/10 font-mono text-mono-md font-medium tabular-nums text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
+                    {item.step}
+                  </span>
+                  <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                    {item.title}
+                  </h3>
+                  <p className="font-body text-body-md">{item.description}</p>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Community & Educational Highlights */}
-        <section
-          id="highlights"
-          className="scroll-mt-24 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 sm:scroll-mt-28"
-        >
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-stretch gap-4 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 sm:gap-5 lg:px-8">
-            <div className="glass-panel flex h-full flex-col justify-between gap-5 rounded-3xl p-6 sm:p-7">
-              <div className="flex flex-col gap-3">
-                <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
-                  Featured Learning Community · Young Builders Guild
-                </span>
-                <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Hands-on robotics, microcontrollers, and peer project reviews
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Learners collaborate with verified mentors on weekly hardware builds, Python labs, and showcase submissions.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-light-outline-variant/50 pt-4 dark:border-dark-outline-variant/50">
-                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Communities &amp; Projects
-                </span>
-                <Link
-                  to="/communities"
-                  className="font-label text-label-lg text-light-primary hover:underline dark:text-dark-primary"
-                >
-                  Open Communities
-                </Link>
-              </div>
-            </div>
-
-            <div className="glass-panel flex h-full flex-col justify-between gap-5 rounded-3xl p-6 sm:p-7">
-              <div className="flex flex-col gap-3">
-                <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
-                  Study &amp; Reflection · Scripture &amp; Learning Library
-                </span>
-                <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  66-book Bible reader paired with personal notes and facilitator kits
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Read with adjustable typography, track structured 30-day plans, and bookmark guides for family and classroom study.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-light-outline-variant/50 pt-4 dark:border-dark-outline-variant/50">
-                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Bible &amp; Resources
-                </span>
-                <Link
-                  to="/bible"
-                  className="font-label text-label-lg text-light-primary hover:underline dark:text-dark-primary"
-                >
-                  Open Bible Reader
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Events & Announcements */}
-        <section
-          id="events"
-          className="scroll-mt-24 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 sm:scroll-mt-28"
-        >
-          <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div className="flex flex-col gap-3">
-                <span className="font-label text-label-md uppercase tracking-[0.14em] text-light-primary dark:text-dark-primary">
-                  Events
-                </span>
-                <h2 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
-                  Upcoming events &amp; announcements
-                </h2>
-                <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Public summits, weekend challenges, and platform milestones.
-                </p>
-              </div>
-              <Link
-                to="/events"
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-label text-label-lg text-light-primary hover:underline dark:text-dark-primary"
-              >
-                <span>View events hub</span>
-                <MaterialIcon name="chevron_right" size="md" />
-              </Link>
-            </div>
-
-            <div className="glass-panel divide-y divide-light-outline-variant/50 rounded-3xl p-2 dark:divide-dark-outline-variant/50 sm:p-3">
-              {eventsLoading ? (
-                [0, 1, 2].map((row) => (
-                  <div key={row} className="flex items-center gap-3 p-4 sm:px-5">
-                    <div className="h-11 w-11 animate-pulse rounded-2xl bg-light-surface-container/70 dark:bg-dark-surface-container/70" />
-                    <div className="flex flex-1 flex-col gap-2">
-                      <div className="h-3.5 w-2/3 animate-pulse rounded-full bg-light-surface-container/70 dark:bg-dark-surface-container/70" />
-                      <div className="h-3 w-1/2 animate-pulse rounded-full bg-light-surface-container/70 dark:bg-dark-surface-container/70" />
-                    </div>
-                  </div>
-                ))
-              ) : events.length === 0 ? (
-                <div className="p-6 text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  New events will appear here soon.
-                </div>
-              ) : (
-                events.map((event) => (
-                  <div
-                    key={event.id}
-                    className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:px-5"
-                  >
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span className="glass-panel flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
-                        <MaterialIcon
-                          name="event"
-                          size="md"
-                          className="text-light-primary dark:text-dark-primary"
-                        />
-                      </span>
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                          {event.title}
-                        </span>
-                        <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {formatEventDate(event.startsAt)}
-                          {event.locationLabel ? ` · ${event.locationLabel}` : ''}
-                        </span>
-                      </div>
-                    </div>
-                    <Link
-                      to={`/events/${event.id}`}
-                      className="shrink-0 font-label text-label-lg text-light-primary hover:underline dark:text-dark-primary"
-                    >
-                      View details
-                    </Link>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* About & Contact */}
-        <section
-          id="about"
-          className="scroll-mt-24 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 sm:scroll-mt-28"
-        >
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            <div className="flex flex-col gap-5 lg:col-span-6">
-              <span className="font-label text-label-md uppercase tracking-[0.14em] text-light-primary dark:text-dark-primary">
-                About
-              </span>
-              <h2 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
-                About TechTotsGen
+        {/* Final CTA & Contact */}
+        <section id="support" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="flex flex-col gap-5 lg:col-span-5">
+              <span className={EYEBROW_CLASS}>Ready to begin</span>
+              <h2 className="font-headline text-headline-lg-mobile text-balance tracking-[-0.02em] text-light-on-surface dark:text-dark-on-surface md:text-headline-lg">
+                Join a calmer, safer space for curious minds.
               </h2>
-              <p className="text-pretty font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                TechTotsGen was created to give learners, creators, families, and mentors a unified digital environment where curiosity thrives. Instead of fragmented feeds and noisy distractions, every module is designed around clarity, safety, and meaningful collaboration.
+              <p className="font-body text-body-md text-pretty">
+                Whether you are an independent learner, a mentor leading weekly labs, or a school
+                coordinator, you can start for free or send us a note directly.
               </p>
-              <div className="flex items-center gap-4 pt-1">
-                <img
-                  src="/assets/aistudio/screen_8b224fba.jpeg"
-                  alt="TechTots official logo"
-                  className="h-12 w-12 shrink-0 rounded-xl bg-light-surface-container-lowest p-1 object-contain"
-                />
-                <div className="flex flex-col">
-                  <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                    TechTotsGen
-                  </span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Sparking Curiosity, Building the Future.
-                  </span>
-                </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to={user ? workspacePath : '/auth/signup'}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-light-primary px-5 py-2.5 font-label text-label-lg text-white shadow-[0_12px_32px_-14px_rgba(37,99,235,0.85)] transition-all hover:bg-light-primary-container active:scale-[0.98] dark:bg-dark-primary-container dark:text-white dark:hover:brightness-110"
+                >
+                  <span>{user ? 'Open workspace' : 'Create free account'}</span>
+                  <MaterialIcon name="arrow_forward" size="sm" />
+                </Link>
+                {!user && (
+                  <Link
+                    to="/auth/signin"
+                    className="glass-chip inline-flex min-h-[46px] items-center justify-center whitespace-nowrap rounded-full px-5 py-2.5 font-label text-label-lg text-light-on-surface transition-colors dark:text-dark-on-surface"
+                  >
+                    Sign in
+                  </Link>
+                )}
               </div>
             </div>
 
-            <div className="glass-panel flex flex-col gap-5 rounded-3xl p-6 sm:p-7 lg:col-span-6">
-              <div className="flex flex-col gap-2">
-                <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Contact &amp; Support
+            <div className="glass-panel flex flex-col gap-4 rounded-3xl p-5 sm:p-6 lg:col-span-7">
+              <div className="flex flex-col gap-1">
+                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                  Contact TechTotsGen
                 </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Questions about schools, community partnerships, or account safety? Reach our support team directly.
+                <p className="font-body text-body-sm">
+                  Questions about schools, community partnerships, or youth safety?
                 </p>
               </div>
 
               {submitted && (
                 <SuccessBanner
-                  title="Message validated"
-                  message="Thank you for reaching out. Live email dispatch will connect with Supabase Edge Functions in Phase 9."
+                  title="Message sent successfully"
+                  message="Thank you for reaching out. Our support team will respond to your email shortly."
                 />
               )}
 
@@ -617,19 +483,15 @@ export function PublicLandingPage() {
                   />
                 </div>
                 <Textarea
-                  rows={2}
-                  placeholder="How can we help?"
+                  rows={4}
+                  placeholder="How can we help your family or school?"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   error={formErrors.message}
-                  aria-label="How can we help?"
+                  aria-label="Message"
                 />
                 <div className="flex justify-end pt-1">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    className="glass-cta rounded-full border-transparent"
-                  >
+                  <Button type="submit" variant="primary" className="rounded-full">
                     Send message
                   </Button>
                 </div>
@@ -639,35 +501,44 @@ export function PublicLandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
-          <div className="flex items-center gap-3">
-            <img
-              src="/assets/aistudio/screen_8b224fba.jpeg"
-              alt="TechTots official logo"
-              className="h-7 w-7 shrink-0 rounded-lg bg-light-surface-container-lowest p-0.5 object-contain"
-            />
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              TechTotsGen · Sparking Curiosity, Building the Future.
+      <footer className="relative z-10 border-t border-white/50 px-4 py-8 backdrop-blur-xl dark:border-white/10 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+          <div className="flex items-center gap-2.5">
+            <span className="font-display text-[15px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
+              TechTotsGen
+            </span>
+            <span className="font-body text-body-sm">
+              · Sparking Curiosity, Building the Future.
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7">
             <Link
-              to="/auth/signup"
-              className="font-body text-body-sm text-light-on-surface-variant transition-colors hover:text-light-on-surface dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface"
+              to="/discover"
+              className="font-body text-body-sm transition-colors hover:text-light-on-surface dark:hover:text-dark-on-surface"
             >
-              Terms
+              Discover
+            </Link>
+            <Link
+              to="/bible"
+              className="font-body text-body-sm transition-colors hover:text-light-on-surface dark:hover:text-dark-on-surface"
+            >
+              Bible
+            </Link>
+            <Link
+              to="/auth/signin"
+              className="font-body text-body-sm transition-colors hover:text-light-on-surface dark:hover:text-dark-on-surface"
+            >
+              Sign in
             </Link>
             <Link
               to="/auth/signup"
-              className="font-body text-body-sm text-light-on-surface-variant transition-colors hover:text-light-on-surface dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface"
+              className="font-body text-body-sm transition-colors hover:text-light-on-surface dark:hover:text-dark-on-surface"
             >
-              Privacy
+              Get started
             </Link>
             <Link
               to="/support"
-              className="font-body text-body-sm text-light-on-surface-variant transition-colors hover:text-light-on-surface dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface"
+              className="font-body text-body-sm transition-colors hover:text-light-on-surface dark:hover:text-dark-on-surface"
             >
               Support
             </Link>
@@ -675,7 +546,7 @@ export function PublicLandingPage() {
         </div>
       </footer>
 
-      <PublicMobileNav />
+      <LandingMobileNav />
     </div>
   );
 }

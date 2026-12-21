@@ -16,10 +16,15 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import { useTheme } from '../../../contexts/ThemeContext';
 import {
+  deleteAccountPasskey,
   formatAuthError,
+  isPasskeySupported,
+  listAccountPasskeys,
+  registerPasskey,
   resetPasswordSchema,
   updateAccountPassword,
 } from '../../../services/authService';
+import type { PasskeyListItem } from '@supabase/supabase-js';
 import {
   fetchBlockedAccounts,
   unblockAccount,
@@ -111,6 +116,13 @@ export function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
   const [savingPassword, setSavingPassword] = useState(false);
+
+  // Security passkeys
+  const [passkeys, setPasskeys] = useState<PasskeyListItem[]>([]);
+  const [loadingPasskeys, setLoadingPasskeys] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyStatus, setPasskeyStatus] = useState('');
+  const [passkeyError, setPasskeyError] = useState('');
 
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -249,6 +261,66 @@ export function SettingsPage() {
       setErrorMessage(formatAuthError(err));
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const loadPasskeys = useCallback(async () => {
+    if (!isConfigured || !user?.id) {
+      setPasskeys([]);
+      return;
+    }
+    setLoadingPasskeys(true);
+    setPasskeyError('');
+    try {
+      setPasskeys(await listAccountPasskeys());
+    } catch (err) {
+      setPasskeyError(formatAuthError(err));
+    } finally {
+      setLoadingPasskeys(false);
+    }
+  }, [isConfigured, user?.id]);
+
+  useEffect(() => {
+    if (activeTab === 'security') {
+      void loadPasskeys();
+    }
+  }, [activeTab, loadPasskeys]);
+
+  const handleAddPasskey = async () => {
+    setPasskeyError('');
+    setPasskeyStatus('');
+    if (!isConfigured || !user?.id) {
+      setPasskeyStatus('Passkey enrollment requires an authenticated Supabase session.');
+      return;
+    }
+    if (!isPasskeySupported()) {
+      setPasskeyError('This browser does not support passkeys.');
+      return;
+    }
+    setPasskeyBusy(true);
+    try {
+      await registerPasskey();
+      setPasskeyStatus('Passkey added. You can now use it to sign in.');
+      await loadPasskeys();
+    } catch (err) {
+      setPasskeyError(formatAuthError(err));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleDeletePasskey = async (passkeyId: string) => {
+    setPasskeyError('');
+    setPasskeyStatus('');
+    setPasskeyBusy(true);
+    try {
+      await deleteAccountPasskey(passkeyId);
+      setPasskeyStatus('Passkey removed.');
+      await loadPasskeys();
+    } catch (err) {
+      setPasskeyError(formatAuthError(err));
+    } finally {
+      setPasskeyBusy(false);
     }
   };
 
@@ -620,6 +692,66 @@ export function SettingsPage() {
                   </Button>
                 </div>
               </form>
+            </Card>
+
+            <Card surface="low" className="flex flex-col gap-gutter-md max-w-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="min-w-0">
+                  <h2 className="font-title text-title-md">Passkeys</h2>
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Sign in with Face ID, Touch ID, Windows Hello, or a security key instead of a
+                    password.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={passkeyBusy || loadingPasskeys}
+                  onClick={() => void handleAddPasskey()}
+                >
+                  <MaterialIcon name="add" size="sm" />
+                  <span>{passkeyBusy ? 'Working...' : 'Add passkey'}</span>
+                </Button>
+              </div>
+
+              {passkeyError && <ErrorBanner message={passkeyError} />}
+              {passkeyStatus && <SuccessBanner title="Passkeys" message={passkeyStatus} />}
+
+              {loadingPasskeys ? (
+                <LoadingSkeleton rows={2} />
+              ) : passkeys.length === 0 ? (
+                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  No passkeys yet. Add one to sign in without typing a password.
+                </p>
+              ) : (
+                <ul className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                  {passkeys.map((passkey) => (
+                    <li
+                      key={passkey.id}
+                      className="flex items-center justify-between gap-gutter-sm py-gutter-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                          {passkey.friendly_name || 'Passkey'}
+                        </p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Added {new Date(passkey.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={passkeyBusy}
+                        onClick={() => void handleDeletePasskey(passkey.id)}
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
           </div>
         )}
