@@ -376,14 +376,14 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
   let prefsRow = existingPrefs as Record<string, unknown> | null;
 
   if (!prefsRow) {
-    const isMinor = profileRow.is_minor === undefined ? true : Boolean(profileRow.is_minor);
     const { data: insertedPrefs, error: insertPrefsErr } = await supabase
       .from('user_preferences')
       .upsert(
         {
           user_id: user.id,
           dm_permission: 'followers',
-          discoverable_profile: isMinor ? false : true,
+          // Discoverability is a per-user choice for everyone, minors included.
+          discoverable_profile: true,
         },
         { onConflict: 'user_id' },
       )
