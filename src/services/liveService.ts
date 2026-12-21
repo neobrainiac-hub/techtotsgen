@@ -436,6 +436,21 @@ export async function fetchClassroomState(
   };
 }
 
+export async function endLiveSession(
+  sessionId: string,
+  recordingUrl?: string | null,
+): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || sessionId.startsWith('preview-')) return;
+
+  const patch: { status: 'ended'; recording_url?: string } = { status: 'ended' };
+  if (recordingUrl && !recordingUrl.startsWith('blob:')) {
+    patch.recording_url = recordingUrl;
+  }
+
+  const { error } = await supabase.from('live_sessions').update(patch).eq('id', sessionId);
+  if (error) throw error;
+}
+
 export async function toggleRaiseHand(
   sessionId: string,
   userId: string,

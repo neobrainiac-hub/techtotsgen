@@ -19,6 +19,7 @@ import { formatAuthError } from '../../../services/authService';
 import {
   createLiveSession,
   createLiveSessionSchema,
+  endLiveSession,
   fetchLiveSessions,
   toggleSessionReminder,
 } from '../../../services/liveService';
@@ -190,6 +191,21 @@ export function LiveDashboardPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleEndSession = async (session: LiveSessionItem) => {
+    setError(null);
+    if (isConfigured && user) {
+      try {
+        await endLiveSession(session.id, session.recordingUrl);
+      } catch (err) {
+        setError(formatAuthError(err));
+        return;
+      }
+    }
+    setSessions((prev) =>
+      prev.map((s) => (s.id === session.id ? { ...s, status: 'ended' } : s)),
+    );
   };
 
   return (
@@ -426,10 +442,21 @@ export function LiveDashboardPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-gutter-sm">
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  {session.status !== 'ended' && (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => void handleEndSession(session)}
+                    >
+                      <MaterialIcon name="call_end" size="sm" />
+                      <span>End session</span>
+                    </Button>
+                  )}
                   <Link to={`/live/${session.id}`}>
                     <Button variant="primary" size="sm">
-                      Open host classroom
+                      {session.status === 'ended' ? 'Open classroom' : 'Open host classroom'}
                     </Button>
                   </Link>
                 </div>
