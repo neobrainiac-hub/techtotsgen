@@ -96,6 +96,8 @@ export async function searchDiscoverEcosystem(params: {
   isLive: boolean;
 }> {
   const q = params.query.trim().toLowerCase();
+  // People are matched on display name or username, so a leading "@" is not part of the term.
+  const peopleQuery = q.replace(/^@/, '').trim();
 
   if (!isSupabaseConfigured || !supabase) {
     const filtered = PREVIEW_DISCOVER_CARDS.filter((item) => {
@@ -110,9 +112,9 @@ export async function searchDiscoverEcosystem(params: {
 
     const filteredPeople = PREVIEW_DISCOVER_PEOPLE.filter(
       (person) =>
-        !q ||
-        person.displayName.toLowerCase().includes(q) ||
-        person.username.toLowerCase().includes(q),
+        !peopleQuery ||
+        person.displayName.toLowerCase().includes(peopleQuery) ||
+        person.username.toLowerCase().includes(peopleQuery),
     );
 
     return {
@@ -139,7 +141,7 @@ export async function searchDiscoverEcosystem(params: {
       .order('created_at', { ascending: false })
       .limit(20),
     supabase.rpc('get_discoverable_profiles', {
-      p_query: params.query.trim(),
+      p_query: peopleQuery,
       p_roles: null,
       p_limit: 12,
     }),
@@ -221,9 +223,9 @@ export async function searchDiscoverEcosystem(params: {
 
   const people = livePeople.filter(
     (p) =>
-      !q ||
-      p.displayName.toLowerCase().includes(q) ||
-      p.username.toLowerCase().includes(q),
+      !peopleQuery ||
+      p.displayName.toLowerCase().includes(peopleQuery) ||
+      p.username.toLowerCase().includes(peopleQuery),
   );
 
   const followingIds = (followsRes.data ?? []).map((f) => f.following_id);
