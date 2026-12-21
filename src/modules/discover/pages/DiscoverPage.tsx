@@ -19,6 +19,7 @@ import {
   toggleFollowUser,
   type DiscoverCategory,
 } from '../../../services/discoverService';
+import { PeopleSearchResults } from '../components/PeopleSearchResults';
 import type { DiscoverCardItem, SuggestedCreator, TrendingTopic } from '../../../types/domain';
 
 const CATEGORIES: Array<{ id: DiscoverCategory; label: string }> = [
@@ -144,10 +145,12 @@ export function DiscoverPage() {
 
   const rightRail = (
     <>
-      <Card surface="low" padding="lg" className="flex flex-col gap-gutter-md">
-        <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-          Suggested people
-        </h2>
+      {!query.trim() && (
+        <Card surface="low" padding="lg" className="flex flex-col gap-gutter-md">
+          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+            Suggested people
+          </h2>
+
         {people.length === 0 ? (
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             No matching creators for this search.
@@ -186,7 +189,8 @@ export function DiscoverPage() {
             })}
           </div>
         )}
-      </Card>
+        </Card>
+      )}
 
       <Card surface="low" padding="lg" className="flex flex-col gap-gutter-sm">
         <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
@@ -220,8 +224,8 @@ export function DiscoverPage() {
                 icon="search"
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
-                placeholder="Filter communities, posts, creators, or #topics..."
-                aria-label="Filter discovery results"
+                placeholder="Search people by name or @username, communities, or #topics..."
+                aria-label="Search people, communities, posts, and topics"
               />
             </div>
 
@@ -259,6 +263,15 @@ export function DiscoverPage() {
         </section>
 
         {error && <ErrorBanner title="Search unavailable" message={error} onRetry={loadDiscover} />}
+
+        {!loading && (query.trim() !== '' || people.length > 0) && (
+          <PeopleSearchResults
+            people={people}
+            followingSet={followingSet}
+            onToggleFollow={handleToggleFollow}
+            query={query}
+          />
+        )}
 
         <section className="flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between">
