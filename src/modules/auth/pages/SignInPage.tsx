@@ -97,31 +97,37 @@ export function SignInPage() {
 
   return (
     <AuthShell backTo="/" backLabel="Back to welcome">
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md">
+      <div className="glass-panel w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden">
         {/* Left Welcome Brand Panel */}
-        <div className="lg:col-span-5 p-gutter-md sm:p-gutter-xl bg-light-surface-container-low dark:bg-dark-surface-container border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-lg sm:gap-gutter-xl">
-          <div className="flex flex-col gap-gutter-md">
-            <img
-              src="/assets/aistudio/screen_8b224fba.jpeg"
-              alt="TechTots official logo"
-              className="w-14 h-14 object-contain rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface p-1 shadow-xs"
-            />
-            <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Welcome back
-            </h1>
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Sparking Curiosity, Building the Future. Sign in to resume your courses, community chats, live classrooms,
-              and projects.
-            </p>
+        <div className="lg:col-span-5 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-white/60 dark:border-white/10 flex flex-col items-center text-center lg:items-start lg:text-left justify-between gap-6">
+          <div className="flex flex-col items-center lg:items-start gap-4">
+            <div className="rounded-[22px] border border-white/70 bg-white/70 p-1.5 shadow-[0_18px_45px_-24px_rgba(37,99,235,0.75)] dark:border-white/10 dark:bg-white/5">
+              <img
+                src="/assets/aistudio/screen_8b224fba.jpeg"
+                alt="TechTots official logo"
+                className="h-16 w-16 rounded-[18px] object-contain sm:h-20 sm:w-20"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h1 className="font-display text-[clamp(1.75rem,1.2rem+2.5vw,2.35rem)] font-extrabold leading-tight tracking-[-0.035em] text-balance">
+                Welcome back
+              </h1>
+              <p className="font-headline text-title-sm font-semibold text-light-primary dark:text-dark-primary">
+                Sparking Curiosity, Building the Future.
+              </p>
+              <p className="font-body text-body-md leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Sign in to resume your courses, community chats, live classrooms, and projects.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-gutter-xs pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div className="flex flex-col gap-2 pt-4 w-full border-t border-white/60 dark:border-white/10">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               New to TechTotsGen?
             </span>
             <Link
               to="/auth/signup"
-              className="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1"
+              className="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline inline-flex items-center justify-center lg:justify-start gap-1"
             >
               <span>Create a free account</span>
               <MaterialIcon name="arrow_forward" size="md" />
@@ -130,7 +136,7 @@ export function SignInPage() {
         </div>
 
         {/* Right Sign-In Form */}
-        <div className="lg:col-span-7 p-gutter-md sm:p-gutter-xl flex flex-col gap-gutter-lg bg-light-surface dark:bg-dark-surface">
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
               Sign in to your account
@@ -152,7 +158,7 @@ export function SignInPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="maya.lin@techtotsgen.org"
-                className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
+                className="w-full min-w-0 min-h-[48px] px-4 py-2.5 rounded-2xl bg-white/70 dark:bg-white/5 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-white/70 dark:border-white/10 backdrop-blur-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md transition-colors"
               />
             </label>
 
@@ -181,7 +187,7 @@ export function SignInPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full min-w-0 min-h-[44px] md:min-h-[40px] pl-gutter-md pr-10 py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-light-outline-variant dark:border-dark-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md"
+                  className="w-full min-w-0 min-h-[48px] pl-4 pr-10 py-2.5 rounded-2xl bg-white/70 dark:bg-white/5 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 border border-white/70 dark:border-white/10 backdrop-blur-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:border-light-primary dark:focus:border-dark-primary text-base md:text-body-md transition-colors"
                 />
                 <button
                   type="button"
@@ -205,7 +211,12 @@ export function SignInPage() {
               </div>
             )}
 
-            <Button type="submit" variant="primary" disabled={submitting} className="w-full">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={submitting}
+              className="w-full min-h-[48px] rounded-full shadow-[0_14px_34px_-16px_rgba(37,99,235,0.85)]"
+            >
               {submitting ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
@@ -218,13 +229,13 @@ export function SignInPage() {
             <div className="h-px flex-1 bg-light-outline-variant dark:bg-dark-outline-variant" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Button
               type="button"
               variant="secondary"
               disabled={passkeyBusy || submitting}
               onClick={() => void handlePasskeySignIn()}
-              className="w-full bg-light-surface-container-high dark:bg-dark-surface-container-high"
+              className="w-full min-h-[48px] rounded-full bg-white/70 dark:bg-white/5 border-white/70 dark:border-white/10"
             >
               <MaterialIcon name="passkey" size="md" />
               <span>{passkeyBusy ? 'Waiting for passkey...' : 'Passkey'}</span>
@@ -232,7 +243,7 @@ export function SignInPage() {
 
             <Link
               to="/auth/verify?mode=otp"
-              className="inline-flex items-center justify-center gap-gutter-sm min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-bright transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 rounded-full bg-white/70 dark:bg-white/5 border border-white/70 dark:border-white/10 font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-white dark:hover:bg-white/10 transition-colors whitespace-nowrap"
             >
               <MaterialIcon name="pin" size="md" />
               <span>One-time code</span>
