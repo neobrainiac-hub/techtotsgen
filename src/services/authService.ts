@@ -118,7 +118,8 @@ function mapPreferencesRow(row: Record<string, unknown>): UserPreferences {
       row.always_show_captions === undefined ? true : Boolean(row.always_show_captions),
     showOnlineStatus:
       row.show_online_status === undefined ? true : Boolean(row.show_online_status),
-    dmPermission: (row.dm_permission as 'everyone' | 'followers' | 'none') || 'followers',
+    // Direct messages are open to every member; only an explicit pause restricts them.
+    dmPermission: row.dm_permission === 'none' ? 'none' : 'everyone',
     discoverableProfile: row.discoverable_profile === undefined ? true : Boolean(row.discoverable_profile),
     notificationSettings: {
       replies: notif.replies ?? true,
@@ -381,7 +382,7 @@ export async function fetchOrCreateUserRecord(user: User): Promise<{
       .upsert(
         {
           user_id: user.id,
-          dm_permission: 'followers',
+          dm_permission: 'everyone',
           // Discoverability is a per-user choice for everyone, minors included.
           discoverable_profile: true,
         },

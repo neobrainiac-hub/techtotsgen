@@ -174,7 +174,7 @@ export const MODULE_REGISTRY: Record<string, RouteModuleMeta> = {
     capabilities: [
       'Inbox folders: All, Groups, and Requests (accept/decline)',
       'Real-time DM and group chat via Supabase Realtime',
-      'Enforced Youth Safeguard DM permissions at database RLS level',
+      'Direct messages open to all members, with blocks and a pause-incoming option',
     ],
   },
   live: {

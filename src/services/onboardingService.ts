@@ -183,26 +183,6 @@ export async function saveStep1PersonalInfo(
     .rpc('get_own_profile')
     .maybeSingle();
 
-  const age = calculateAgeFromDob(payload.dateOfBirth);
-  const isMinor =
-    ownProfile && typeof ownProfile === 'object' && 'is_minor' in ownProfile
-      ? Boolean((ownProfile as { is_minor?: unknown }).is_minor)
-      : age === null || age < 18;
-
-  // Apply the Youth Safeguard DM default when server computes is_minor = true
-  if (isMinor) {
-    const { error: prefErr } = await supabase
-      .from('user_preferences')
-      .upsert(
-        {
-          user_id: userId,
-          dm_permission: 'followers',
-        },
-        { onConflict: 'user_id' },
-      );
-    if (prefErr) throw prefErr;
-  }
-
   return ownProfile;
 }
 

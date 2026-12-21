@@ -468,7 +468,7 @@ export function MessagesInboxPage() {
                 description={
                   folder === 'requests'
                     ? 'Youth Safeguard protection screens new message requests before allowing replies.'
-                    : 'Start a direct thread with a mutual follower or launch a team group chat.'
+                    : 'Start a direct thread with any member or launch a team group chat.'
                 }
                 action={
                   folder !== 'requests' ? (
@@ -746,7 +746,7 @@ export function MessagesInboxPage() {
                             Accept message request to reply
                           </span>
                           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                            Protected by Youth Safeguard DM permissions.
+                            Accept the request to start chatting with this member.
                           </span>
                         </div>
                         <div className="flex items-center gap-gutter-xs">
@@ -859,11 +859,11 @@ export function MessagesInboxPage() {
                 />
                 <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-label text-label-md">Youth Safeguard Protection</span>
-                    <Badge variant="success">Active</Badge>
+                    <span className="font-label text-label-md">Open direct messaging</span>
+                    <Badge variant="success">Open</Badge>
                   </div>
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    New direct messages to youth accounts require mutual following or recipient approval.
+                    Any member can message you and you can message them, whether or not you follow each other. Blocks and paused DMs still apply.
                   </span>
                 </div>
               </div>

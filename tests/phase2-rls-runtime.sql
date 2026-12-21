@@ -260,15 +260,20 @@ begin
     raise exception 'FAIL V-14: minor escalated platform_role';
   end if;
 
-  -- Minor cannot set dm_permission = 'everyone'
+  -- Minor CAN choose direct messages from everyone (restriction removed in Migration 013)
   v_raised := false;
   begin
     update public.user_preferences set dm_permission = 'everyone' where user_id = v_minor;
-  exception when raise_exception then
+  exception when others then
     v_raised := true;
   end;
-  if not v_raised then
-    raise exception 'FAIL V-14: minor bypassed dm_permission youth safeguard';
+  if v_raised then
+    raise exception 'FAIL V-14: minor dm_permission = everyone was blocked';
+  end if;
+
+  select dm_permission into v_text from public.user_preferences where user_id = v_minor;
+  if v_text is distinct from 'everyone' then
+    raise exception 'FAIL V-14: minor dm_permission preference did not persist';
   end if;
 
   -- Minor CAN opt into profile discoverability (restriction removed in Migration 012)
@@ -716,8 +721,8 @@ begin
   -- ==========================================================================
   -- V-13 & V-21 TESTS: Messaging Pending/Declined Guards & Bidirectional Blocks
   -- ==========================================================================
-  -- v_adult_a starts DM to v_adult_b (v_adult_b has dm_permission = 'everyone', non-follower -> peer 'pending' or 'accepted';
-  -- test specifically with minor v_minor receiving from v_adult_a? Mutual follow needed for minor; use v_mentor with dm_permission = 'followers' so peer = 'pending')
+  -- v_adult_a starts DM to v_adult_b as a non-follower (Migration 013: no follower
+  -- relationship is required, so the recipient still enters as 'pending')
   execute 'reset role';
   perform set_config('request.jwt.claim.role', '', true);
   perform set_config('request.jwt.claims', '', true);

@@ -25,6 +25,7 @@ declare
   v_dm_id_2 uuid;
   v_dm_declined_id uuid;
   v_dm_reopened_id uuid;
+  v_dm_minor_id uuid;
   v_group_id uuid;
   v_comm_id uuid;
   v_priv_comm_id uuid;
@@ -191,15 +192,10 @@ begin
     raise exception 'FAIL: start_dm_conversation bypassed dm_permission = none';
   end if;
 
-  -- 2c. Youth Safeguard: non-mutual-follower minor (Eve) cannot be DMed
-  v_raised := false;
-  begin
-    perform public.start_dm_conversation('eve_stg', 'Hi Eve');
-  exception when others then
-    v_raised := true;
-  end;
-  if not v_raised then
-    raise exception 'FAIL: start_dm_conversation bypassed Youth Safeguard for minor';
+  -- 2c. Direct messages are open: a non-mutual-follower minor (Eve) CAN be DMed
+  v_dm_minor_id := public.start_dm_conversation('eve_stg', 'Hi Eve');
+  if v_dm_minor_id is null then
+    raise exception 'FAIL: start_dm_conversation blocked a DM to a minor non-mutual follower';
   end if;
 
   -- Switch to Bob

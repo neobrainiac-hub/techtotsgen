@@ -91,7 +91,7 @@ export function SettingsPage() {
 
   // Privacy state
   const [dmPermission, setDmPermission] = useState<UserPreferences['dmPermission']>(
-    preferences?.dmPermission ?? 'followers',
+    preferences?.dmPermission === 'none' ? 'none' : 'everyone',
   );
   const [discoverableProfile, setDiscoverableProfile] = useState<boolean>(
     preferences?.discoverableProfile ?? true,
@@ -133,11 +133,7 @@ export function SettingsPage() {
     setReaderFontSize(preferences.readerFontSize);
     setReducedMotion(preferences.reducedMotion);
     setAlwaysShowCaptions(preferences.alwaysShowCaptions ?? true);
-    setDmPermission(
-      profile?.isMinor && preferences.dmPermission === 'everyone'
-        ? 'followers'
-        : preferences.dmPermission,
-    );
+    setDmPermission(preferences.dmPermission === 'none' ? 'none' : 'everyone');
     setDiscoverableProfile(preferences.discoverableProfile);
     setShowOnlineStatus(preferences.showOnlineStatus ?? true);
     setNotifications({
@@ -524,22 +520,6 @@ export function SettingsPage() {
         {/* Tab 2: Privacy */}
         {activeTab === 'privacy' && (
           <div className="flex flex-col gap-gutter-md">
-            {profile?.isMinor && (
-              <Card surface="base" className="flex items-start gap-gutter-sm border-light-warning dark:border-dark-warning">
-                <MaterialIcon
-                  name="verified_user"
-                  size="lg"
-                  className="text-light-warning dark:text-dark-warning shrink-0"
-                />
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-title text-title-sm">Youth Safeguard Active</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Because this account is protected under Youth Safeguard, direct messages from strangers ("Everyone") are locked off.
-                  </span>
-                </div>
-              </Card>
-            )}
-
             <Card surface="low" className="flex flex-col gap-gutter-md">
               <div>
                 <h2 className="font-title text-title-md">Direct Messaging & Visibility</h2>
@@ -564,8 +544,7 @@ export function SettingsPage() {
                   }}
                   className="w-full min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
-                  {!profile?.isMinor && <option value="everyone">Everyone on TechTotsGen</option>}
-                  <option value="followers">People you follow & verified mentors</option>
+                  <option value="everyone">Everyone on TechTotsGen</option>
                   <option value="none">Nobody (pause incoming DMs)</option>
                 </select>
               </label>
