@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { MaterialIcon } from '../ui';
+import { useNotificationCenter } from '../../contexts/NotificationCenterContext';
+import { MaterialIcon, UnreadBadge } from '../ui';
 
 const STANDARD_ITEMS = [
   { label: 'Home', path: '/home', icon: 'home' },
@@ -19,6 +20,7 @@ const BIBLE_ITEMS = [
 
 export function MobileBottomNav() {
   const { pathname } = useLocation();
+  const { unreadMessages } = useNotificationCenter();
   const isBibleContext = pathname.startsWith('/bible');
   const items = isBibleContext ? BIBLE_ITEMS : STANDARD_ITEMS;
 
@@ -42,7 +44,15 @@ export function MobileBottomNav() {
         >
           {({ isActive }) => (
             <>
-              <MaterialIcon name={item.icon} filled={isActive} size="md" />
+              <span className="relative inline-flex">
+                <MaterialIcon name={item.icon} filled={isActive} size="md" />
+                {item.path === '/messages' && (
+                  <UnreadBadge
+                    count={unreadMessages}
+                    className="absolute -top-1.5 -right-3 pointer-events-none"
+                  />
+                )}
+              </span>
               <span className="truncate max-w-full px-0.5">{item.label}</span>
             </>
           )}

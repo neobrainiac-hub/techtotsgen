@@ -1,7 +1,18 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Avatar, Badge, BrandLogo, Button, Input, MaterialIcon, PWAInstallButton, ThemeToggle } from '../ui';
+import { useNotificationCenter } from '../../contexts/NotificationCenterContext';
+import {
+  Avatar,
+  Badge,
+  BrandLogo,
+  Button,
+  Input,
+  MaterialIcon,
+  PWAInstallButton,
+  ThemeToggle,
+  UnreadBadge,
+} from '../ui';
 
 interface TopUtilityBarProps {
   title?: string;
@@ -13,6 +24,7 @@ export function TopUtilityBar({ title, onOpenDrawer, primaryAction }: TopUtility
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const { user, profile, isConfigured } = useAuth();
+  const { unreadNotifications } = useNotificationCenter();
 
   const displayName =
     profile?.displayName || profile?.username || user?.email || 'Guest Explorer';
@@ -78,11 +90,20 @@ export function TopUtilityBar({ title, onOpenDrawer, primaryAction }: TopUtility
         <Button
           variant="icon"
           size="sm"
-          onClick={() => navigate('/messages')}
-          aria-label="Messages and notifications"
-          title="Messages & Notifications"
+          onClick={() => navigate('/notifications')}
+          aria-label={
+            unreadNotifications > 0
+              ? `Notifications, ${unreadNotifications} unread`
+              : 'Notifications'
+          }
+          title="Notifications"
+          className="relative"
         >
           <MaterialIcon name="notifications" size="md" />
+          <UnreadBadge
+            count={unreadNotifications}
+            className="absolute -top-0.5 -right-0.5 pointer-events-none"
+          />
         </Button>
         <PWAInstallButton />
         <ThemeToggle />
