@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
 import {
@@ -28,10 +28,20 @@ import {
   fetchConversationsInbox,
   sendDirectMessage,
   subscribeConversationMessages,
+  toggleMessageReaction,
   updateGroupConversationSettings,
+  uploadVoiceNote,
 } from '../../../services/messagesService';
-import { formatRelativeTime } from '../../../services/socialService';
 import type { ConversationSummary, DirectMessageItem } from '../../../types/domain';
+import { useChatAppearance } from '../chatAppearance';
+import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
+import { ChatComposer } from '../components/ChatComposer';
+import { MessageBubble, formatMessagePreview } from '../components/MessageBubble';
+import {
+  applyReactionChangeToMessages,
+  applyReactionToggle,
+  buildReplyPreview,
+} from '../messageInteractions';
 
 export function MessagesGroupPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
@@ -42,8 +52,9 @@ export function MessagesGroupPage() {
   const [messages, setMessages] = useState<DirectMessageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [messageInput, setMessageInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<DirectMessageItem | null>(null);
+  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
 
   const markGroupRead = useCallback(() => {
     if (!conversationId || !isConfigured || !user || conversationId.startsWith('preview-')) {
@@ -85,21 +96,33 @@ export function MessagesGroupPage() {
   }, [loadGroup]);
 
   useEffect(() => {
+    setReplyingTo(null);
+  }, [conversationId]);
+
+  useEffect(() => {
     if (!conversationId) return;
-    const unsubscribe = subscribeConversationMessages(conversationId, (incoming) => {
-      setMessages((prev) =>
-        prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
-      );
-      markGroupRead();
-    });
+    const unsubscribe = subscribeConversationMessages(
+      conversationId,
+      (incoming) => {
+        setMessages((prev) =>
+          prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
+        );
+        markGroupRead();
+      },
+      (event) => {
+        setMessages((prev) => applyReactionChangeToMessages(prev, event));
+      },
+    );
     return unsubscribe;
   }, [conversationId, markGroupRead]);
 
-  const handleSend = async (e: FormEvent) => {
-    e.preventDefault();
+  const appearance = useChatAppearance(conversationId ?? null);
+
+  const sendMessagePayload = async (body: string, attachmentUrl?: string | null) => {
     if (!conversationId || !conversation) return;
-    const trimmed = messageInput.trim();
-    if (!trimmed) return;
+
+    const replyTarget = replyingTo;
+    const replyPreview = replyTarget ? buildReplyPreview(replyTarget) : null;
 
     const senderSummary = {
       id: user?.id ?? 'preview-current-user',
@@ -107,6 +130,10 @@ export function MessagesGroupPage() {
       username: profile?.username || 'jordan_builds',
       avatarUrl: profile?.avatarUrl ?? null,
       primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    const clearReply = () => {
+      setReplyingTo((current) => (current?.id === replyTarget?.id ? null : current));
     };
 
     if (!isConfigured || !user) {
@@ -117,12 +144,14 @@ export function MessagesGroupPage() {
           conversationId,
           senderId: senderSummary.id,
           sender: senderSummary,
-          body: trimmed,
-          attachmentUrl: null,
+          body,
+          attachmentUrl: attachmentUrl ?? null,
           createdAt: new Date().toISOString(),
+          replyTo: replyPreview,
+          reactions: [],
         },
       ]);
-      setMessageInput('');
+      clearReply();
       return;
     }
 
@@ -132,14 +161,61 @@ export function MessagesGroupPage() {
         conversationId,
         senderId: user.id,
         senderSummary,
-        body: trimmed,
+        body,
+        attachmentUrl: attachmentUrl ?? null,
+        replyToMessageId: replyPreview?.id ?? null,
+        replyTo: replyPreview,
       });
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
-      setMessageInput('');
+      clearReply();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleToggleReaction = async (messageId: string, emoji: string) => {
+    const target = messages.find((m) => m.id === messageId);
+    if (!target) return;
+    const hasReacted = (target.reactions ?? []).some(
+      (r) => r.emoji === emoji && r.userIds.includes(viewerId),
+    );
+
+    setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
+
+    if (!isConfigured || !user || conversationId?.startsWith('preview-')) return;
+    try {
+      await toggleMessageReaction({
+        messageId,
+        userId: user.id,
+        emoji,
+        remove: hasReacted,
+      });
+    } catch (err) {
+      setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
+      setError(formatAuthError(err));
+    }
+  };
+
+  const handleSendSticker = async (emoji: string) => {
+    await sendMessagePayload(`[[sticker:${emoji}]]`);
+  };
+
+  const handleSendVoice = async (blob: Blob, durationSec: number) => {
+    const label = `Voice note · ${Math.floor(durationSec / 60)}:${String(durationSec % 60).padStart(2, '0')}`;
+    if (!isConfigured || !user) {
+      await sendMessagePayload(label, URL.createObjectURL(blob));
+      return;
+    }
+    setSending(true);
+    try {
+      const url = await uploadVoiceNote(user.id, blob);
+      setSending(false);
+      await sendMessagePayload(label, url);
+    } catch (err) {
+      setSending(false);
+      setError(formatAuthError(err));
     }
   };
 
@@ -187,7 +263,6 @@ export function MessagesGroupPage() {
     });
   };
 
-  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
   const isGroupAdmin =
     !isConfigured ||
     Boolean(
@@ -263,69 +338,53 @@ export function MessagesGroupPage() {
                       {conversation.membersCount} members
                     </span>
                   </div>
+                  <ChatAppearanceMenu
+                    theme={appearance.theme}
+                    wallpaper={appearance.wallpaper}
+                    onSelectTheme={appearance.setTheme}
+                    onSelectWallpaper={appearance.setWallpaper}
+                  />
                 </div>
 
-                <div className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[50dvh] lg:max-h-[420px]">
+                <div
+                  className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[50dvh] lg:max-h-[420px]"
+                  style={appearance.wallpaper.style}
+                >
                   {messages.length === 0 ? (
                     <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       No messages in this group yet. Share an update with your team!
                     </p>
                   ) : (
-                    messages.map((msg) => {
-                      const isSelf = msg.senderId === viewerId;
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex items-start gap-gutter-sm ${
-                            isSelf ? 'justify-end' : 'justify-start'
-                          }`}
-                        >
-                          {!isSelf && (
-                            <Avatar
-                              src={msg.sender.avatarUrl}
-                              name={msg.sender.displayName}
-                              size="sm"
-                            />
-                          )}
-                          <div
-                            className={`max-w-[78%] rounded-xl px-gutter-md py-gutter-sm flex flex-col gap-0.5 ${
-                              isSelf
-                                ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
-                                : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
-                            }`}
-                          >
-                            {!isSelf && (
-                              <span className="font-label text-label-md">
-                                {msg.sender.displayName}
-                              </span>
-                            )}
-                            <p className="font-body text-body-md text-pretty">{msg.body}</p>
-                            <span className="font-mono text-[11px] opacity-75 self-end tabular-nums">
-                              {formatRelativeTime(msg.createdAt)}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })
+                    messages.map((msg) => (
+                      <MessageBubble
+                        key={msg.id}
+                        msg={msg}
+                        isSelf={msg.senderId === viewerId}
+                        theme={appearance.theme}
+                        viewerId={viewerId}
+                        onToggleReaction={(id, emoji) => void handleToggleReaction(id, emoji)}
+                        onReply={(target) => setReplyingTo(target)}
+                      />
+                    ))
                   )}
                 </div>
 
-                <form
-                  onSubmit={handleSend}
-                  className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
-                >
-                  <input
-                    type="text"
-                    value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
-                    placeholder={`Message ${conversation.title}...`}
-                    aria-label="Group message"
-                    className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-                  />
-                  <Button type="submit" variant="primary" disabled={sending || !messageInput.trim()} className="shrink-0">
-                    {sending ? 'Sending...' : 'Send'}
-                  </Button>
-                </form>
+                <ChatComposer
+                  placeholder={`Message ${conversation.title}...`}
+                  sending={sending}
+                  replyingTo={
+                    replyingTo
+                      ? {
+                          senderName: replyingTo.sender.displayName,
+                          preview: formatMessagePreview(replyingTo.body),
+                        }
+                      : null
+                  }
+                  onCancelReply={() => setReplyingTo(null)}
+                  onSendText={(text) => sendMessagePayload(text)}
+                  onSendSticker={handleSendSticker}
+                  onSendVoice={handleSendVoice}
+                />
               </Card>
             </div>
 

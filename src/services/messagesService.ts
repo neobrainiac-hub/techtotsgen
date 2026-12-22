@@ -5,6 +5,8 @@ import type {
   ConversationParticipant,
   ConversationSummary,
   DirectMessageItem,
+  MessageReactionSummary,
+  MessageReplyPreview,
   RequestStatus,
 } from '../types/domain';
 import { PRESET_AVATARS } from './onboardingService';
@@ -190,6 +192,7 @@ export const PREVIEW_MESSAGES_BY_CONV: Record<string, DirectMessageItem[]> = {
       body: 'Here is the updated joint clamp script — both wrist servos hold steady at 90 degrees now!',
       attachmentUrl: null,
       createdAt: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
+      reactions: [{ emoji: '🚀', userIds: ['preview-amara'] }],
     },
     {
       id: 'pm-2',
@@ -205,6 +208,11 @@ export const PREVIEW_MESSAGES_BY_CONV: Record<string, DirectMessageItem[]> = {
       body: 'Awesome! Pulling those calibration values into our project workspace tonight.',
       attachmentUrl: null,
       createdAt: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
+      replyTo: {
+        id: 'pm-1',
+        senderName: 'Amara Okafor',
+        body: 'Here is the updated joint clamp script — both wrist servos hold steady at 90 degrees now!',
+      },
     },
   ],
   'preview-conv-david': [
@@ -378,6 +386,22 @@ export async function fetchConversationsInbox(
   return { conversations: summaries, isLive: true };
 }
 
+interface ReactionRow {
+  emoji: string;
+  user_id: string;
+}
+
+function mapReactionRows(rows: ReactionRow[] | ReactionRow | null | undefined): MessageReactionSummary[] {
+  const list = Array.isArray(rows) ? rows : rows ? [rows] : [];
+  const grouped = new Map<string, string[]>();
+  for (const row of list) {
+    const ids = grouped.get(row.emoji) ?? [];
+    if (!ids.includes(row.user_id)) ids.push(row.user_id);
+    grouped.set(row.emoji, ids);
+  }
+  return [...grouped.entries()].map(([emoji, userIds]) => ({ emoji, userIds }));
+}
+
 export async function fetchConversationMessages(
   conversationId: string,
 ): Promise<DirectMessageItem[]> {
@@ -388,7 +412,7 @@ export async function fetchConversationMessages(
   const { data, error } = await supabase
     .from('messages')
     .select(
-      'id, conversation_id, sender_id, body, attachment_url, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role)',
+      'id, conversation_id, sender_id, body, attachment_url, reply_to_message_id, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)',
     )
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true })
@@ -401,8 +425,37 @@ export async function fetchConversationMessages(
     throw error;
   }
 
-  return (data ?? []).map((row) => {
+  const rows = data ?? [];
+  const replyIds = [
+    ...new Set(
+      rows
+        .map((row) => row.reply_to_message_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const replyPreviewById = new Map<string, MessageReplyPreview>();
+  if (replyIds.length > 0) {
+    const { data: replyRows, error: replyErr } = await supabase
+      .from('messages')
+      .select(
+        'id, body, sender:profiles!messages_sender_id_fkey(display_name, username)',
+      )
+      .in('id', replyIds);
+    if (!replyErr) {
+      for (const reply of replyRows ?? []) {
+        const rs = Array.isArray(reply.sender) ? reply.sender[0] : reply.sender;
+        replyPreviewById.set(reply.id, {
+          id: reply.id,
+          senderName: rs?.display_name || rs?.username || 'Member',
+          body: reply.body,
+        });
+      }
+    }
+  }
+
+  return rows.map((row) => {
     const s = Array.isArray(row.sender) ? row.sender[0] : row.sender;
+    const replyTargetId = (row.reply_to_message_id as string | null) ?? null;
     return {
       id: row.id,
       conversationId: row.conversation_id ?? conversationId,
@@ -417,8 +470,28 @@ export async function fetchConversationMessages(
       body: row.body,
       attachmentUrl: sanitizeMediaUrl(row.attachment_url),
       createdAt: row.created_at,
+      replyTo: replyTargetId ? replyPreviewById.get(replyTargetId) ?? null : null,
+      reactions: mapReactionRows(
+        row.message_reactions as ReactionRow[] | ReactionRow | null | undefined,
+      ),
     };
   });
+}
+
+export async function uploadVoiceNote(userId: string, blob: Blob): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase Storage is not configured yet.');
+  }
+  if (blob.size > 10 * 1024 * 1024) {
+    throw new Error('Voice note must be 10 MB or smaller.');
+  }
+  const filePath = `messages/${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webm`;
+  const { error: uploadError } = await supabase.storage
+    .from('post-media')
+    .upload(filePath, blob, { upsert: false, contentType: blob.type || 'audio/webm' });
+  if (uploadError) throw uploadError;
+  const { data } = supabase.storage.from('post-media').getPublicUrl(filePath);
+  return data.publicUrl;
 }
 
 export async function sendDirectMessage(params: {
@@ -426,6 +499,9 @@ export async function sendDirectMessage(params: {
   senderId: string;
   senderSummary: AuthorSummary;
   body: string;
+  attachmentUrl?: string | null;
+  replyToMessageId?: string | null;
+  replyTo?: MessageReplyPreview | null;
 }): Promise<DirectMessageItem> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase environment credentials are not configured yet.');
@@ -437,6 +513,8 @@ export async function sendDirectMessage(params: {
       conversation_id: params.conversationId,
       sender_id: params.senderId,
       body: params.body.trim(),
+      ...(params.attachmentUrl ? { attachment_url: params.attachmentUrl } : {}),
+      ...(params.replyToMessageId ? { reply_to_message_id: params.replyToMessageId } : {}),
     })
     .select('id, conversation_id, sender_id, body, attachment_url, created_at')
     .single();
@@ -451,12 +529,49 @@ export async function sendDirectMessage(params: {
     body: data.body,
     attachmentUrl: data.attachment_url ?? null,
     createdAt: data.created_at,
+    replyTo: params.replyTo ?? null,
+    reactions: [],
   };
+}
+
+export async function toggleMessageReaction(params: {
+  messageId: string;
+  userId: string;
+  emoji: string;
+  remove: boolean;
+}): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+
+  if (params.remove) {
+    const { error } = await supabase
+      .from('message_reactions')
+      .delete()
+      .eq('message_id', params.messageId)
+      .eq('user_id', params.userId)
+      .eq('emoji', params.emoji);
+    if (error) throw error;
+    return;
+  }
+
+  const { error } = await supabase.from('message_reactions').insert({
+    message_id: params.messageId,
+    user_id: params.userId,
+    emoji: params.emoji,
+  });
+  if (error && (error as { code?: string }).code !== '23505') throw error;
+}
+
+export interface MessageReactionEvent {
+  messageId: string;
+  emoji: string;
+  userId: string;
+  added: boolean;
 }
 
 export function subscribeConversationMessages(
   conversationId: string,
   onNewMessage: (msg: DirectMessageItem) => void,
+  onReactionEvent?: (event: MessageReactionEvent) => void,
 ): () => void {
   if (!isSupabaseConfigured || !supabase) return () => {};
   const client = supabase;
@@ -478,14 +593,39 @@ export function subscribeConversationMessages(
           sender_id: string;
           body: string;
           attachment_url: string | null;
+          reply_to_message_id?: string | null;
           created_at: string;
         };
 
-        const { data: sender } = await client
-          .from('profiles')
-          .select('id, display_name, username, avatar_url, primary_role')
-          .eq('id', rec.sender_id)
-          .maybeSingle();
+        const [{ data: sender }, replyRes] = await Promise.all([
+          client
+            .from('profiles')
+            .select('id, display_name, username, avatar_url, primary_role')
+            .eq('id', rec.sender_id)
+            .maybeSingle(),
+          rec.reply_to_message_id
+            ? client
+                .from('messages')
+                .select('id, body, sender:profiles!messages_sender_id_fkey(display_name, username)')
+                .eq('id', rec.reply_to_message_id)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+
+        let replyTo: MessageReplyPreview | null = null;
+        if (replyRes.data) {
+          const parent = replyRes.data as {
+            id: string;
+            body: string;
+            sender?: { display_name?: string | null; username?: string | null } | { display_name?: string | null; username?: string | null }[];
+          };
+          const ps = Array.isArray(parent.sender) ? parent.sender[0] : parent.sender;
+          replyTo = {
+            id: parent.id,
+            senderName: ps?.display_name || ps?.username || 'Member',
+            body: parent.body,
+          };
+        }
 
         onNewMessage({
           id: rec.id,
@@ -501,6 +641,31 @@ export function subscribeConversationMessages(
           body: rec.body,
           attachmentUrl: sanitizeMediaUrl(rec.attachment_url),
           createdAt: rec.created_at,
+          replyTo,
+          reactions: [],
+        });
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'message_reactions',
+      },
+      (payload) => {
+        if (!onReactionEvent) return;
+        const rec = (payload.new ?? payload.old) as {
+          message_id?: string;
+          user_id?: string;
+          emoji?: string;
+        };
+        if (!rec?.message_id || !rec.user_id || !rec.emoji) return;
+        onReactionEvent({
+          messageId: rec.message_id,
+          emoji: rec.emoji,
+          userId: rec.user_id,
+          added: payload.eventType !== 'DELETE',
         });
       },
     )
