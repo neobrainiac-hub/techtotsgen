@@ -7,7 +7,6 @@ import { isProductionEnvironment } from '../lib/supabase';
 import type { UserProfile } from '../types/domain';
 
 export type RequireAuthDecision =
-  | 'preview'
   | 'unavailable'
   | 'loading'
   | 'redirect-signin'
@@ -24,8 +23,8 @@ export function resolveRequireAuthDecision(params: {
   profile: Pick<UserProfile, 'onboardingCompleted'> | null;
   requireCompletedOnboarding: boolean;
 }): RequireAuthDecision {
-  if (!params.isConfigured) {
-    return params.isProduction ? 'unavailable' : 'preview';
+  if (!params.isConfigured && params.isProduction) {
+    return 'unavailable';
   }
   if (params.isLoading) {
     return 'loading';
@@ -165,7 +164,7 @@ export function RequireAuth({
     requireCompletedOnboarding,
   });
 
-  if (decision === 'preview' || decision === 'allow') {
+  if (decision === 'allow') {
     return <>{children}</>;
   }
 
