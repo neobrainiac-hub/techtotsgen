@@ -88,6 +88,11 @@ export function VerifyAccountPage() {
     inputRefs.current[focusIdx]?.focus();
   };
 
+  const resetCodeEntry = () => {
+    setDigits(['', '', '', '', '', '']);
+    inputRefs.current[0]?.focus();
+  };
+
   const handleSendOrResend = async () => {
     setError(null);
     setStatusMessage(null);
@@ -102,6 +107,7 @@ export function VerifyAccountPage() {
       setStatusMessage(
         'Email format validated. Verification dispatch activates once Supabase credentials are configured.',
       );
+      resetCodeEntry();
       setCooldown(30);
       return;
     }
@@ -116,6 +122,7 @@ export function VerifyAccountPage() {
         setStatusMessage('A fresh verification email has been sent.');
       }
       setPendingVerificationEmail(parsed.data.email);
+      resetCodeEntry();
       setCooldown(60);
     } catch (err) {
       setError(formatAuthError(err));
@@ -251,18 +258,22 @@ export function VerifyAccountPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="jordan.cole@techtotsgen.org"
               />
-              {isLoginOtpMode && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    disabled={sending || cooldown > 0}
-                    onClick={() => void handleSendOrResend()}
-                    className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline disabled:opacity-50 cursor-pointer"
-                  >
-                    {cooldown > 0 ? `Resend in ${cooldown}s` : sending ? 'Sending...' : 'Send 6-digit code'}
-                  </button>
-                </div>
-              )}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={sending || cooldown > 0}
+                  onClick={() => void handleSendOrResend()}
+                  className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {cooldown > 0
+                    ? `Resend in ${cooldown}s`
+                    : sending
+                      ? 'Sending...'
+                      : isLoginOtpMode
+                        ? 'Send 6-digit code'
+                        : 'Resend code'}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-6 gap-1.5 sm:gap-gutter-sm">

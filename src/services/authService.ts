@@ -78,6 +78,22 @@ export function formatAuthError(error: unknown): string {
     if (lower.includes('user already registered')) {
       return 'An account with this email already exists. Try signing in instead.';
     }
+    if (lower.includes('signups not allowed for otp')) {
+      return 'We could not find an account for that email address. Create an account first, then sign in with a one-time code.';
+    }
+    if (lower.includes('token has expired or is invalid') || lower.includes('invalid otp')) {
+      return 'That code is incorrect or has expired. Request a new one and try again.';
+    }
+    if (
+      lower.includes('email rate limit exceeded') ||
+      lower.includes('over_email_send_rate_limit') ||
+      lower.includes('for security purposes')
+    ) {
+      return 'Too many codes requested. Wait a minute, then try again.';
+    }
+    if (lower.includes('passkey') && (lower.includes('not enabled') || lower.includes('disabled'))) {
+      return 'Passkeys are not enabled for this project yet. Enable passkeys in your Supabase Auth settings, then try again.';
+    }
     return msg;
   }
 
@@ -88,7 +104,8 @@ function getAppOrigin(): string {
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
   }
-  return (import.meta.env.VITE_APP_URL as string | undefined) || '';
+  const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+  return env.VITE_APP_URL || '';
 }
 
 function mapProfileRow(row: Record<string, unknown>): UserProfile {
@@ -231,24 +248,46 @@ export async function signOutAccount() {
 }
 
 export function isPasskeySupported(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return false;
+  }
+  // WebAuthn ceremonies are refused outside a secure context (https or localhost),
+  // so reporting support there would only produce a confusing browser error.
+  if (window.isSecureContext === false) {
+    return false;
+  }
   return (
-    typeof window !== 'undefined' &&
     typeof window.PublicKeyCredential !== 'undefined' &&
-    typeof navigator !== 'undefined' &&
-    typeof navigator.credentials !== 'undefined'
+    typeof navigator.credentials?.create === 'function' &&
+    typeof navigator.credentials?.get === 'function'
   );
 }
 
+function readErrorField(error: unknown, field: 'name' | 'code'): string {
+  if (typeof error !== 'object' || error === null || !(field in error)) return '';
+  const value = (error as Record<string, unknown>)[field];
+  return typeof value === 'string' ? value : '';
+}
+
 function formatPasskeyError(error: unknown): string {
-  const name =
-    typeof error === 'object' && error !== null && 'name' in error
-      ? String((error as { name?: unknown }).name ?? '')
-      : '';
-  if (name === 'NotAllowedError') {
+  const name = readErrorField(error, 'name');
+  const code = readErrorField(error, 'code');
+
+  if (name === 'NotAllowedError' || code === 'ERROR_CEREMONY_ABORTED') {
     return 'The passkey prompt was cancelled or timed out. Please try again.';
   }
-  if (name === 'InvalidStateError') {
+  if (name === 'InvalidStateError' || code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') {
     return 'This device already has a passkey registered for your account.';
+  }
+  if (name === 'SecurityError') {
+    return 'Passkeys need a secure connection. Open TechTotsGen over https and try again.';
+  }
+  if (
+    name === 'NotSupportedError' ||
+    code === 'ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT' ||
+    code === 'ERROR_AUTHENTICATOR_MISSING_USER_VERIFICATION_SUPPORT'
+  ) {
+    return 'This device cannot store a passkey. Try another device, or sign in with your email and password.';
   }
   return formatAuthError(error);
 }
