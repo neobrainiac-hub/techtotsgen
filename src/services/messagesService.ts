@@ -5,6 +5,7 @@ import type {
   ConversationParticipant,
   ConversationSummary,
   DirectMessageItem,
+  MessageAttachmentKind,
   MessageReactionSummary,
   MessageReplyPreview,
   RequestStatus,
@@ -412,7 +413,7 @@ export async function fetchConversationMessages(
   const { data, error } = await supabase
     .from('messages')
     .select(
-      'id, conversation_id, sender_id, body, attachment_url, reply_to_message_id, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)',
+      'id, conversation_id, sender_id, body, attachment_url, attachment_kind, edited_at, deleted_at, reply_to_message_id, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)',
     )
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true })
@@ -469,6 +470,9 @@ export async function fetchConversationMessages(
       },
       body: row.body,
       attachmentUrl: sanitizeMediaUrl(row.attachment_url),
+      attachmentKind: (row.attachment_kind as MessageAttachmentKind | null) ?? null,
+      editedAt: (row.edited_at as string | null) ?? null,
+      deletedAt: (row.deleted_at as string | null) ?? null,
       createdAt: row.created_at,
       replyTo: replyTargetId ? replyPreviewById.get(replyTargetId) ?? null : null,
       reactions: mapReactionRows(
@@ -478,17 +482,58 @@ export async function fetchConversationMessages(
   });
 }
 
-export async function uploadVoiceNote(userId: string, blob: Blob): Promise<string> {
+const MESSAGE_MEDIA_LIMIT_BYTES: Record<MessageAttachmentKind, number> = {
+  image: 10 * 1024 * 1024,
+  video: 50 * 1024 * 1024,
+  audio: 10 * 1024 * 1024,
+};
+
+const EXTENSION_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'audio/webm': 'webm',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/ogg': 'ogg',
+  'audio/wav': 'wav',
+};
+
+function messageMediaExtension(blob: Blob, fileName?: string): string {
+  const fromName = fileName?.split('.').pop();
+  if (fromName && /^[a-z0-9]{2,5}$/i.test(fromName)) return fromName.toLowerCase();
+  return EXTENSION_BY_MIME[(blob.type || '').toLowerCase()] ?? 'webm';
+}
+
+export async function uploadMessageAttachment(
+  userId: string,
+  blob: Blob,
+  kind: MessageAttachmentKind,
+  fileName?: string,
+): Promise<string> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase Storage is not configured yet.');
   }
-  if (blob.size > 10 * 1024 * 1024) {
-    throw new Error('Voice note must be 10 MB or smaller.');
+  const limit = MESSAGE_MEDIA_LIMIT_BYTES[kind];
+  if (blob.size > limit) {
+    throw new Error(
+      `${kind === 'image' ? 'Photo' : kind === 'video' ? 'Video' : 'Audio clip'} must be ${Math.round(
+        limit / (1024 * 1024),
+      )} MB or smaller.`,
+    );
   }
-  const filePath = `messages/${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webm`;
+  // Storage policy scopes uploads to the sender's own folder.
+  const filePath = `${userId}/messages/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${messageMediaExtension(blob, fileName)}`;
   const { error: uploadError } = await supabase.storage
     .from('post-media')
-    .upload(filePath, blob, { upsert: false, contentType: blob.type || 'audio/webm' });
+    .upload(filePath, blob, {
+      upsert: false,
+      contentType: blob.type || (kind === 'image' ? 'image/jpeg' : kind === 'video' ? 'video/mp4' : 'audio/webm'),
+    });
   if (uploadError) throw uploadError;
   const { data } = supabase.storage.from('post-media').getPublicUrl(filePath);
   return data.publicUrl;
@@ -500,6 +545,7 @@ export async function sendDirectMessage(params: {
   senderSummary: AuthorSummary;
   body: string;
   attachmentUrl?: string | null;
+  attachmentKind?: MessageAttachmentKind | null;
   replyToMessageId?: string | null;
   replyTo?: MessageReplyPreview | null;
 }): Promise<DirectMessageItem> {
@@ -514,9 +560,12 @@ export async function sendDirectMessage(params: {
       sender_id: params.senderId,
       body: params.body.trim(),
       ...(params.attachmentUrl ? { attachment_url: params.attachmentUrl } : {}),
+      ...(params.attachmentUrl && params.attachmentKind
+        ? { attachment_kind: params.attachmentKind }
+        : {}),
       ...(params.replyToMessageId ? { reply_to_message_id: params.replyToMessageId } : {}),
     })
-    .select('id, conversation_id, sender_id, body, attachment_url, created_at')
+    .select('id, conversation_id, sender_id, body, attachment_url, attachment_kind, created_at')
     .single();
 
   if (error) throw error;
@@ -528,10 +577,47 @@ export async function sendDirectMessage(params: {
     sender: params.senderSummary,
     body: data.body,
     attachmentUrl: data.attachment_url ?? null,
+    attachmentKind: (data.attachment_kind as MessageAttachmentKind | null) ?? null,
     createdAt: data.created_at,
     replyTo: params.replyTo ?? null,
     reactions: [],
   };
+}
+
+/** Revises the text of a message the viewer wrote. Returns the edit timestamp. */
+export async function editDirectMessage(params: {
+  messageId: string;
+  body: string;
+}): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const editedAt = new Date().toISOString();
+  const { error } = await supabase
+    .from('messages')
+    .update({ body: params.body.trim(), edited_at: editedAt })
+    .eq('id', params.messageId);
+  if (error) throw error;
+  return editedAt;
+}
+
+/** Soft-deletes a message the viewer wrote. Returns the deletion timestamp. */
+export async function deleteDirectMessage(messageId: string): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  const deletedAt = new Date().toISOString();
+  const { error } = await supabase
+    .from('messages')
+    .update({
+      body: '',
+      attachment_url: null,
+      attachment_kind: null,
+      deleted_at: deletedAt,
+    })
+    .eq('id', messageId);
+  if (error) throw error;
+  return deletedAt;
 }
 
 export async function toggleMessageReaction(params: {
@@ -572,9 +658,74 @@ export function subscribeConversationMessages(
   conversationId: string,
   onNewMessage: (msg: DirectMessageItem) => void,
   onReactionEvent?: (event: MessageReactionEvent) => void,
+  onMessageUpdated?: (msg: DirectMessageItem) => void,
 ): () => void {
   if (!isSupabaseConfigured || !supabase) return () => {};
   const client = supabase;
+
+  const hydrateMessage = async (rec: {
+    id: string;
+    conversation_id: string;
+    sender_id: string;
+    body: string;
+    attachment_url: string | null;
+    attachment_kind?: string | null;
+    edited_at?: string | null;
+    deleted_at?: string | null;
+    reply_to_message_id?: string | null;
+    created_at: string;
+  }): Promise<DirectMessageItem> => {
+    const [{ data: sender }, replyRes] = await Promise.all([
+      client
+        .from('profiles')
+        .select('id, display_name, username, avatar_url, primary_role')
+        .eq('id', rec.sender_id)
+        .maybeSingle(),
+      rec.reply_to_message_id
+        ? client
+            .from('messages')
+            .select('id, body, sender:profiles!messages_sender_id_fkey(display_name, username)')
+            .eq('id', rec.reply_to_message_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+    let replyTo: MessageReplyPreview | null = null;
+    if (replyRes.data) {
+      const parent = replyRes.data as {
+        id: string;
+        body: string;
+        sender?: { display_name?: string | null; username?: string | null } | { display_name?: string | null; username?: string | null }[];
+      };
+      const ps = Array.isArray(parent.sender) ? parent.sender[0] : parent.sender;
+      replyTo = {
+        id: parent.id,
+        senderName: ps?.display_name || ps?.username || 'Member',
+        body: parent.body,
+      };
+    }
+
+    return {
+      id: rec.id,
+      conversationId: rec.conversation_id,
+      senderId: rec.sender_id,
+      sender: {
+        id: sender?.id ?? rec.sender_id,
+        displayName: sender?.display_name || sender?.username || 'Member',
+        username: sender?.username || 'member',
+        avatarUrl: sender?.avatar_url ?? null,
+        primaryRole: sender?.primary_role ?? 'learner',
+      },
+      body: rec.body,
+      attachmentUrl: sanitizeMediaUrl(rec.attachment_url),
+      attachmentKind: (rec.attachment_kind as MessageAttachmentKind | null) ?? null,
+      editedAt: rec.edited_at ?? null,
+      deletedAt: rec.deleted_at ?? null,
+      createdAt: rec.created_at,
+      replyTo,
+      reactions: [],
+    };
+  };
 
   const channel = client
     .channel(`dm-thread-${conversationId}`)
@@ -587,63 +738,20 @@ export function subscribeConversationMessages(
         filter: `conversation_id=eq.${conversationId}`,
       },
       async (payload) => {
-        const rec = payload.new as {
-          id: string;
-          conversation_id: string;
-          sender_id: string;
-          body: string;
-          attachment_url: string | null;
-          reply_to_message_id?: string | null;
-          created_at: string;
-        };
-
-        const [{ data: sender }, replyRes] = await Promise.all([
-          client
-            .from('profiles')
-            .select('id, display_name, username, avatar_url, primary_role')
-            .eq('id', rec.sender_id)
-            .maybeSingle(),
-          rec.reply_to_message_id
-            ? client
-                .from('messages')
-                .select('id, body, sender:profiles!messages_sender_id_fkey(display_name, username)')
-                .eq('id', rec.reply_to_message_id)
-                .maybeSingle()
-            : Promise.resolve({ data: null }),
-        ]);
-
-        let replyTo: MessageReplyPreview | null = null;
-        if (replyRes.data) {
-          const parent = replyRes.data as {
-            id: string;
-            body: string;
-            sender?: { display_name?: string | null; username?: string | null } | { display_name?: string | null; username?: string | null }[];
-          };
-          const ps = Array.isArray(parent.sender) ? parent.sender[0] : parent.sender;
-          replyTo = {
-            id: parent.id,
-            senderName: ps?.display_name || ps?.username || 'Member',
-            body: parent.body,
-          };
-        }
-
-        onNewMessage({
-          id: rec.id,
-          conversationId: rec.conversation_id,
-          senderId: rec.sender_id,
-          sender: {
-            id: sender?.id ?? rec.sender_id,
-            displayName: sender?.display_name || sender?.username || 'Member',
-            username: sender?.username || 'member',
-            avatarUrl: sender?.avatar_url ?? null,
-            primaryRole: sender?.primary_role ?? 'learner',
-          },
-          body: rec.body,
-          attachmentUrl: sanitizeMediaUrl(rec.attachment_url),
-          createdAt: rec.created_at,
-          replyTo,
-          reactions: [],
-        });
+        onNewMessage(await hydrateMessage(payload.new as Parameters<typeof hydrateMessage>[0]));
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'messages',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      async (payload) => {
+        if (!onMessageUpdated) return;
+        onMessageUpdated(await hydrateMessage(payload.new as Parameters<typeof hydrateMessage>[0]));
       },
     )
     .on(

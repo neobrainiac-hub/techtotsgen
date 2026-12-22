@@ -294,6 +294,8 @@ export interface MessageReplyPreview {
   body: string;
 }
 
+export type MessageAttachmentKind = 'image' | 'video' | 'audio';
+
 export interface DirectMessageItem {
   id: string;
   conversationId: string;
@@ -301,7 +303,10 @@ export interface DirectMessageItem {
   sender: AuthorSummary;
   body: string;
   attachmentUrl: string | null;
+  attachmentKind?: MessageAttachmentKind | null;
   createdAt: string;
+  editedAt?: string | null;
+  deletedAt?: string | null;
   replyTo?: MessageReplyPreview | null;
   reactions?: MessageReactionSummary[];
 }

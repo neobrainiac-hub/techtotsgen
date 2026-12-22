@@ -25,6 +25,8 @@ import {
 import {
   createGroupConversation,
   createGroupSchema,
+  deleteDirectMessage,
+  editDirectMessage,
   fetchConversationMessages,
   fetchConversationsInbox,
   respondToMessageRequest,
@@ -33,18 +35,34 @@ import {
   subscribeConversationMessages,
   toggleMessageReaction,
   updateGroupConversationSettings,
-  uploadVoiceNote,
+  uploadMessageAttachment,
 } from '../../../services/messagesService';
 import { formatRelativeTime } from '../../../services/socialService';
-import type { ConversationSummary, DirectMessageItem } from '../../../types/domain';
+import type {
+  ConversationSummary,
+  DirectMessageItem,
+  MessageAttachmentKind,
+} from '../../../types/domain';
 import { useChatAppearance } from '../chatAppearance';
 import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
 import { ChatComposer } from '../components/ChatComposer';
-import { MessageBubble, formatMessagePreview } from '../components/MessageBubble';
+import { ForwardMessageModal } from '../components/ForwardMessageModal';
 import {
+  MessageBubble,
+  buildForwardedBody,
+  formatMessagePreview,
+  withForwardedBody,
+} from '../components/MessageBubble';
+import {
+  applyMessageDelete,
+  applyMessageEdit,
+  applyMessageUpdate,
   applyReactionChangeToMessages,
   applyReactionToggle,
   buildReplyPreview,
+  mediaLabelForKind,
+  messageEditableText,
+  messageKindForFile,
 } from '../messageInteractions';
 
 type InboxFolder = 'direct' | 'groups' | 'requests';
@@ -68,6 +86,10 @@ export function MessagesInboxPage() {
 
   const [sending, setSending] = useState(false);
   const [replyingTo, setReplyingTo] = useState<DirectMessageItem | null>(null);
+  const [editing, setEditing] = useState<DirectMessageItem | null>(null);
+  const [forwardingMessage, setForwardingMessage] = useState<DirectMessageItem | null>(null);
+  const [forwarding, setForwarding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const appearance = useChatAppearance(selectedId);
   const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
 
@@ -176,6 +198,7 @@ export function MessagesInboxPage() {
 
   useEffect(() => {
     setReplyingTo(null);
+    setEditing(null);
     if (!selectedId) {
       setMessages([]);
       return;
@@ -217,6 +240,9 @@ export function MessagesInboxPage() {
       (event) => {
         setMessages((prev) => applyReactionChangeToMessages(prev, event));
       },
+      (updated) => {
+        setMessages((prev) => applyMessageUpdate(prev, updated));
+      },
     );
 
     return () => {
@@ -225,7 +251,11 @@ export function MessagesInboxPage() {
     };
   }, [selectedId, markThreadRead]);
 
-  const sendMessagePayload = async (body: string, attachmentUrl?: string | null) => {
+  const sendMessagePayload = async (
+    body: string,
+    attachmentUrl?: string | null,
+    attachmentKind?: MessageAttachmentKind | null,
+  ) => {
     if (!activeConversation) return;
 
     const replyTarget = replyingTo;
@@ -251,6 +281,7 @@ export function MessagesInboxPage() {
         sender: senderSummary,
         body,
         attachmentUrl: attachmentUrl ?? null,
+        attachmentKind: attachmentKind ?? null,
         createdAt: new Date().toISOString(),
         replyTo: replyPreview,
         reactions: [],
@@ -275,6 +306,7 @@ export function MessagesInboxPage() {
         senderSummary,
         body,
         attachmentUrl: attachmentUrl ?? null,
+        attachmentKind: attachmentKind ?? null,
         replyToMessageId: replyPreview?.id ?? null,
         replyTo: replyPreview,
       });
@@ -321,20 +353,151 @@ export function MessagesInboxPage() {
     await sendMessagePayload(`[[sticker:${emoji}]]`);
   };
 
+  const flashNotice = (text: string) => {
+    setNotice(text);
+    window.setTimeout(() => setNotice(null), 3000);
+  };
+
   const handleSendVoice = async (blob: Blob, durationSec: number) => {
     const label = `Voice note · ${Math.floor(durationSec / 60)}:${String(durationSec % 60).padStart(2, '0')}`;
     if (!isConfigured || !user) {
-      await sendMessagePayload(label, URL.createObjectURL(blob));
+      await sendMessagePayload(label, URL.createObjectURL(blob), 'audio');
       return;
     }
     setSending(true);
     try {
-      const url = await uploadVoiceNote(user.id, blob);
+      const url = await uploadMessageAttachment(user.id, blob, 'audio');
       setSending(false);
-      await sendMessagePayload(label, url);
+      await sendMessagePayload(label, url, 'audio');
     } catch (err) {
       setSending(false);
       setError(formatAuthError(err));
+    }
+  };
+
+  const handleSendMedia = async (file: File) => {
+    const kind = messageKindForFile(file);
+    if (!kind) {
+      setError('Only photos, videos and audio files can be shared in messages.');
+      return;
+    }
+    const label = mediaLabelForKind(kind);
+    if (!isConfigured || !user) {
+      await sendMessagePayload(label, URL.createObjectURL(file), kind);
+      return;
+    }
+    setSending(true);
+    try {
+      const url = await uploadMessageAttachment(user.id, file, kind, file.name);
+      setSending(false);
+      await sendMessagePayload(label, url, kind);
+    } catch (err) {
+      setSending(false);
+      setError(formatAuthError(err));
+    }
+  };
+
+  const handleStartEdit = (target: DirectMessageItem) => {
+    setReplyingTo(null);
+    setEditing(target);
+  };
+
+  const handleSaveEdit = async (text: string) => {
+    const target = editing;
+    if (!target) return;
+    const nextBody = withForwardedBody(target.body, text);
+    setMessages((prev) => applyMessageEdit(prev, target.id, nextBody, new Date().toISOString()));
+    setEditing(null);
+    if (!isConfigured || !user || target.id.startsWith('pm-')) return;
+    try {
+      const editedAt = await editDirectMessage({ messageId: target.id, body: nextBody });
+      setMessages((prev) => applyMessageEdit(prev, target.id, nextBody, editedAt));
+    } catch (err) {
+      setError(formatAuthError(err));
+      const rows = activeConversation
+        ? await fetchConversationMessages(activeConversation.id).catch(() => null)
+        : null;
+      if (rows) setMessages(rows);
+    }
+  };
+
+  const handleDeleteMessage = async (target: DirectMessageItem) => {
+    setMessages((prev) => applyMessageDelete(prev, target.id, new Date().toISOString()));
+    if (editing?.id === target.id) setEditing(null);
+    if (!isConfigured || !user || target.id.startsWith('pm-')) return;
+    try {
+      await deleteDirectMessage(target.id);
+    } catch (err) {
+      setError(formatAuthError(err));
+      const rows = activeConversation
+        ? await fetchConversationMessages(activeConversation.id).catch(() => null)
+        : null;
+      if (rows) setMessages(rows);
+    }
+  };
+
+  const handleForward = async (targetConversationId: string) => {
+    const source = forwardingMessage;
+    if (!source) return;
+    const body = buildForwardedBody(source.sender.displayName, source.body);
+    const targetTitle =
+      conversations.find((c) => c.id === targetConversationId)?.title ?? 'the conversation';
+
+    setForwarding(true);
+    try {
+      if (!isConfigured || !user || source.id.startsWith('pm-')) {
+        if (targetConversationId === activeConversation?.id) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              ...source,
+              id: `pm-local-forward-${Date.now()}`,
+              conversationId: targetConversationId,
+              senderId: viewerId,
+              sender: {
+                id: viewerId,
+                displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+                username: profile?.username || 'jordan_builds',
+                avatarUrl: profile?.avatarUrl ?? null,
+                primaryRole: profile?.primaryRole ?? 'learner',
+              },
+              body,
+              createdAt: new Date().toISOString(),
+              editedAt: null,
+              deletedAt: null,
+              replyTo: null,
+              reactions: [],
+            },
+          ]);
+        }
+        setForwardingMessage(null);
+        flashNotice(`Forwarded to ${targetTitle}`);
+        return;
+      }
+
+      const sent = await sendDirectMessage({
+        conversationId: targetConversationId,
+        senderId: user.id,
+        senderSummary: {
+          id: user.id,
+          displayName: profile?.displayName || profile?.username || 'Member',
+          username: profile?.username || 'member',
+          avatarUrl: profile?.avatarUrl ?? null,
+          primaryRole: profile?.primaryRole ?? 'learner',
+        },
+        body,
+        attachmentUrl: source.attachmentUrl,
+        attachmentKind: source.attachmentKind ?? null,
+      });
+      if (targetConversationId === activeConversation?.id) {
+        setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      }
+      setForwardingMessage(null);
+      flashNotice(`Forwarded to ${targetTitle}`);
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setForwarding(false);
     }
   };
 
@@ -809,6 +972,9 @@ export function MessagesInboxPage() {
                         viewerId={viewerId}
                         onToggleReaction={(id, emoji) => void handleToggleReaction(id, emoji)}
                         onReply={(target) => setReplyingTo(target)}
+                        onEdit={handleStartEdit}
+                        onDelete={(target) => void handleDeleteMessage(target)}
+                        onForward={(target) => setForwardingMessage(target)}
                       />
                     ))
                   )}
@@ -890,22 +1056,38 @@ export function MessagesInboxPage() {
                   }
 
                   return (
-                    <ChatComposer
-                      placeholder={`Message ${activeConversation.title}...`}
-                      sending={sending}
-                      replyingTo={
-                        replyingTo
-                          ? {
-                              senderName: replyingTo.sender.displayName,
-                              preview: formatMessagePreview(replyingTo.body),
-                            }
-                          : null
-                      }
-                      onCancelReply={() => setReplyingTo(null)}
-                      onSendText={(text) => sendMessagePayload(text)}
-                      onSendSticker={handleSendSticker}
-                      onSendVoice={handleSendVoice}
-                    />
+                    <>
+                      {notice && (
+                        <p
+                          role="status"
+                          className="px-gutter-md py-1.5 font-body text-body-sm text-light-primary dark:text-dark-primary border-t border-light-outline-variant dark:border-dark-outline-variant"
+                        >
+                          {notice}
+                        </p>
+                      )}
+                      <ChatComposer
+                        placeholder={`Message ${activeConversation.title}...`}
+                        sending={sending}
+                        replyingTo={
+                          replyingTo
+                            ? {
+                                senderName: replyingTo.sender.displayName,
+                                preview: formatMessagePreview(replyingTo.body),
+                              }
+                            : null
+                        }
+                        onCancelReply={() => setReplyingTo(null)}
+                        editing={
+                          editing ? { id: editing.id, body: messageEditableText(editing) } : null
+                        }
+                        onCancelEdit={() => setEditing(null)}
+                        onSaveEdit={handleSaveEdit}
+                        onSendText={(text) => sendMessagePayload(text)}
+                        onSendSticker={handleSendSticker}
+                        onSendVoice={handleSendVoice}
+                        onSendMedia={handleSendMedia}
+                      />
+                    </>
                   );
                 })()}
               </>
@@ -1014,6 +1196,15 @@ export function MessagesInboxPage() {
           )}
         </div>
       </Modal>
+
+      <ForwardMessageModal
+        open={Boolean(forwardingMessage)}
+        onClose={() => setForwardingMessage(null)}
+        conversations={conversations}
+        message={forwardingMessage}
+        forwarding={forwarding}
+        onForward={(conversationId) => void handleForward(conversationId)}
+      />
     </AppShell>
   );
 }
