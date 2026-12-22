@@ -20,6 +20,7 @@ import { formatAuthError } from '../../../services/authService';
 import { toggleFollowUser } from '../../../services/discoverService';
 import { formatRelativeTime, sanitizeMediaUrl } from '../../../services/socialService';
 import {
+  deleteVideo,
   fetchWatchCatalog,
   formatDuration,
   formatViews,
@@ -53,6 +54,9 @@ export function WatchStudioPage() {
   const [submitting, setSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publishedVideo, setPublishedVideo] = useState<VideoItem | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [videoActionError, setVideoActionError] = useState<string | null>(null);
 
   const probeVideoDuration = useCallback((file: File | null) => {
     setVideoDurationSeconds(null);
@@ -143,6 +147,23 @@ export function WatchStudioPage() {
       } catch (err) {
         setError(formatAuthError(err));
       }
+    }
+  };
+
+  const handleDeleteVideo = async (vid: VideoItem) => {
+    setVideoActionError(null);
+    setDeletingId(vid.id);
+    try {
+      if (isConfigured && user) {
+        await deleteVideo(vid.id, user.id);
+      }
+      setVideos((prev) => prev.filter((item) => item.id !== vid.id));
+      setConfirmDeleteId(null);
+      if (publishedVideo?.id === vid.id) setPublishedVideo(null);
+    } catch (err) {
+      setVideoActionError(formatAuthError(err));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -267,6 +288,9 @@ export function WatchStudioPage() {
             <LoadingSkeleton rows={4} />
           ) : (
             <div className="flex flex-col gap-gutter-lg">
+              {videoActionError && (
+                <ErrorBanner title="Could not delete video" message={videoActionError} />
+              )}
               {/* Creator Header Card */}
               <Card
                 surface="low"
@@ -330,45 +354,88 @@ export function WatchStudioPage() {
                 />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-                  {creatorVideos.map((vid) => (
-                    <Link key={vid.id} to={`/watch/${vid.id}`}>
+                  {creatorVideos.map((vid) => {
+                    const canDelete = !isConfigured || (user && vid.creatorId === user.id);
+                    const confirming = confirmDeleteId === vid.id;
+                    return (
                       <Card
+                        key={vid.id}
                         surface="low"
                         padding="none"
-                        interactive
                         className="overflow-hidden flex flex-col h-full"
                       >
-                        <div className="relative aspect-video bg-light-surface-container dark:bg-dark-surface-container">
-                          {(() => {
-                            const safeThumb = sanitizeMediaUrl(vid.thumbnailUrl);
-                            return safeThumb ? (
-                              <img
-                                src={safeThumb}
-                                alt={vid.title}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <MaterialIcon name="smart_display" size="xl" />
-                              </div>
-                            );
-                          })()}
-                          <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-dark-surface-container-lowest/90 text-dark-on-surface font-mono text-mono-sm tabular-nums">
-                            {formatDuration(vid.durationSeconds)}
-                          </span>
-                        </div>
-                        <div className="p-gutter-md flex flex-col gap-1">
-                          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface line-clamp-2">
-                            {vid.title}
-                          </h3>
+                        <Link to={`/watch/${vid.id}`} className="block">
+                          <div className="relative aspect-video bg-light-surface-container dark:bg-dark-surface-container">
+                            {(() => {
+                              const safeThumb = sanitizeMediaUrl(vid.thumbnailUrl);
+                              return safeThumb ? (
+                                <img
+                                  src={safeThumb}
+                                  alt={vid.title}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <MaterialIcon name="smart_display" size="xl" />
+                                </div>
+                              );
+                            })()}
+                            <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-dark-surface-container-lowest/90 text-dark-on-surface font-mono text-mono-sm tabular-nums">
+                              {formatDuration(vid.durationSeconds)}
+                            </span>
+                          </div>
+                        </Link>
+                        <div className="p-gutter-md flex flex-col gap-1 flex-1">
+                          <Link to={`/watch/${vid.id}`} className="hover:underline">
+                            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface line-clamp-2">
+                              {vid.title}
+                            </h3>
+                          </Link>
                           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                             {formatViews(vid.viewsCount)} · {formatRelativeTime(vid.createdAt)}
                           </span>
+                          {canDelete &&
+                            (confirming ? (
+                              <div className="flex flex-wrap items-center gap-gutter-xs pt-1">
+                                <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                                  Delete this video?
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="danger"
+                                  size="sm"
+                                  disabled={deletingId === vid.id}
+                                  onClick={() => void handleDeleteVideo(vid)}
+                                >
+                                  {deletingId === vid.id ? 'Deleting...' : 'Delete'}
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="mt-auto self-start"
+                                aria-label={`Delete ${vid.title}`}
+                                onClick={() => setConfirmDeleteId(vid.id)}
+                              >
+                                <MaterialIcon name="delete_outline" size="sm" />
+                                <span>Delete</span>
+                              </Button>
+                            ))}
                         </div>
                       </Card>
-                    </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

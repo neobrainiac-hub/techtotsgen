@@ -620,21 +620,24 @@ export function MessagesGroupPage() {
                       key={member.userId}
                       className="flex items-center justify-between gap-gutter-sm py-1.5"
                     >
-                      <div className="flex items-center gap-gutter-xs min-w-0">
+                      <Link
+                        to={`/profile/${member.profile.username}`}
+                        className="flex items-center gap-gutter-xs min-w-0 group"
+                      >
                         <Avatar
                           src={member.profile.avatarUrl}
                           name={member.profile.displayName}
                           size="sm"
                         />
                         <div className="flex flex-col min-w-0">
-                          <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                          <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate group-hover:underline">
                             {member.profile.displayName}
                           </span>
                           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                             @{member.profile.username}
                           </span>
                         </div>
-                      </div>
+                      </Link>
                       <Badge variant={member.role === 'admin' ? 'success' : 'neutral'}>
                         {member.role === 'admin' ? 'Admin' : 'Member'}
                       </Badge>

@@ -475,6 +475,17 @@ export async function recordVideoView(videoId: string): Promise<number | null> {
   return typeof data === 'number' ? data : Number(data) || null;
 }
 
+/** Removes a video the creator uploaded. */
+export async function deleteVideo(videoId: string, creatorId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || videoId.startsWith('preview-')) return;
+  const { error } = await supabase
+    .from('videos')
+    .delete()
+    .eq('id', videoId)
+    .eq('creator_id', creatorId);
+  if (error) throw error;
+}
+
 export async function publishVideo(params: {
   creatorId: string;
   title: string;

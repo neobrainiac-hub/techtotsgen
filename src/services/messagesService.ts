@@ -403,11 +403,22 @@ function mapReactionRows(rows: ReactionRow[] | ReactionRow | null | undefined): 
   return [...grouped.entries()].map(([emoji, userIds]) => ({ emoji, userIds }));
 }
 
+/** Demo-mode outbox so messages sent outside a chat page (e.g. a shared post) persist. */
+const PREVIEW_OUTBOX: Record<string, DirectMessageItem[]> = {};
+
+export function recordPreviewMessage(msg: DirectMessageItem): void {
+  const list = PREVIEW_OUTBOX[msg.conversationId] ?? [];
+  PREVIEW_OUTBOX[msg.conversationId] = [...list, msg];
+}
+
 export async function fetchConversationMessages(
   conversationId: string,
 ): Promise<DirectMessageItem[]> {
   if (!isSupabaseConfigured || !supabase || conversationId.startsWith('preview-')) {
-    return PREVIEW_MESSAGES_BY_CONV[conversationId] ?? [];
+    return [
+      ...(PREVIEW_MESSAGES_BY_CONV[conversationId] ?? []),
+      ...(PREVIEW_OUTBOX[conversationId] ?? []),
+    ];
   }
 
   const { data, error } = await supabase

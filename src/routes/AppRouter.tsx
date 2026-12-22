@@ -21,6 +21,7 @@ import { HomeFeedPage } from '../modules/home/pages/HomeFeedPage';
 import { PostDetailPage } from '../modules/home/pages/PostDetailPage';
 import { LiveClassroomPage } from '../modules/live/pages/LiveClassroomPage';
 import { LiveDashboardPage } from '../modules/live/pages/LiveDashboardPage';
+import { LiveReplayPage } from '../modules/live/pages/LiveReplayPage';
 import { MessagesGroupPage } from '../modules/messages/pages/MessagesGroupPage';
 import { MessagesInboxPage } from '../modules/messages/pages/MessagesInboxPage';
 import { NotificationsPage } from '../modules/notifications/pages/NotificationsPage';
@@ -244,6 +245,14 @@ export function AppRouter() {
           element={
             <RequireAuth>
               <LiveDashboardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/live/:sessionId/replay"
+          element={
+            <RequireAuth>
+              <LiveReplayPage />
             </RequireAuth>
           }
         />

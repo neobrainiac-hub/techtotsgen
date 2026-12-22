@@ -10,6 +10,7 @@ import {
   Input,
   LoadingSkeleton,
   MaterialIcon,
+  Modal,
   Tabs,
   Textarea,
 } from '../../../components/ui';
@@ -24,7 +25,6 @@ import {
 } from '../../../lib/optimistic';
 import { formatAuthError } from '../../../services/authService';
 import {
-  COMMUNITY_CHANNELS,
   createCommunityDiscussion,
   createDiscussionSchema,
   fetchCommunityBySlug,
@@ -34,6 +34,13 @@ import {
   subscribeCommunityChat,
   toggleJoinCommunity,
 } from '../../../services/communitiesService';
+import {
+  addCommunityChatroom,
+  fetchCommunityChatrooms,
+  removeCommunityChatroom,
+  renameCommunityChatroom,
+  type CommunityChatroom,
+} from '../../../services/communityChannels';
 import {
   deletePost,
   fetchHomeFeed,
@@ -62,10 +69,19 @@ export function CommunityDetailPage() {
   const [activeTab, setActiveTab] = useState<CommunityTab>('feed');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [discussions, setDiscussions] = useState<CommunityDiscussion[]>([]);
-  const [activeChannel, setActiveChannel] = useState<string>(COMMUNITY_CHANNELS[0]);
+  const [chatrooms, setChatrooms] = useState<CommunityChatroom[]>([]);
+  const [activeChannel, setActiveChannel] = useState<string>('');
   const [messages, setMessages] = useState<CommunityChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [channelModalOpen, setChannelModalOpen] = useState(false);
+  const [channelModalMode, setChannelModalMode] = useState<'create' | 'rename'>('create');
+  const [channelName, setChannelName] = useState('');
+  const [channelEditId, setChannelEditId] = useState<string | null>(null);
+  const [channelError, setChannelError] = useState<string | null>(null);
+  const [savingChannel, setSavingChannel] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const [postModalOpen, setPostModalOpen] = useState(false);
   const [showDiscussionForm, setShowDiscussionForm] = useState(false);
@@ -86,16 +102,23 @@ export function CommunityDetailPage() {
       const commRes = await fetchCommunityBySlug(slug, user?.id ?? null);
       setCommunity(commRes.community);
       if (commRes.community) {
-        const [feedRes, discRes] = await Promise.all([
+        const [feedRes, discRes, rooms] = await Promise.all([
           fetchHomeFeed({
             filter: 'all',
             viewerId: user?.id ?? null,
             communityId: commRes.community.id,
           }),
           fetchCommunityDiscussions(commRes.community.id),
+          fetchCommunityChatrooms(commRes.community.id),
         ]);
         setPosts(feedRes.posts);
         setDiscussions(discRes);
+        setChatrooms(rooms);
+        setActiveChannel((prev) =>
+          prev && rooms.some((room) => room.name === prev)
+            ? prev
+            : rooms[0]?.name ?? '',
+        );
       }
     } catch (err) {
       setError(formatAuthError(err));
@@ -107,6 +130,13 @@ export function CommunityDetailPage() {
   useEffect(() => {
     void loadCommunity();
   }, [loadCommunity]);
+
+  useEffect(() => {
+    if (chatrooms.length === 0) return;
+    if (!chatrooms.some((room) => room.name === activeChannel)) {
+      setActiveChannel(chatrooms[0].name);
+    }
+  }, [chatrooms, activeChannel]);
 
   useEffect(() => {
     if (!community) return;
@@ -343,6 +373,68 @@ export function CommunityDetailPage() {
       setError(formatAuthError(err));
     } finally {
       setSendingChat(false);
+    }
+  };
+
+  const openCreateChannel = () => {
+    setChannelModalMode('create');
+    setChannelEditId(null);
+    setChannelName('');
+    setChannelError(null);
+    setChannelModalOpen(true);
+  };
+
+  const openRenameChannel = (room: CommunityChatroom) => {
+    setChannelModalMode('rename');
+    setChannelEditId(room.id);
+    setChannelName(room.name);
+    setChannelError(null);
+    setChannelModalOpen(true);
+  };
+
+  const handleSaveChannel = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!community) return;
+    setChannelError(null);
+    setSavingChannel(true);
+    try {
+      const next =
+        channelModalMode === 'create'
+          ? await addCommunityChatroom(community.id, chatrooms, channelName)
+          : await renameCommunityChatroom(
+              community.id,
+              chatrooms,
+              channelEditId ?? '',
+              channelName,
+            );
+      setChatrooms(next);
+      if (channelModalMode === 'create') {
+        const created = next[next.length - 1];
+        if (created) setActiveChannel(created.name);
+      } else if (channelEditId) {
+        const renamed = next.find((room) => room.id === channelEditId);
+        if (renamed) setActiveChannel(renamed.name);
+      }
+      setChannelModalOpen(false);
+    } catch (err) {
+      setChannelError(formatAuthError(err));
+    } finally {
+      setSavingChannel(false);
+    }
+  };
+
+  const handleRemoveChannel = async (room: CommunityChatroom) => {
+    if (!community) return;
+    setError(null);
+    try {
+      const next = await removeCommunityChatroom(community.id, chatrooms, room.id);
+      setChatrooms(next);
+      setConfirmRemoveId(null);
+      if (activeChannel === room.name) {
+        setActiveChannel(next[0]?.name ?? '');
+      }
+    } catch (err) {
+      setError(formatAuthError(err));
     }
   };
 
@@ -625,25 +717,81 @@ export function CommunityDetailPage() {
             {activeTab === 'chat' && (
               <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
                 <Card surface="low" padding="md" className="md:col-span-4 flex flex-col gap-2">
-                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Channels
-                  </span>
+                  <div className="flex items-center justify-between gap-gutter-xs">
+                    <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Channels
+                    </span>
+                    {canManage && (
+                      <Button type="button" variant="ghost" size="sm" onClick={openCreateChannel}>
+                        <MaterialIcon name="add" size="sm" />
+                        <span>New</span>
+                      </Button>
+                    )}
+                  </div>
                   <div className="flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-                    {COMMUNITY_CHANNELS.map((channel) => {
-                      const active = activeChannel === channel;
+                    {chatrooms.map((room) => {
+                      const active = activeChannel === room.name;
+                      const confirming = confirmRemoveId === room.id;
                       return (
-                        <button
-                          key={channel}
-                          type="button"
-                          onClick={() => setActiveChannel(channel)}
-                          className={`text-left min-h-[38px] px-gutter-sm py-1.5 rounded-lg font-label text-label-md md:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        <div
+                          key={room.id}
+                          className={`flex items-center gap-0.5 rounded-lg shrink-0 transition-colors ${
                             active
                               ? 'bg-light-primary-container text-light-on-primary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container'
                               : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
                           }`}
                         >
-                          # {channel}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => setActiveChannel(room.name)}
+                            aria-pressed={active}
+                            className="text-left min-h-[38px] pl-gutter-sm pr-1.5 py-1.5 font-label text-label-md md:text-label-lg whitespace-nowrap cursor-pointer"
+                          >
+                            # {room.name}
+                          </button>
+                          {canManage && !confirming && (
+                            <>
+                              <button
+                                type="button"
+                                aria-label={`Rename #${room.name}`}
+                                title="Rename chatroom"
+                                onClick={() => openRenameChannel(room)}
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                              >
+                                <MaterialIcon name="edit" size="sm" />
+                              </button>
+                              {chatrooms.length > 1 && (
+                                <button
+                                  type="button"
+                                  aria-label={`Delete #${room.name}`}
+                                  title="Delete chatroom"
+                                  onClick={() => setConfirmRemoveId(room.id)}
+                                  className="inline-flex items-center justify-center w-7 h-7 mr-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                                >
+                                  <MaterialIcon name="delete_outline" size="sm" />
+                                </button>
+                              )}
+                            </>
+                          )}
+                          {confirming && (
+                            <span className="flex items-center gap-1 pr-1.5">
+                              <button
+                                type="button"
+                                onClick={() => void handleRemoveChannel(room)}
+                                className="font-label text-[11px] font-semibold text-light-error dark:text-dark-error cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRemoveId(null)}
+                                className="font-label text-[11px] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -662,10 +810,22 @@ export function CommunityDetailPage() {
                     ) : (
                       messages.map((msg) => (
                         <div key={msg.id} className="flex items-start gap-gutter-sm">
-                          <Avatar src={msg.sender.avatarUrl} name={msg.sender.displayName} size="sm" />
+                          <Link
+                            to={`/profile/${msg.sender.username}`}
+                            aria-label={`View ${msg.sender.displayName}'s profile`}
+                            className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                          >
+                            <Avatar src={msg.sender.avatarUrl} name={msg.sender.displayName} size="sm" />
+                          </Link>
                           <div className="flex flex-col min-w-0">
                             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                              {msg.sender.displayName} ·{' '}
+                              <Link
+                                to={`/profile/${msg.sender.username}`}
+                                className="hover:underline"
+                              >
+                                {msg.sender.displayName}
+                              </Link>{' '}
+                              ·{' '}
                               <span className="font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                                 {formatRelativeTime(msg.createdAt)}
                               </span>
@@ -709,6 +869,36 @@ export function CommunityDetailPage() {
           </>
         )}
       </div>
+
+      <Modal
+        open={channelModalOpen}
+        onClose={() => setChannelModalOpen(false)}
+        title={channelModalMode === 'create' ? 'Create chatroom' : 'Rename chatroom'}
+      >
+        <form onSubmit={handleSaveChannel} className="flex flex-col gap-gutter-md" noValidate>
+          {channelError && <ErrorBanner title="Could not save chatroom" message={channelError} />}
+          <Input
+            label="Chatroom name"
+            value={channelName}
+            onChange={(e) => setChannelName(e.target.value)}
+            placeholder="e.g., robotics-help"
+            hint="Members will see this room in the Chatrooms tab."
+            required
+          />
+          <div className="flex justify-end gap-gutter-sm">
+            <Button type="button" variant="ghost" onClick={() => setChannelModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={savingChannel}>
+              {savingChannel
+                ? 'Saving...'
+                : channelModalMode === 'create'
+                  ? 'Create chatroom'
+                  : 'Save name'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {community && (
         <CreatePostModal

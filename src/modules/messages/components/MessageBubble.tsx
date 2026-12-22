@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, MaterialIcon } from '../../../components/ui';
+import { Link } from 'react-router-dom';
+import { Avatar, LinkifiedText, MaterialIcon } from '../../../components/ui';
 import { formatRelativeTime } from '../../../services/socialService';
 import type { DirectMessageItem, MessageAttachmentKind } from '../../../types/domain';
 import type { ChatTheme } from '../chatAppearance';
+import { parsePostShareBody } from '../postShare';
 
 const STICKER_PREFIX = '[[sticker:';
 const FORWARD_PREFIX = '[[forwarded:';
@@ -51,6 +53,10 @@ export function formatMessagePreview(body: string): string {
   const text = stripForwarded(body);
   const sticker = parseStickerBody(text);
   if (sticker) return `Sticker ${sticker}`;
+  const postShare = parsePostShareBody(text);
+  if (postShare) {
+    return postShare.title ? `Shared a post: ${postShare.title}` : 'Shared a post';
+  }
   return text.trim() || 'Attachment';
 }
 
@@ -119,10 +125,15 @@ export function MessageBubble({
   const forwarded = parseForwardedBody(msg.body);
   const bodyText = forwarded ? forwarded.text : msg.body;
   const sticker = deleted ? null : parseStickerBody(bodyText);
+  const postShare = deleted ? null : parsePostShareBody(bodyText);
   const attachmentKind = deleted ? null : attachmentKindOf(msg);
   const showBodyText =
-    Boolean(bodyText.trim()) && !sticker && !isDefaultMediaLabel(bodyText);
+    Boolean(bodyText.trim()) && !sticker && !postShare && !isDefaultMediaLabel(bodyText);
   const reactions = deleted ? [] : msg.reactions ?? [];
+  const senderProfilePath =
+    !isSelf && msg.sender.username && msg.sender.username !== 'member'
+      ? `/profile/${msg.sender.username}`
+      : null;
 
   useEffect(() => {
     if (!actionsOpen) return;
@@ -219,7 +230,18 @@ export function MessageBubble({
     <div
       className={`flex items-end gap-gutter-xs ${isSelf ? 'justify-end' : 'justify-start'}`}
     >
-      {!isSelf && <Avatar src={msg.sender.avatarUrl} name={msg.sender.displayName} size="sm" />}
+      {!isSelf &&
+        (senderProfilePath ? (
+          <Link
+            to={senderProfilePath}
+            aria-label={`View ${msg.sender.displayName}'s profile`}
+            className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+          >
+            <Avatar src={msg.sender.avatarUrl} name={msg.sender.displayName} size="sm" />
+          </Link>
+        ) : (
+          <Avatar src={msg.sender.avatarUrl} name={msg.sender.displayName} size="sm" />
+        ))}
       <div className={`max-w-[82%] flex flex-col gap-0.5 ${isSelf ? 'items-end' : 'items-start'}`}>
         <div
           ref={actionsRef}
@@ -248,7 +270,16 @@ export function MessageBubble({
               {replyPreview}
               {forwardedLabel}
               {!isSelf && showSenderName && !deleted && (
-                <span className="font-label text-label-md">{msg.sender.displayName}</span>
+                senderProfilePath ? (
+                  <Link
+                    to={senderProfilePath}
+                    className="font-label text-label-md w-fit hover:underline"
+                  >
+                    {msg.sender.displayName}
+                  </Link>
+                ) : (
+                  <span className="font-label text-label-md">{msg.sender.displayName}</span>
+                )
               )}
               {deleted ? (
                 <p className="font-body text-body-md italic opacity-80">
@@ -257,8 +288,45 @@ export function MessageBubble({
               ) : (
                 <>
                   {mediaBlock}
+                  {postShare && (
+                    <Link
+                      to={`/posts/${postShare.postId}`}
+                      className="mt-1 flex flex-col overflow-hidden rounded-lg border border-black/10 dark:border-white/15 bg-black/5 dark:bg-white/5 hover:opacity-95 transition-opacity text-left"
+                    >
+                      {postShare.imageUrl && (
+                        <img
+                          src={postShare.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          className="w-full max-h-[180px] object-cover"
+                        />
+                      )}
+                      <span className="px-2.5 py-2 flex flex-col gap-0.5">
+                        <span className="inline-flex items-center gap-1 font-label text-[11px] uppercase tracking-wide opacity-75">
+                          <MaterialIcon name="article" size="sm" />
+                          <span>Shared post</span>
+                        </span>
+                        {postShare.title && (
+                          <span className="font-title text-title-md leading-snug">
+                            {postShare.title}
+                          </span>
+                        )}
+                        {postShare.excerpt && (
+                          <span className="font-body text-body-sm opacity-85 line-clamp-2">
+                            {postShare.excerpt}
+                          </span>
+                        )}
+                        <span className="font-body text-[11px] opacity-70">
+                          by {postShare.authorName}
+                        </span>
+                      </span>
+                    </Link>
+                  )}
                   {showBodyText && (
-                    <p className="font-body text-body-md text-pretty break-words">{bodyText}</p>
+                    <LinkifiedText
+                      text={bodyText}
+                      className="font-body text-body-md text-pretty break-words"
+                    />
                   )}
                 </>
               )}

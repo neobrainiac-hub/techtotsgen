@@ -4,6 +4,7 @@ import { Avatar, Button, Card, MaterialIcon, Textarea } from '../../../component
 import { formatAuthError } from '../../../services/authService';
 import { formatRelativeTime } from '../../../services/socialService';
 import type { FeedPost } from '../../../types/domain';
+import { SharePostModal } from '../../messages/components/SharePostModal';
 import { ReportModal } from './ReportModal';
 
 interface PostCardProps {
@@ -34,7 +35,7 @@ export function PostCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isAuthor = Boolean(currentUserId && currentUserId === post.authorId);
@@ -65,17 +66,6 @@ export function PostCard({
       setActionError(formatAuthError(err));
     } finally {
       setDeleting(false);
-    }
-  };
-
-  const handleCopyLink = async () => {
-    const shareUrl = `${window.location.origin}/posts/${post.id}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setCopiedLink(false);
     }
   };
 
@@ -333,11 +323,12 @@ export function PostCard({
           <div className="flex items-center gap-gutter-sm">
             <button
               type="button"
-              onClick={handleCopyLink}
+              onClick={() => setShareOpen(true)}
+              aria-label="Share post"
               className="min-h-[38px] px-1 inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface cursor-pointer"
             >
-              <MaterialIcon name={copiedLink ? 'check' : 'share'} size="md" />
-              <span className="hidden sm:inline">{copiedLink ? 'Copied' : 'Share'}</span>
+              <MaterialIcon name="share" size="md" />
+              <span className="hidden sm:inline">Share</span>
             </button>
 
             <button
@@ -357,6 +348,12 @@ export function PostCard({
           </div>
         </footer>
       </Card>
+
+      <SharePostModal
+        open={shareOpen}
+        post={post}
+        onClose={() => setShareOpen(false)}
+      />
 
       <ReportModal
         open={reportOpen}

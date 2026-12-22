@@ -74,7 +74,7 @@ export const PREVIEW_LIVE_SESSIONS: LiveSessionItem[] = [
     scheduledAt: new Date(Date.now() - 5 * 86400 * 1000).toISOString(),
     status: 'ended',
     isMentorModerated: true,
-    recordingUrl: '/watch/preview-video-python-loops',
+    recordingUrl: '/sample-recording.webm',
     thumbnailUrl: '/src/assets/images/nigerian_watch_coding_1797094461972.jpg',
     participantsCount: 68,
     viewerReminderSet: false,
@@ -206,6 +206,52 @@ export async function fetchLiveSessions(
       };
     }),
     isLive: true,
+  };
+}
+
+export async function fetchLiveSessionForReplay(
+  sessionId: string,
+): Promise<LiveSessionItem | null> {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client || sessionId.startsWith('preview-')) {
+    return PREVIEW_LIVE_SESSIONS.find((s) => s.id === sessionId) ?? null;
+  }
+
+  const { data, error } = await client
+    .from('live_sessions')
+    .select(
+      'id, host_id, title, topic, scheduled_at, status, is_mentor_moderated, recording_url, host:profiles!live_sessions_host_id_fkey(id, display_name, username, avatar_url, primary_role)',
+    )
+    .eq('id', sessionId)
+    .maybeSingle();
+
+  if (error) {
+    if (isSchemaMissingError(error)) return null;
+    throw error;
+  }
+  if (!data) return null;
+
+  const host = Array.isArray(data.host) ? data.host[0] : data.host;
+  return {
+    id: data.id,
+    hostId: data.host_id,
+    host: {
+      id: host?.id ?? data.host_id,
+      displayName: host?.display_name || host?.username || 'Host',
+      username: host?.username || 'host',
+      avatarUrl: host?.avatar_url ?? null,
+      primaryRole: host?.primary_role ?? 'mentor',
+    },
+    title: data.title,
+    topic: data.topic,
+    roomLabel: data.topic || 'Virtual Classroom',
+    scheduledAt: data.scheduled_at,
+    status: data.status,
+    isMentorModerated: data.is_mentor_moderated,
+    recordingUrl: data.recording_url,
+    thumbnailUrl: '/src/assets/images/nigerian_live_mentor_1797094461408.jpg',
+    participantsCount: 1,
+    viewerReminderSet: false,
   };
 }
 

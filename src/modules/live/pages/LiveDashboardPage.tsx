@@ -396,7 +396,7 @@ export function LiveDashboardPage() {
                   </div>
 
                   <div className="flex justify-end">
-                    <Link to={session.recordingUrl || '/watch'}>
+                    <Link to={`/live/${session.id}/replay`}>
                       <Button variant="secondary" size="sm">
                         <MaterialIcon name="play_circle" size="sm" />
                         <span>Watch replay</span>
