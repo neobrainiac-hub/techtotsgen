@@ -78,19 +78,14 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
 
   return (
     <header className="sticky top-0 z-30 h-14 md:h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-md px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md">
-      {/* No min-w-0 here: the brand block must never shrink under its logo, so the
-          search field is the only element that absorbs pressure. */}
-      <div className="flex items-center gap-2 flex-1">
-        <div className={title ? 'lg:hidden shrink-0' : 'shrink-0'}>
-          <BrandLogo to="/home" size="sm" showWordmark={!title} />
-        </div>
-
-        {title && (
-          <h1 className="font-title text-[15px] sm:text-title-md md:text-title-lg text-light-on-surface dark:text-dark-on-surface truncate min-w-0">
-            {title}
-          </h1>
-        )}
+      {/* The bar paints no page title: the rail and the bottom bar already name the
+          destination, so the space belongs to search and the page action. The title
+          stays in the DOM as the page heading for assistive tech only. */}
+      <div className="shrink-0">
+        <BrandLogo to="/home" size="sm" showWordmark={false} />
       </div>
+
+      {title && <h1 className="sr-only">{title}</h1>}
 
       <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md min-w-0">
         <Input
@@ -118,10 +113,16 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
         </Button>
 
         {profile?.isMinor && (
-          <Badge variant="success" className="hidden xl:inline-flex">
-            <MaterialIcon name="verified_user" size="sm" />
-            <span>Youth Safeguard</span>
-          </Badge>
+          <span
+            className="hidden xl:inline-flex"
+            role="img"
+            aria-label="Youth Safeguard"
+            title="Youth Safeguard"
+          >
+            <Badge variant="success">
+              <MaterialIcon name="verified_user" size="md" />
+            </Badge>
+          </span>
         )}
 
         <Button
