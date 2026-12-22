@@ -127,9 +127,9 @@ export function BiblePlansPage() {
 
   return (
     <AppShell
-      title="Bible Plans & Notes"
+      title="Reading plans & notes"
       primaryAction={
-        <Link to="/bible/read/john/15">
+        <Link to="/learning/reading/john/15">
           <Button variant="primary" size="sm">
             <MaterialIcon name="menu_book" size="sm" />
             <span className="hidden sm:inline">Open Reader</span>
@@ -141,7 +141,7 @@ export function BiblePlansPage() {
       <div className="flex flex-col gap-gutter-lg max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <Link
-            to="/bible"
+            to="/learning/reading"
             className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="sm" />
@@ -230,7 +230,7 @@ export function BiblePlansPage() {
 
                       <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                         <div className="flex flex-wrap items-center gap-gutter-sm">
-                          <Link to={`/bible/read/${bookMeta.slug}/${readingForDay.chapter}`}>
+                          <Link to={`/learning/reading/${bookMeta.slug}/${readingForDay.chapter}`}>
                             <Button variant={isJoined ? 'primary' : 'secondary'} size="sm">
                               {isJoined ? `Read Day ${currentDay}` : 'Preview Day 1'}
                             </Button>
@@ -262,7 +262,7 @@ export function BiblePlansPage() {
                     title="No bookmarks or notes saved yet"
                     description="Open any Bible chapter to highlight verses, save bookmarks, or write study notes."
                     action={
-                      <Link to="/bible/read/john/15">
+                      <Link to="/learning/reading/john/15">
                         <Button variant="primary">Open John 15</Button>
                       </Link>
                     }
@@ -285,7 +285,7 @@ export function BiblePlansPage() {
                               <Card key={bm.id} surface="low" className="flex flex-col gap-gutter-sm">
                                 <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
                                   <Link
-                                    to={`/bible/read/${book.slug}/${bm.chapter}`}
+                                    to={`/learning/reading/${book.slug}/${bm.chapter}`}
                                     className="font-mono text-mono-sm text-light-primary dark:text-dark-primary hover:underline"
                                   >
                                     {bm.bookName} {bm.chapter}
@@ -300,7 +300,7 @@ export function BiblePlansPage() {
                                 </p>
                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                   <Link
-                                    to={`/bible/read/${book.slug}/${bm.chapter}`}
+                                    to={`/learning/reading/${book.slug}/${bm.chapter}`}
                                     className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
                                   >
                                     Open chapter
@@ -336,7 +336,7 @@ export function BiblePlansPage() {
                               <Card key={note.id} surface="low" className="flex flex-col gap-gutter-xs">
                                 <div className="flex flex-wrap items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
                                   <Link
-                                    to={`/bible/read/${book.slug}/${note.chapter}`}
+                                    to={`/learning/reading/${book.slug}/${note.chapter}`}
                                     className="font-mono text-mono-sm text-light-primary dark:text-dark-primary hover:underline"
                                   >
                                     {note.bookName} {note.chapter}
@@ -412,7 +412,7 @@ export function BiblePlansPage() {
                           className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs sm:gap-gutter-sm"
                         >
                           <Link
-                            to={`/bible/read/${book.slug}/${entry.chapter}`}
+                            to={`/learning/reading/${book.slug}/${entry.chapter}`}
                             className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary"
                           >
                             {entry.bookName} {entry.chapter} · {entry.translation}

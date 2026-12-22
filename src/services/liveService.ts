@@ -74,7 +74,7 @@ export const PREVIEW_LIVE_SESSIONS: LiveSessionItem[] = [
     scheduledAt: new Date(Date.now() - 5 * 86400 * 1000).toISOString(),
     status: 'ended',
     isMentorModerated: true,
-    recordingUrl: '/watch/preview-video-python-loops',
+    recordingUrl: '/learning/courses/preview-video-python-loops',
     thumbnailUrl: '/src/assets/images/nigerian_watch_coding_1797094461972.jpg',
     participantsCount: 68,
     viewerReminderSet: false,

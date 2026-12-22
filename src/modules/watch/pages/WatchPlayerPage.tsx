@@ -360,9 +360,9 @@ export function WatchPlayerPage() {
 
   return (
     <AppShell
-      title="Watch"
+      title="Lesson"
       primaryAction={
-        <Link to="/watch/studio?tab=upload">
+        <Link to="/learning/studio?tab=upload">
           <Button variant="primary" size="sm">
             <MaterialIcon name="video_call" size="md" />
             <span className="hidden sm:inline">Upload video</span>
@@ -374,7 +374,7 @@ export function WatchPlayerPage() {
       <div className="max-w-7xl flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-sm">
           <Link
-            to="/watch"
+            to="/learning/courses"
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="md" />
@@ -392,7 +392,7 @@ export function WatchPlayerPage() {
             title="Video not found"
             description="This lesson may be unpublished or unavailable."
             action={
-              <Link to="/watch">
+              <Link to="/learning/courses">
                 <Button variant="primary">Browse Watch library</Button>
               </Link>
             }
@@ -573,7 +573,7 @@ export function WatchPlayerPage() {
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                   <div className="flex items-center gap-gutter-sm">
-                    <Link to={`/watch/studio?creator=${video.creatorId}`}>
+                    <Link to={`/learning/studio?creator=${video.creatorId}`}>
                       <Avatar
                         src={video.creator.avatarUrl}
                         name={video.creator.displayName}
@@ -582,7 +582,7 @@ export function WatchPlayerPage() {
                     </Link>
                     <div className="flex flex-col">
                       <Link
-                        to={`/watch/studio?creator=${video.creatorId}`}
+                        to={`/learning/studio?creator=${video.creatorId}`}
                         className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface hover:underline"
                       >
                         {video.creator.displayName}
@@ -754,7 +754,7 @@ export function WatchPlayerPage() {
                   Up next
                 </h2>
                 <Link
-                  to="/watch"
+                  to="/learning/courses"
                   className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
                 >
                   All lessons
@@ -769,7 +769,7 @@ export function WatchPlayerPage() {
                 </Card>
               ) : (
                 upNext.map((item) => (
-                  <Link key={item.id} to={`/watch/${item.id}`}>
+                  <Link key={item.id} to={`/learning/courses/${item.id}`}>
                     <Card
                       surface="low"
                       padding="sm"

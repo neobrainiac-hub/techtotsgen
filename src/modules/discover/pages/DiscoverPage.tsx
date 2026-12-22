@@ -213,7 +213,7 @@ export function DiscoverPage() {
   );
 
   return (
-    <AppShell title="Discover" rightRail={rightRail}>
+    <AppShell title="Search" rightRail={rightRail}>
       <div className="flex flex-col gap-gutter-lg">
         {/* Search & Category Exploration Controls */}
         <section className="flex flex-col gap-gutter-md">

@@ -38,11 +38,11 @@ function formatSessionDate(isoDate: string): string {
   });
 }
 
-export function LiveDashboardPage() {
+export function LiveDashboardPage({ initialTab = 'upcoming' }: { initialTab?: LiveTab } = {}) {
   const { user, profile, isConfigured } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<LiveTab>('upcoming');
+  const [activeTab, setActiveTab] = useState<LiveTab>(initialTab);
   const [sessions, setSessions] = useState<LiveSessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +163,7 @@ export function LiveDashboardPage() {
       setTitle('');
       setTopic('');
       if (startImmediately) {
-        navigate(`/live/${localSession.id}`);
+        navigate(`/learning/live/${localSession.id}`);
       }
       return;
     }
@@ -184,7 +184,7 @@ export function LiveDashboardPage() {
       setTitle('');
       setTopic('');
       if (startImmediately) {
-        navigate(`/live/${created.id}`);
+        navigate(`/learning/live/${created.id}`);
       }
     } catch (err) {
       setFormError(formatAuthError(err));
@@ -210,7 +210,7 @@ export function LiveDashboardPage() {
 
   return (
     <AppShell
-      title="Live"
+      title="Live sessions"
       primaryAction={
         <Button
           type="button"
@@ -358,7 +358,7 @@ export function LiveDashboardPage() {
                               </span>
                             </Button>
                           )}
-                          <Link to={`/live/${session.id}`}>
+                          <Link to={`/learning/live/${session.id}`}>
                             <Button variant="primary" size="sm">
                               {isLiveNow ? 'Join classroom' : 'Preview room'}
                             </Button>
@@ -396,7 +396,7 @@ export function LiveDashboardPage() {
                   </div>
 
                   <div className="flex justify-end">
-                    <Link to={session.recordingUrl || '/watch'}>
+                    <Link to={session.recordingUrl || '/learning/courses'}>
                       <Button variant="secondary" size="sm">
                         <MaterialIcon name="play_circle" size="sm" />
                         <span>Watch replay</span>
@@ -454,7 +454,7 @@ export function LiveDashboardPage() {
                       <span>End session</span>
                     </Button>
                   )}
-                  <Link to={`/live/${session.id}`}>
+                  <Link to={`/learning/live/${session.id}`}>
                     <Button variant="primary" size="sm">
                       {session.status === 'ended' ? 'Open classroom' : 'Open host classroom'}
                     </Button>

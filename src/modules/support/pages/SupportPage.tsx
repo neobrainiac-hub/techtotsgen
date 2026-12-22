@@ -278,9 +278,9 @@ export function SupportPage() {
 
   return (
     <AppShell
-      title="Support & Safety"
+      title="Help & support"
       primaryAction={
-        <Link to="/settings">
+        <Link to="/profile/settings">
           <Button variant="secondary" size="sm">
             <MaterialIcon name="settings" size="sm" />
             <span className="hidden sm:inline">Privacy Settings</span>

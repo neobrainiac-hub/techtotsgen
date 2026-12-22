@@ -111,7 +111,7 @@ export function ArcadeHubPage() {
     if (!isConfigured || !user) {
       const targetLobby = lobbies[0]?.id || 'preview-lobby-ttg-482';
       setLobbyModalOpen(false);
-      navigate(`/arcade/lobby/${targetLobby}`);
+      navigate(`/learning/games/lobby/${targetLobby}`);
       return;
     }
 
@@ -131,7 +131,7 @@ export function ArcadeHubPage() {
       });
       setLobbyModalOpen(false);
       setLobbyTitle('');
-      navigate(`/arcade/lobby/${created.id}`);
+      navigate(`/learning/games/lobby/${created.id}`);
     } catch (err) {
       setLobbyError(formatAuthError(err));
     } finally {
@@ -141,7 +141,7 @@ export function ArcadeHubPage() {
 
   return (
     <AppShell
-      title="Arcade"
+      title="Games"
       primaryAction={
         <Button
           type="button"
@@ -194,7 +194,7 @@ export function ArcadeHubPage() {
               lobbies.slice(0, 3).map((lobby) => (
                 <Link
                   key={lobby.id}
-                  to={`/arcade/lobby/${lobby.id}`}
+                  to={`/learning/games/lobby/${lobby.id}`}
                   className="flex items-center justify-between gap-gutter-xs py-1.5 border-t border-light-outline-variant dark:border-dark-outline-variant hover:underline"
                 >
                   <div className="flex flex-col min-w-0">
@@ -317,7 +317,7 @@ export function ArcadeHubPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                        <Link to={`/arcade/play/${game.slug}`}>
+                        <Link to={`/learning/games/play/${game.slug}`}>
                           <Button variant="primary" size="sm">
                             <MaterialIcon name="play_arrow" size="sm" />
                             <span>Play now</span>
@@ -453,7 +453,7 @@ export function ArcadeHubPage() {
                 </div>
 
                 <div className="flex justify-end pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
-                  <Link to={`/arcade/lobby/${lobby.id}`}>
+                  <Link to={`/learning/games/lobby/${lobby.id}`}>
                     <Button variant="primary" size="sm">
                       Enter lobby
                     </Button>

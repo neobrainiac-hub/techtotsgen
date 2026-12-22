@@ -154,7 +154,7 @@ export function ProjectsHubPage() {
         initialMilestone: parsed.data.initialMilestone,
       });
       setProjects((prev) => [created, ...prev]);
-      navigate(`/projects/${created.id}`);
+      navigate(`/explore/projects/${created.id}`);
     } catch (err) {
       setFormError(formatAuthError(err));
     } finally {
@@ -242,7 +242,7 @@ export function ProjectsHubPage() {
                   </span>
                 </div>
 
-                <Link to={`/projects/${proj.id}`} className="shrink-0">
+                <Link to={`/explore/projects/${proj.id}`} className="shrink-0">
                   <Button variant="primary" size="sm">
                     Open workspace
                   </Button>

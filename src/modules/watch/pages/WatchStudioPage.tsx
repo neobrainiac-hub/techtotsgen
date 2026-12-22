@@ -243,7 +243,7 @@ export function WatchStudioPage() {
       <div className="max-w-5xl flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-sm">
           <Link
-            to="/watch"
+            to="/learning/courses"
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="md" />
@@ -331,7 +331,7 @@ export function WatchStudioPage() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
                   {creatorVideos.map((vid) => (
-                    <Link key={vid.id} to={`/watch/${vid.id}`}>
+                    <Link key={vid.id} to={`/learning/courses/${vid.id}`}>
                       <Card
                         surface="low"
                         padding="none"
@@ -393,7 +393,7 @@ export function WatchStudioPage() {
                   />
                   <div>
                     <Link
-                      to={`/watch/${publishedVideo.id}`}
+                      to={`/learning/courses/${publishedVideo.id}`}
                       className="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline"
                     >
                       Open published video player
@@ -496,7 +496,7 @@ export function WatchStudioPage() {
               />
 
               <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <Link to="/watch">
+                <Link to="/learning/courses">
                   <Button type="button" variant="ghost">
                     Cancel
                   </Button>

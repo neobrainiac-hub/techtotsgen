@@ -207,7 +207,7 @@ export function LiveClassroomPage() {
 
   const leaveRoom = () => {
     media.cleanup();
-    navigate('/live');
+    navigate('/learning/live');
   };
 
   const handleEndForEveryone = async () => {
@@ -229,7 +229,7 @@ export function LiveClassroomPage() {
 
   return (
     <FocusedShell
-      backTo="/live"
+      backTo="/learning/live"
       backLabel="Back to Live"
       rightSlot={
         session && (
@@ -264,7 +264,7 @@ export function LiveClassroomPage() {
             title="Live classroom not found"
             description="This session may have ended or is unavailable."
             action={
-              <Link to="/live">
+              <Link to="/learning/live">
                 <Button variant="primary">Return to Live</Button>
               </Link>
             }

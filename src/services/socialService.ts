@@ -138,14 +138,14 @@ export const PREVIEW_STORIES: StoryHighlight[] = [
     label: 'Robotics',
     avatarUrl: '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
     ringVariant: 'success',
-    targetPath: '/communities/young-builders-guild',
+    targetPath: '/explore/communities/young-builders-guild',
   },
   {
     id: 'story-design',
     label: 'Design Lab',
     avatarUrl: '/src/assets/images/community_creative_code_1797091596776.jpg',
     ringVariant: 'neutral',
-    targetPath: '/communities/creative-code-studio',
+    targetPath: '/explore/communities/creative-code-studio',
   },
 ];
 
@@ -285,7 +285,7 @@ export const PREVIEW_RECENT_ACTIVITY: ActivityHighlight[] = [
     iconVariant: 'success',
     text: 'You unlocked 7-Day Streak in Arcade',
     timeAgo: '1h',
-    targetPath: '/arcade',
+    targetPath: '/learning/games',
   },
 ];
 

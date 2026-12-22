@@ -108,16 +108,23 @@ test('notification wiring: bell opens notifications and chat icons show unread m
     'The /notifications route must render NotificationsPage behind RequireAuth',
   );
 
-  // Chat icons carry the unread message badge.
+  // Chat icons carry the unread message badge. The Chats destination owns it in
+  // both navigation surfaces, so the badge cannot drift from the destination.
+  const navConfig = read('src/components/layout/navigationConfig.ts');
+  assert.match(
+    navConfig,
+    /id: 'chats',[\s\S]{0,260}tracksUnreadMessages: true/,
+    'The Chats destination must be the one that owns the unread message badge',
+  );
   assert.match(
     sidebar,
-    /item\.id === 'messages'[\s\S]{0,120}UnreadBadge count=\{unreadMessages\}/,
-    'The sidebar Messages item must show the unread message badge',
+    /destination\.tracksUnreadMessages[\s\S]{0,200}UnreadBadge[\s\S]{0,80}count=\{unreadMessages\}/,
+    'The sidebar Chats destination must show the unread message badge',
   );
   assert.match(
     mobileNav,
-    /item\.path === '\/messages'[\s\S]{0,160}UnreadBadge[\s\S]{0,80}count=\{unreadMessages\}/,
-    'The mobile Chat item must show the unread message badge',
+    /destination\.tracksUnreadMessages[\s\S]{0,200}UnreadBadge[\s\S]{0,80}count=\{unreadMessages\}/,
+    'The mobile Chats destination must show the unread message badge',
   );
 
   // Reading a thread clears its badge and its message notifications.

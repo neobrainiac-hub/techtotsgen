@@ -438,7 +438,7 @@ export function MessagesGroupPage() {
       <div className="max-w-6xl flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-sm">
           <Link
-            to="/messages"
+            to="/chats"
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="md" />
@@ -456,7 +456,7 @@ export function MessagesGroupPage() {
             title="Group chat not found"
             description="You may not be a participant in this group workspace."
             action={
-              <Link to="/messages">
+              <Link to="/chats">
                 <Button variant="primary">Return to Messages</Button>
               </Link>
             }
