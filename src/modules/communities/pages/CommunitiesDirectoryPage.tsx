@@ -73,7 +73,7 @@ function CommunityCard({
       <footer className="mt-auto pt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
         {isJoined ? (
           <Link
-            to={`/communities/${community.slug}`}
+            to={`/explore/communities/${community.slug}`}
             className="min-h-[40px] inline-flex items-center justify-center px-gutter-md py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap shadow-xs"
           >
             Open space
@@ -87,14 +87,14 @@ function CommunityCard({
         <div className="flex items-center gap-gutter-sm">
           {canManage ? (
             <Link
-              to={`/communities/${community.slug}/manage`}
+              to={`/explore/communities/${community.slug}/manage`}
               className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline"
             >
               Manage
             </Link>
           ) : (
             <Link
-              to={`/communities/${community.slug}`}
+              to={`/explore/communities/${community.slug}`}
               className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline"
             >
               Preview

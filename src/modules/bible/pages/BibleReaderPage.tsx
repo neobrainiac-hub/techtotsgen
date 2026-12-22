@@ -402,7 +402,7 @@ export function BibleReaderPage() {
           >
             Aa<span className="hidden sm:inline"> ({fontSize.toUpperCase()})</span>
           </button>
-          <Link to="/bible/plans">
+          <Link to="/learning/reading/plans">
             <Button variant="secondary" size="sm">
               <MaterialIcon name="edit_note" size="sm" className="sm:hidden" />
               <span className="hidden sm:inline">Notes ({notes.length})</span>
@@ -417,7 +417,7 @@ export function BibleReaderPage() {
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
           <div className="flex flex-wrap items-center gap-gutter-xs sm:gap-gutter-sm min-w-0 flex-1">
             <Link
-              to="/bible"
+              to="/learning/reading"
               className="inline-flex items-center gap-1 min-h-[38px] font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap"
             >
               <MaterialIcon name="arrow_back" size="sm" />
@@ -427,7 +427,7 @@ export function BibleReaderPage() {
             <select
               aria-label="Select Bible book"
               value={bookMeta.slug}
-              onChange={(e) => navigate(`/bible/read/${e.target.value}/1`)}
+              onChange={(e) => navigate(`/learning/reading/${e.target.value}/1`)}
               className="min-w-0 max-w-full flex-1 sm:flex-none min-h-[40px] px-2.5 py-1.5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-label text-base md:text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             >
               {ALL_BIBLE_BOOKS.map((b) => (
@@ -441,7 +441,7 @@ export function BibleReaderPage() {
               aria-label="Select chapter"
               value={chapterNumber}
               onChange={(e) =>
-                navigate(`/bible/read/${bookMeta.slug}/${Number(e.target.value)}`)
+                navigate(`/learning/reading/${bookMeta.slug}/${Number(e.target.value)}`)
               }
               className="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-xs font-mono text-base md:text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             >
@@ -471,7 +471,7 @@ export function BibleReaderPage() {
               variant="secondary"
               size="sm"
               disabled={chapterNumber <= 1}
-              onClick={() => navigate(`/bible/read/${bookMeta.slug}/${chapterNumber - 1}`)}
+              onClick={() => navigate(`/learning/reading/${bookMeta.slug}/${chapterNumber - 1}`)}
               aria-label="Previous chapter"
             >
               <MaterialIcon name="chevron_left" size="md" />
@@ -480,7 +480,7 @@ export function BibleReaderPage() {
               variant="secondary"
               size="sm"
               disabled={chapterNumber >= bookMeta.chapters}
-              onClick={() => navigate(`/bible/read/${bookMeta.slug}/${chapterNumber + 1}`)}
+              onClick={() => navigate(`/learning/reading/${bookMeta.slug}/${chapterNumber + 1}`)}
               aria-label="Next chapter"
             >
               <MaterialIcon name="chevron_right" size="md" />

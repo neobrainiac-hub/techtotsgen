@@ -135,7 +135,7 @@ export function CommunityManagementPage() {
       <div className="max-w-5xl flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-sm">
           <Link
-            to={community ? `/communities/${community.slug}` : '/communities'}
+            to={community ? `/explore/communities/${community.slug}` : '/explore/communities'}
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="md" />
@@ -153,7 +153,7 @@ export function CommunityManagementPage() {
             title="Community not found"
             description="Return to the directory to select a community."
             action={
-              <Link to="/communities">
+              <Link to="/explore/communities">
                 <Button variant="primary">Browse communities</Button>
               </Link>
             }
@@ -164,7 +164,7 @@ export function CommunityManagementPage() {
             title="Moderator access required"
             description="Only the community owner and appointed moderators can manage members and moderation settings."
             action={
-              <Link to={`/communities/${community.slug}`}>
+              <Link to={`/explore/communities/${community.slug}`}>
                 <Button variant="primary">Return to community</Button>
               </Link>
             }

@@ -19,7 +19,7 @@ import { AuthShell } from '../components/AuthShell';
 export function SignInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { isConfigured, refreshProfile } = useAuth();
+  const { isConfigured, refreshProfile, setPendingVerificationEmail } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -241,13 +241,19 @@ export function SignInPage() {
               <span>{passkeyBusy ? 'Waiting for passkey...' : 'Passkey'}</span>
             </Button>
 
-            <Link
-              to="/auth/verify?mode=otp"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 rounded-full bg-white/70 dark:bg-white/5 border border-white/70 dark:border-white/10 font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-white dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                const trimmed = email.trim();
+                if (trimmed) setPendingVerificationEmail(trimmed);
+                navigate('/auth/verify?mode=otp');
+              }}
+              className="w-full min-h-[48px] rounded-full bg-white/70 dark:bg-white/5 border-white/70 dark:border-white/10"
             >
               <MaterialIcon name="pin" size="md" />
               <span>One-time code</span>
-            </Link>
+            </Button>
           </div>
         </div>
       </div>

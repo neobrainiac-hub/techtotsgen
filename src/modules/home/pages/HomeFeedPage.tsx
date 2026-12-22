@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
 import {
   Button,
-  Card,
   EmptyState,
   ErrorBanner,
   LoadingSkeleton,
@@ -35,6 +34,7 @@ import {
 } from '../../../services/storiesService';
 import type { CommunitySummary, FeedPost, TrendingTopic } from '../../../types/domain';
 import { CreatePostModal } from '../components/CreatePostModal';
+import { HomeDashboard } from '../components/HomeDashboard';
 import { CreateStoryModal } from '../components/CreateStoryModal';
 import { PostCard } from '../components/PostCard';
 import { StoryStrip } from '../components/StoryStrip';
@@ -184,29 +184,6 @@ export function HomeFeedPage() {
     setSearchParams({});
   };
 
-  // Simplified right rail: containing essential platform announcements only (trending topics and community directory previews removed from /home and relocated to their dedicated modules per Phase 2.4B)
-  const rightRail = (
-    <Card surface="lowest" padding="lg" className="flex flex-col gap-gutter-sm">
-      <div className="flex items-center justify-between">
-        <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-          Announcements
-        </h2>
-        <MaterialIcon name="campaign" size="md" className="text-light-primary dark:text-dark-primary" />
-      </div>
-      <Link
-        to="/events"
-        className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1 hover:border-light-primary dark:hover:border-dark-primary transition-colors"
-      >
-        <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-          Winter Curiosity Showcase
-        </span>
-        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Submit your team project before Dec 16 to present on the Live Main Stage.
-        </span>
-      </Link>
-    </Card>
-  );
-
   return (
     <AppShell
       title="Home"
@@ -217,46 +194,12 @@ export function HomeFeedPage() {
           <span className="xs:hidden sm:hidden">Post</span>
         </Button>
       }
-      rightRail={rightRail}
     >
       <div className="flex flex-col gap-gutter-lg min-w-0">
-        {/* Mobile Quick Ecosystem Strip & Daily Verse Compact Banner */}
+        {/* Daily Verse compact banner (mobile) */}
         <div className="flex lg:hidden flex-col gap-gutter-sm">
-          <nav aria-label="Quick ecosystem modules" className="flex items-center gap-gutter-xs overflow-x-auto no-scrollbar pb-1">
-            <Link
-              to="/live"
-              className="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg bg-light-success-container dark:bg-dark-success-container border border-light-success/20 dark:border-dark-success/25 text-light-on-success-container dark:text-dark-on-success-container font-label text-label-md shrink-0 whitespace-nowrap"
-            >
-              Live Classrooms
-            </Link>
-            <Link
-              to="/bible"
-              className="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md shrink-0 whitespace-nowrap shadow-xs"
-            >
-              Bible
-            </Link>
-            <Link
-              to="/arcade"
-              className="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md shrink-0 whitespace-nowrap shadow-xs"
-            >
-              Arcade
-            </Link>
-            <Link
-              to="/projects"
-              className="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md shrink-0 whitespace-nowrap shadow-xs"
-            >
-              Projects
-            </Link>
-            <Link
-              to="/events"
-              className="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md shrink-0 whitespace-nowrap shadow-xs"
-            >
-              Events
-            </Link>
-          </nav>
-
           <Link
-            to="/bible"
+            to="/learning/reading"
             className="p-gutter-md rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm shadow-xs"
           >
             <div className="min-w-0">
@@ -281,6 +224,9 @@ export function HomeFeedPage() {
           groups={storyGroups}
           onCreate={() => setStoryComposerOpen(true)}
         />
+
+        {/* Compact personalized dashboard band: loads independently of the feed */}
+        <HomeDashboard />
 
         {/* Feed Filter Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -339,7 +285,7 @@ export function HomeFeedPage() {
             }
             action={
               filter === 'following' ? (
-                <Link to="/discover">
+                <Link to="/explore/search">
                   <Button variant="primary">Explore Discover</Button>
                 </Link>
               ) : (

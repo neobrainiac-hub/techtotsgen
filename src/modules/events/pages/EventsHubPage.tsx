@@ -299,7 +299,7 @@ export function EventsHubPage() {
                   </span>
                 </div>
 
-                <Link to={`/events/${ev.id}`} className="shrink-0">
+                <Link to={`/learning/events/${ev.id}`} className="shrink-0">
                   <Button
                     variant={ev.viewerRegistration ? 'secondary' : 'primary'}
                     size="sm"
@@ -344,7 +344,7 @@ export function EventsHubPage() {
             {myRegisteredEvents.slice(0, 3).map((ev) => (
               <Link
                 key={ev.id}
-                to={`/events/${ev.id}`}
+                to={`/learning/events/${ev.id}`}
                 className="flex items-center justify-between gap-gutter-xs py-1.5 border-t border-light-outline-variant dark:border-dark-outline-variant hover:underline"
               >
                 <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
@@ -562,7 +562,7 @@ export function EventsHubPage() {
                         {ev.title}
                       </span>
                       <Link
-                        to={`/events/${ev.id}`}
+                        to={`/learning/events/${ev.id}`}
                         className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline pt-1"
                       >
                         Open details &amp; RSVP

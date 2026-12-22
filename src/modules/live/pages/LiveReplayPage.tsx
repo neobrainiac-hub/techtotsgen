@@ -59,7 +59,7 @@ export function LiveReplayPage() {
     <AppShell title={session ? `${session.title} · Replay` : 'Session replay'}>
       <div className="max-w-4xl flex flex-col gap-gutter-lg">
         <Link
-          to="/live"
+          to="/learning/live"
           className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface w-fit"
         >
           <MaterialIcon name="arrow_back" size="md" />
@@ -76,7 +76,7 @@ export function LiveReplayPage() {
             title="Replay not found"
             description="This session recording may have been removed or is unavailable."
             action={
-              <Link to="/live">
+              <Link to="/learning/live">
                 <Button variant="primary">Return to Live</Button>
               </Link>
             }
@@ -127,7 +127,7 @@ export function LiveReplayPage() {
                 title="No recording for this session yet"
                 description="The host has not attached a recording to this session. Check back after the replay finishes processing."
                 action={
-                  <Link to="/live">
+                  <Link to="/learning/live">
                     <Button variant="secondary">Browse other replays</Button>
                   </Link>
                 }

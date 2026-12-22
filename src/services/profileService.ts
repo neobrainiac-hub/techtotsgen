@@ -96,7 +96,7 @@ export const PREVIEW_PUBLIC_PROFILES: Record<string, ProfileBundle> = {
         itemType: 'resource',
         title: 'MicroPython Robotics Handbook (PDF)',
         subtitle: 'Saved from Resources · David Kim',
-        targetPath: '/resources',
+        targetPath: '/explore/resources',
         savedAt: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
       },
       {
@@ -104,7 +104,7 @@ export const PREVIEW_PUBLIC_PROFILES: Record<string, ProfileBundle> = {
         itemType: 'bible',
         title: 'Proverbs 3:5–6 · WEB',
         subtitle: 'Saved from Bible Hub',
-        targetPath: '/bible/read/proverbs/3',
+        targetPath: '/learning/reading/proverbs/3',
         savedAt: new Date(Date.now() - 28 * 3600 * 1000).toISOString(),
       },
     ],
@@ -516,8 +516,8 @@ export async function fetchProfileBundle(
         iType === 'post'
           ? `/posts/${itemId}`
           : iType === 'video'
-            ? `/watch/${itemId}`
-            : '/resources';
+            ? `/learning/courses/${itemId}`
+            : '/explore/resources';
 
       let title =
         iType === 'resource'
@@ -575,7 +575,7 @@ export async function fetchProfileBundle(
         itemType: 'bible',
         title: `${bm.book_name} ${bm.chapter}${bm.verse ? `:${bm.verse}` : ''} · ${bm.translation}`,
         subtitle: excerpt || 'Saved from Bible Hub',
-        targetPath: `/bible/read/${slug}/${bm.chapter}`,
+        targetPath: `/learning/reading/${slug}/${bm.chapter}`,
         savedAt: String(bm.created_at),
       });
     }

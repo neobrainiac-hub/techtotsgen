@@ -264,7 +264,7 @@ export function WatchStudioPage() {
       <div className="max-w-5xl flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-sm">
           <Link
-            to="/watch"
+            to="/learning/courses"
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="md" />
@@ -364,7 +364,7 @@ export function WatchStudioPage() {
                         padding="none"
                         className="overflow-hidden flex flex-col h-full"
                       >
-                        <Link to={`/watch/${vid.id}`} className="block">
+                        <Link to={`/learning/courses/${vid.id}`} className="block">
                           <div className="relative aspect-video bg-light-surface-container dark:bg-dark-surface-container">
                             {(() => {
                               const safeThumb = sanitizeMediaUrl(vid.thumbnailUrl);
@@ -387,7 +387,7 @@ export function WatchStudioPage() {
                           </div>
                         </Link>
                         <div className="p-gutter-md flex flex-col gap-1 flex-1">
-                          <Link to={`/watch/${vid.id}`} className="hover:underline">
+                          <Link to={`/learning/courses/${vid.id}`} className="hover:underline">
                             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface line-clamp-2">
                               {vid.title}
                             </h3>
@@ -460,7 +460,7 @@ export function WatchStudioPage() {
                   />
                   <div>
                     <Link
-                      to={`/watch/${publishedVideo.id}`}
+                      to={`/learning/courses/${publishedVideo.id}`}
                       className="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline"
                     >
                       Open published video player
@@ -563,7 +563,7 @@ export function WatchStudioPage() {
               />
 
               <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <Link to="/watch">
+                <Link to="/learning/courses">
                   <Button type="button" variant="ghost">
                     Cancel
                   </Button>

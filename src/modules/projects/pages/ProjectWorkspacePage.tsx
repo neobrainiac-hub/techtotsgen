@@ -407,7 +407,7 @@ export function ProjectWorkspacePage() {
               </div>
               <div className="pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <Link
-                  to="/projects"
+                  to="/explore/projects"
                   className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
                 >
                   Back to Projects Hub
@@ -430,7 +430,7 @@ export function ProjectWorkspacePage() {
             title="Project workspace not found"
             description="This workspace may be private to team members or no longer exists."
             action={
-              <Link to="/projects">
+              <Link to="/explore/projects">
                 <Button variant="primary">Return to Projects</Button>
               </Link>
             }

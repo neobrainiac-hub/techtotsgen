@@ -74,8 +74,9 @@ export function MessagesInboxPage() {
   const { user, profile, isConfigured } = useAuth();
   const { refresh: refreshNotifications } = useNotificationCenter();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedConversationId = searchParams.get('conversation');
+  const requestedFolder = searchParams.get('tab');
 
   const [folder, setFolder] = useState<InboxFolder>('direct');
   const [searchQuery, setSearchQuery] = useState('');
@@ -95,6 +96,13 @@ export function MessagesInboxPage() {
   const appearance = useChatAppearance(selectedId);
   const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
 
+  // Shared media and files for the open conversation, built from the thread we
+  // already loaded — no extra query, no new backend surface.
+  const sharedMedia = useMemo(
+    () => messages.filter((msg) => Boolean(msg.attachmentUrl) && Boolean(msg.attachmentKind)),
+    [messages],
+  );
+
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeMode, setComposeMode] = useState<ComposeMode>('dm');
   const [targetUsername, setTargetUsername] = useState('');
@@ -105,6 +113,14 @@ export function MessagesInboxPage() {
   const [submittingCompose, setSubmittingCompose] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'thread'>('list');
   const [creatorResults, setCreatorResults] = useState<SuggestedCreator[]>([]);
+  const [mediaPanelOpen, setMediaPanelOpen] = useState(false);
+
+  // The destination rail and the account menu link straight to a folder.
+  useEffect(() => {
+    if (requestedFolder === 'groups' || requestedFolder === 'requests' || requestedFolder === 'direct') {
+      setFolder(requestedFolder);
+    }
+  }, [requestedFolder]);
 
   const loadInbox = useCallback(async () => {
     setLoadingInbox(true);
@@ -684,7 +700,7 @@ export function MessagesInboxPage() {
       setConversations((prev) => [newGroup, ...prev]);
       setComposeOpen(false);
       setGroupTitle('');
-      navigate(`/messages/groups/${localGroupId}`);
+      navigate(`/chats/${localGroupId}`);
       return;
     }
 
@@ -697,7 +713,7 @@ export function MessagesInboxPage() {
       });
       setComposeOpen(false);
       setGroupTitle('');
-      navigate(`/messages/groups/${res.conversationId}`);
+      navigate(`/chats/${res.conversationId}`);
     } catch (err) {
       setComposeError(formatAuthError(err));
     } finally {
@@ -707,7 +723,7 @@ export function MessagesInboxPage() {
 
   return (
     <AppShell
-      title="Messages"
+      title="Chats"
       primaryAction={
         <Button
           type="button"
@@ -751,6 +767,10 @@ export function MessagesInboxPage() {
                 onChange={(id) => {
                   const next = id as InboxFolder;
                   setFolder(next);
+                  const nextParams = new URLSearchParams(searchParams);
+                  if (next === 'direct') nextParams.delete('tab');
+                  else nextParams.set('tab', next);
+                  setSearchParams(nextParams, { replace: true });
                   const candidate =
                     next === 'direct'
                       ? directThreads[0]
@@ -979,6 +999,16 @@ export function MessagesInboxPage() {
                   </div>
 
                   <div className="flex items-center gap-gutter-xs shrink-0">
+                    <Button
+                      type="button"
+                      variant="icon"
+                      size="sm"
+                      aria-label="Shared media and files"
+                      aria-expanded={mediaPanelOpen}
+                      onClick={() => setMediaPanelOpen((open) => !open)}
+                    >
+                      <MaterialIcon name="perm_media" size="md" />
+                    </Button>
                     <ChatAppearanceMenu
                       theme={appearance.theme}
                       wallpaper={appearance.wallpaper}
@@ -986,7 +1016,7 @@ export function MessagesInboxPage() {
                       onSelectWallpaper={appearance.setWallpaper}
                     />
                     {activeConversation.type === 'group' && (
-                      <Link to={`/messages/groups/${activeConversation.id}`}>
+                      <Link to={`/chats/${activeConversation.id}`}>
                         <Button variant="secondary" size="sm">
                           <MaterialIcon name="open_in_new" size="sm" />
                           <span className="hidden sm:inline">Group view</span>
@@ -1015,6 +1045,56 @@ export function MessagesInboxPage() {
                     </Button>
                   </div>
                 </div>
+
+                {mediaPanelOpen && (
+                  <div className="px-gutter-md sm:px-gutter-lg py-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                        Shared media &amp; files
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                        {sharedMedia.length} {sharedMedia.length === 1 ? 'item' : 'items'}
+                      </span>
+                    </div>
+
+                    {sharedMedia.length === 0 ? (
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        No photos, videos or audio clips shared in this conversation yet.
+                      </p>
+                    ) : (
+                      <div className="flex items-stretch gap-gutter-sm overflow-x-auto no-scrollbar pb-1">
+                        {sharedMedia.map((msg) => (
+                          <a
+                            key={msg.id}
+                            href={msg.attachmentUrl ?? '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 w-28 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low overflow-hidden flex flex-col"
+                          >
+                            {msg.attachmentKind === 'image' ? (
+                              <img
+                                src={msg.attachmentUrl ?? ''}
+                                alt="Shared media"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-20 object-cover"
+                              />
+                            ) : (
+                              <span className="w-full h-20 flex items-center justify-center text-light-primary dark:text-dark-primary">
+                                <MaterialIcon
+                                  name={msg.attachmentKind === 'video' ? 'videocam' : 'graphic_eq'}
+                                  size="lg"
+                                />
+                              </span>
+                            )}
+                            <span className="px-2 py-1 font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                              {mediaLabelForKind(msg.attachmentKind ?? 'video')}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div
                   className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[52dvh] lg:max-h-[420px]"

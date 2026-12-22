@@ -15,7 +15,7 @@ export const PREVIEW_DISCOVER_CARDS: DiscoverCardItem[] = [
     keywords: 'robotics guild python hardware servo electronics stem',
     imageUrl: '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
     actionLabel: 'Open community',
-    actionPath: '/communities/young-builders-guild',
+    actionPath: '/explore/communities/young-builders-guild',
   },
   {
     id: 'disc-design-series',
@@ -48,7 +48,7 @@ export const PREVIEW_DISCOVER_CARDS: DiscoverCardItem[] = [
     keywords: 'faith bible scripture proverbs study circle reading plan',
     imageUrl: '/src/assets/images/community_faith_scripture_1797091596804.jpg',
     actionLabel: 'Open community',
-    actionPath: '/communities/faith-scripture-circle',
+    actionPath: '/explore/communities/faith-scripture-circle',
   },
 ];
 
@@ -101,43 +101,11 @@ function mapProfileRows(rows: RawProfileRow[]): SuggestedCreator[] {
     }));
 }
 
-/** Direct profiles lookup used when the discover RPC is not deployed. */
-async function queryProfilesByTerm(term: string, limit: number): Promise<RawProfileRow[]> {
-  if (!supabase) return [];
-  const select = 'id, username, display_name, avatar_url, primary_role';
-  const [byUsername, byDisplayName] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select(select)
-      .eq('status', 'active')
-      .ilike('username', `%${term}%`)
-      .limit(limit),
-    supabase
-      .from('profiles')
-      .select(select)
-      .eq('status', 'active')
-      .ilike('display_name', `%${term}%`)
-      .limit(limit),
-  ]);
-  const err = byUsername.error ?? byDisplayName.error;
-  if (err) {
-    if (isSchemaMissingError(err)) return [];
-    throw err;
-  }
-  const seen = new Set<string>();
-  const merged: RawProfileRow[] = [];
-  for (const row of [
-    ...((byUsername.data ?? []) as RawProfileRow[]),
-    ...((byDisplayName.data ?? []) as RawProfileRow[]),
-  ]) {
-    if (seen.has(row.id)) continue;
-    seen.add(row.id);
-    merged.push(row);
-  }
-  return merged;
-}
-
-/** Finds people and creators by @username or display name, with a table fallback. */
+/**
+ * Finds people and creators by @username or display name. Lookups always go
+ * through the security-definer RPC so the profiles table is never read
+ * directly from the client (V-12 boundary).
+ */
 export async function fetchDiscoverablePeople(
   query: string,
   viewerId?: string | null,
@@ -157,24 +125,16 @@ export async function fetchDiscoverablePeople(
       .slice(0, limit);
   }
 
-  if (term) {
-    const { data, error } = await supabase.rpc('get_discoverable_profiles', {
-      p_query: term,
-      p_roles: null,
-      p_limit: limit,
-    });
-    if (!error && Array.isArray(data)) {
-      return mapProfileRows(data as RawProfileRow[])
-        .filter((person) => person.id !== viewerId)
-        .slice(0, limit);
-    }
-    if (error && !isSchemaMissingError(error) && error.code !== 'PGRST202') {
-      throw error;
-    }
+  const { data, error } = await supabase.rpc('get_discoverable_profiles', {
+    p_query: term,
+    p_roles: null,
+    p_limit: limit,
+  });
+  if (error) {
+    if (isSchemaMissingError(error) || error.code === 'PGRST202') return [];
+    throw error;
   }
-
-  const rows = await queryProfilesByTerm(term, limit);
-  return mapProfileRows(rows)
+  return mapProfileRows((data ?? []) as RawProfileRow[])
     .filter((person) => person.id !== viewerId)
     .slice(0, limit);
 }
@@ -274,7 +234,7 @@ export async function searchDiscoverEcosystem(params: {
         sanitizeMediaUrl(c.cover_url) ||
         '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
       actionLabel: 'Open community',
-      actionPath: `/communities/${c.slug}`,
+      actionPath: `/explore/communities/${c.slug}`,
     });
   }
 

@@ -347,7 +347,7 @@ export function SettingsPage() {
           </p>
           <div className="pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
             <Link
-              to="/support"
+              to="/profile/help"
               className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline flex items-center justify-between"
             >
               <span>Need help or want to report content?</span>

@@ -85,7 +85,7 @@ export function PostCard({
                 </Link>
                 {post.communityName && post.communitySlug && (
                   <Link
-                    to={`/communities/${post.communitySlug}`}
+                    to={`/explore/communities/${post.communitySlug}`}
                     className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary truncate"
                   >
                     in {post.communityName}
@@ -261,7 +261,7 @@ export function PostCard({
               ) : (
                 <Link
                   key={tag}
-                  to={`/discover?q=${encodeURIComponent(tag)}`}
+                  to={`/explore/search?q=${encodeURIComponent(tag)}`}
                   className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
                 >
                   #{tag}

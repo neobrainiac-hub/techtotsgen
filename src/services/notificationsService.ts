@@ -38,7 +38,7 @@ interface NotificationRow {
 }
 
 export function messageNotificationUrl(conversationId: string): string {
-  return `/messages?conversation=${conversationId}`;
+  return `/chats?conversation=${conversationId}`;
 }
 
 function mapNotification(row: NotificationRow): AppNotification {
