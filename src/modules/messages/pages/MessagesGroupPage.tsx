@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
 import {
@@ -29,9 +29,13 @@ import {
   sendDirectMessage,
   subscribeConversationMessages,
   updateGroupConversationSettings,
+  uploadVoiceNote,
 } from '../../../services/messagesService';
-import { formatRelativeTime } from '../../../services/socialService';
 import type { ConversationSummary, DirectMessageItem } from '../../../types/domain';
+import { useChatAppearance } from '../chatAppearance';
+import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
+import { ChatComposer } from '../components/ChatComposer';
+import { MessageBubble } from '../components/MessageBubble';
 
 export function MessagesGroupPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
@@ -42,7 +46,6 @@ export function MessagesGroupPage() {
   const [messages, setMessages] = useState<DirectMessageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [messageInput, setMessageInput] = useState('');
   const [sending, setSending] = useState(false);
 
   const markGroupRead = useCallback(() => {
@@ -95,11 +98,10 @@ export function MessagesGroupPage() {
     return unsubscribe;
   }, [conversationId, markGroupRead]);
 
-  const handleSend = async (e: FormEvent) => {
-    e.preventDefault();
+  const appearance = useChatAppearance(conversationId ?? null);
+
+  const sendMessagePayload = async (body: string, attachmentUrl?: string | null) => {
     if (!conversationId || !conversation) return;
-    const trimmed = messageInput.trim();
-    if (!trimmed) return;
 
     const senderSummary = {
       id: user?.id ?? 'preview-current-user',
@@ -117,12 +119,11 @@ export function MessagesGroupPage() {
           conversationId,
           senderId: senderSummary.id,
           sender: senderSummary,
-          body: trimmed,
-          attachmentUrl: null,
+          body,
+          attachmentUrl: attachmentUrl ?? null,
           createdAt: new Date().toISOString(),
         },
       ]);
-      setMessageInput('');
       return;
     }
 
@@ -132,14 +133,35 @@ export function MessagesGroupPage() {
         conversationId,
         senderId: user.id,
         senderSummary,
-        body: trimmed,
+        body,
+        attachmentUrl: attachmentUrl ?? null,
       });
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
-      setMessageInput('');
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSendSticker = async (emoji: string) => {
+    await sendMessagePayload(`[[sticker:${emoji}]]`);
+  };
+
+  const handleSendVoice = async (blob: Blob, durationSec: number) => {
+    const label = `Voice note · ${Math.floor(durationSec / 60)}:${String(durationSec % 60).padStart(2, '0')}`;
+    if (!isConfigured || !user) {
+      await sendMessagePayload(label, URL.createObjectURL(blob));
+      return;
+    }
+    setSending(true);
+    try {
+      const url = await uploadVoiceNote(user.id, blob);
+      setSending(false);
+      await sendMessagePayload(label, url);
+    } catch (err) {
+      setSending(false);
+      setError(formatAuthError(err));
     }
   };
 
@@ -263,69 +285,41 @@ export function MessagesGroupPage() {
                       {conversation.membersCount} members
                     </span>
                   </div>
+                  <ChatAppearanceMenu
+                    theme={appearance.theme}
+                    wallpaper={appearance.wallpaper}
+                    onSelectTheme={appearance.setTheme}
+                    onSelectWallpaper={appearance.setWallpaper}
+                  />
                 </div>
 
-                <div className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[50dvh] lg:max-h-[420px]">
+                <div
+                  className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[50dvh] lg:max-h-[420px]"
+                  style={appearance.wallpaper.style}
+                >
                   {messages.length === 0 ? (
                     <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       No messages in this group yet. Share an update with your team!
                     </p>
                   ) : (
-                    messages.map((msg) => {
-                      const isSelf = msg.senderId === viewerId;
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex items-start gap-gutter-sm ${
-                            isSelf ? 'justify-end' : 'justify-start'
-                          }`}
-                        >
-                          {!isSelf && (
-                            <Avatar
-                              src={msg.sender.avatarUrl}
-                              name={msg.sender.displayName}
-                              size="sm"
-                            />
-                          )}
-                          <div
-                            className={`max-w-[78%] rounded-xl px-gutter-md py-gutter-sm flex flex-col gap-0.5 ${
-                              isSelf
-                                ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
-                                : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
-                            }`}
-                          >
-                            {!isSelf && (
-                              <span className="font-label text-label-md">
-                                {msg.sender.displayName}
-                              </span>
-                            )}
-                            <p className="font-body text-body-md text-pretty">{msg.body}</p>
-                            <span className="font-mono text-[11px] opacity-75 self-end tabular-nums">
-                              {formatRelativeTime(msg.createdAt)}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })
+                    messages.map((msg) => (
+                      <MessageBubble
+                        key={msg.id}
+                        msg={msg}
+                        isSelf={msg.senderId === viewerId}
+                        theme={appearance.theme}
+                      />
+                    ))
                   )}
                 </div>
 
-                <form
-                  onSubmit={handleSend}
-                  className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
-                >
-                  <input
-                    type="text"
-                    value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
-                    placeholder={`Message ${conversation.title}...`}
-                    aria-label="Group message"
-                    className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-gutter-md py-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-xs text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-                  />
-                  <Button type="submit" variant="primary" disabled={sending || !messageInput.trim()} className="shrink-0">
-                    {sending ? 'Sending...' : 'Send'}
-                  </Button>
-                </form>
+                <ChatComposer
+                  placeholder={`Message ${conversation.title}...`}
+                  sending={sending}
+                  onSendText={(text) => sendMessagePayload(text)}
+                  onSendSticker={handleSendSticker}
+                  onSendVoice={handleSendVoice}
+                />
               </Card>
             </div>
 

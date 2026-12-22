@@ -421,11 +421,28 @@ export async function fetchConversationMessages(
   });
 }
 
+export async function uploadVoiceNote(userId: string, blob: Blob): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase Storage is not configured yet.');
+  }
+  if (blob.size > 10 * 1024 * 1024) {
+    throw new Error('Voice note must be 10 MB or smaller.');
+  }
+  const filePath = `messages/${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webm`;
+  const { error: uploadError } = await supabase.storage
+    .from('post-media')
+    .upload(filePath, blob, { upsert: false, contentType: blob.type || 'audio/webm' });
+  if (uploadError) throw uploadError;
+  const { data } = supabase.storage.from('post-media').getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
 export async function sendDirectMessage(params: {
   conversationId: string;
   senderId: string;
   senderSummary: AuthorSummary;
   body: string;
+  attachmentUrl?: string | null;
 }): Promise<DirectMessageItem> {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase environment credentials are not configured yet.');
@@ -437,6 +454,7 @@ export async function sendDirectMessage(params: {
       conversation_id: params.conversationId,
       sender_id: params.senderId,
       body: params.body.trim(),
+      ...(params.attachmentUrl ? { attachment_url: params.attachmentUrl } : {}),
     })
     .select('id, conversation_id, sender_id, body, attachment_url, created_at')
     .single();

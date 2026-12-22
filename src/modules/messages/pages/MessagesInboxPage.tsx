@@ -32,9 +32,14 @@ import {
   startDirectConversation,
   subscribeConversationMessages,
   updateGroupConversationSettings,
+  uploadVoiceNote,
 } from '../../../services/messagesService';
 import { formatRelativeTime } from '../../../services/socialService';
 import type { ConversationSummary, DirectMessageItem } from '../../../types/domain';
+import { useChatAppearance } from '../chatAppearance';
+import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
+import { ChatComposer } from '../components/ChatComposer';
+import { MessageBubble, formatMessagePreview } from '../components/MessageBubble';
 
 type InboxFolder = 'direct' | 'groups' | 'requests';
 type ComposeMode = 'dm' | 'group';
@@ -55,8 +60,8 @@ export function MessagesInboxPage() {
   const [loadingThread, setLoadingThread] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [composerText, setComposerText] = useState('');
   const [sending, setSending] = useState(false);
+  const appearance = useChatAppearance(selectedId);
 
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeMode, setComposeMode] = useState<ComposeMode>('dm');
@@ -190,7 +195,7 @@ export function MessagesInboxPage() {
           c.id === incoming.conversationId
             ? {
                 ...c,
-                lastMessageText: incoming.body,
+                lastMessageText: formatMessagePreview(incoming.body),
                 lastMessageAt: incoming.createdAt,
               }
             : c,
@@ -205,11 +210,8 @@ export function MessagesInboxPage() {
     };
   }, [selectedId, markThreadRead]);
 
-  const handleSendMessage = async (e: FormEvent) => {
-    e.preventDefault();
+  const sendMessagePayload = async (body: string, attachmentUrl?: string | null) => {
     if (!activeConversation) return;
-    const trimmed = composerText.trim();
-    if (!trimmed) return;
 
     const senderSummary = {
       id: user?.id ?? 'preview-current-user',
@@ -225,19 +227,18 @@ export function MessagesInboxPage() {
         conversationId: activeConversation.id,
         senderId: senderSummary.id,
         sender: senderSummary,
-        body: trimmed,
-        attachmentUrl: null,
+        body,
+        attachmentUrl: attachmentUrl ?? null,
         createdAt: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, localMsg]);
       setConversations((prev) =>
         prev.map((c) =>
           c.id === activeConversation.id
-            ? { ...c, lastMessageText: trimmed, lastMessageAt: localMsg.createdAt }
+            ? { ...c, lastMessageText: formatMessagePreview(body), lastMessageAt: localMsg.createdAt }
             : c,
         ),
       );
-      setComposerText('');
       return;
     }
 
@@ -247,21 +248,42 @@ export function MessagesInboxPage() {
         conversationId: activeConversation.id,
         senderId: user.id,
         senderSummary,
-        body: trimmed,
+        body,
+        attachmentUrl: attachmentUrl ?? null,
       });
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
       setConversations((prev) =>
         prev.map((c) =>
           c.id === activeConversation.id
-            ? { ...c, lastMessageText: sent.body, lastMessageAt: sent.createdAt }
+            ? { ...c, lastMessageText: formatMessagePreview(sent.body), lastMessageAt: sent.createdAt }
             : c,
         ),
       );
-      setComposerText('');
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSendSticker = async (emoji: string) => {
+    await sendMessagePayload(`[[sticker:${emoji}]]`);
+  };
+
+  const handleSendVoice = async (blob: Blob, durationSec: number) => {
+    const label = `Voice note · ${Math.floor(durationSec / 60)}:${String(durationSec % 60).padStart(2, '0')}`;
+    if (!isConfigured || !user) {
+      await sendMessagePayload(label, URL.createObjectURL(blob));
+      return;
+    }
+    setSending(true);
+    try {
+      const url = await uploadVoiceNote(user.id, blob);
+      setSending(false);
+      await sendMessagePayload(label, url);
+    } catch (err) {
+      setSending(false);
+      setError(formatAuthError(err));
     }
   };
 
@@ -568,7 +590,7 @@ export function MessagesInboxPage() {
                           </div>
                           <div className="flex items-center justify-between gap-gutter-xs">
                             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                              {conv.lastMessageText}
+                              {formatMessagePreview(conv.lastMessageText)}
                             </p>
                             {conv.viewerIsMuted && (
                               <MaterialIcon
@@ -681,6 +703,12 @@ export function MessagesInboxPage() {
                   </div>
 
                   <div className="flex items-center gap-gutter-xs shrink-0">
+                    <ChatAppearanceMenu
+                      theme={appearance.theme}
+                      wallpaper={appearance.wallpaper}
+                      onSelectTheme={appearance.setTheme}
+                      onSelectWallpaper={appearance.setWallpaper}
+                    />
                     {activeConversation.type === 'group' && (
                       <Link to={`/messages/groups/${activeConversation.id}`}>
                         <Button variant="secondary" size="sm">
@@ -712,7 +740,10 @@ export function MessagesInboxPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[52dvh] lg:max-h-[420px]">
+                <div
+                  className="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm overflow-y-auto max-h-[52dvh] lg:max-h-[420px]"
+                  style={appearance.wallpaper.style}
+                >
                   {loadingThread ? (
                     <LoadingSkeleton rows={3} />
                   ) : messages.length === 0 ? (
@@ -720,42 +751,14 @@ export function MessagesInboxPage() {
                       No messages yet. Say hello below.
                     </p>
                   ) : (
-                    messages.map((msg) => {
-                      const isSelf = msg.senderId === viewerId;
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex items-end gap-gutter-xs ${
-                            isSelf ? 'justify-end' : 'justify-start'
-                          }`}
-                        >
-                          {!isSelf && (
-                            <Avatar
-                              src={msg.sender.avatarUrl}
-                              name={msg.sender.displayName}
-                              size="sm"
-                            />
-                          )}
-                          <div
-                            className={`max-w-[78%] rounded-xl px-gutter-md py-gutter-sm flex flex-col gap-0.5 ${
-                              isSelf
-                                ? 'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container'
-                                : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant'
-                            }`}
-                          >
-                            {!isSelf && (
-                              <span className="font-label text-label-sm opacity-80">
-                                {msg.sender.displayName}
-                              </span>
-                            )}
-                            <p className="font-body text-body-md text-pretty">{msg.body}</p>
-                            <span className="font-mono text-[11px] opacity-75 self-end tabular-nums">
-                              {formatRelativeTime(msg.createdAt)}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })
+                    messages.map((msg) => (
+                      <MessageBubble
+                        key={msg.id}
+                        msg={msg}
+                        isSelf={msg.senderId === viewerId}
+                        theme={appearance.theme}
+                      />
+                    ))
                   )}
                 </div>
 
@@ -835,27 +838,13 @@ export function MessagesInboxPage() {
                   }
 
                   return (
-                    <form
-                      onSubmit={handleSendMessage}
-                      className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex gap-gutter-sm"
-                    >
-                      <input
-                        type="text"
-                        value={composerText}
-                        onChange={(e) => setComposerText(e.target.value)}
-                        placeholder={`Message ${activeConversation.title}...`}
-                        aria-label="Message text"
-                        className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-3.5 py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary shadow-xs"
-                      />
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        disabled={sending || !composerText.trim()}
-                        className="shrink-0"
-                      >
-                        {sending ? 'Sending...' : 'Send'}
-                      </Button>
-                    </form>
+                    <ChatComposer
+                      placeholder={`Message ${activeConversation.title}...`}
+                      sending={sending}
+                      onSendText={(text) => sendMessagePayload(text)}
+                      onSendSticker={handleSendSticker}
+                      onSendVoice={handleSendVoice}
+                    />
                   );
                 })()}
               </>
