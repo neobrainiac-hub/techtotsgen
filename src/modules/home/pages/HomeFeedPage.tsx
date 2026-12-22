@@ -187,10 +187,15 @@ export function HomeFeedPage() {
     <AppShell
       title="Home"
       primaryAction={
-        <Button type="button" variant="primary" size="sm" onClick={() => setComposerOpen(true)}>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          onClick={() => setComposerOpen(true)}
+          aria-label="Create post"
+          title="Create post"
+        >
           <MaterialIcon name="add" size="md" />
-          <span className="hidden xs:inline sm:inline">Create post</span>
-          <span className="xs:hidden sm:hidden">Post</span>
         </Button>
       }
     >
