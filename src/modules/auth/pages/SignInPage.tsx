@@ -9,17 +9,39 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import {
   formatAuthError,
-  isPasskeySupported,
   signInSchema,
-  signInWithPasskey,
+  signInWithGoogle,
   signInWithPassword,
 } from '../../../services/authService';
 import { AuthShell } from '../components/AuthShell';
 
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.86c2.26-2.08 3.56-5.15 3.56-8.87Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.96-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.28v3.09A11.99 11.99 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.28a12 12 0 0 0 0 10.76l3.99-3.09Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.23 0 12 0 7.31 0 3.26 2.69 1.28 6.62l3.99 3.09C6.22 6.86 8.87 4.75 12 4.75Z"
+      />
+    </svg>
+  );
+}
+
 export function SignInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { isConfigured, refreshProfile, setPendingVerificationEmail } = useAuth();
+  const { isConfigured, refreshProfile } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +50,7 @@ export function SignInPage() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const rawNext = searchParams.get('next');
   const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/home';
@@ -65,33 +87,25 @@ export function SignInPage() {
     }
   };
 
-  const handlePasskeySignIn = async () => {
+  const handleGoogleSignIn = async () => {
     setError(null);
     setInfoMessage(null);
     setSuccessMessage(null);
 
     if (!isConfigured) {
       setInfoMessage(
-        'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to sign in with a passkey.',
+        'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to sign in with Google.',
       );
       return;
     }
 
-    if (!isPasskeySupported()) {
-      setError('This browser does not support passkeys. Use email and password instead.');
-      return;
-    }
-
-    setPasskeyBusy(true);
+    setGoogleBusy(true);
     try {
-      await signInWithPasskey();
-      await refreshProfile();
-      setSuccessMessage('Signed in with your passkey. Redirecting to your workspace...');
-      navigate(safeNext, { replace: true });
+      // Supabase redirects the browser to Google's consent screen from here.
+      await signInWithGoogle();
     } catch (err) {
       setError(formatAuthError(err));
-    } finally {
-      setPasskeyBusy(false);
+      setGoogleBusy(false);
     }
   };
 
@@ -229,32 +243,16 @@ export function SignInPage() {
             <div className="h-px flex-1 bg-light-outline-variant dark:bg-dark-outline-variant" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={passkeyBusy || submitting}
-              onClick={() => void handlePasskeySignIn()}
-              className="w-full min-h-[48px] rounded-full bg-white/70 dark:bg-white/5 border-white/70 dark:border-white/10"
-            >
-              <MaterialIcon name="passkey" size="md" />
-              <span>{passkeyBusy ? 'Waiting for passkey...' : 'Passkey'}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                const trimmed = email.trim();
-                if (trimmed) setPendingVerificationEmail(trimmed);
-                navigate('/auth/verify?mode=otp');
-              }}
-              className="w-full min-h-[48px] rounded-full bg-white/70 dark:bg-white/5 border-white/70 dark:border-white/10"
-            >
-              <MaterialIcon name="pin" size="md" />
-              <span>One-time code</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={googleBusy || submitting}
+            onClick={() => void handleGoogleSignIn()}
+            className="w-full min-h-[48px] rounded-full bg-white/70 dark:bg-white/5 border-white/70 dark:border-white/10"
+          >
+            <GoogleMark />
+            <span>{googleBusy ? 'Opening Google...' : 'Continue with Google'}</span>
+          </Button>
         </div>
       </div>
     </AuthShell>
