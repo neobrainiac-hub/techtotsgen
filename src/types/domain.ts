@@ -283,6 +283,17 @@ export interface ConversationSummary {
   participants: ConversationParticipant[];
 }
 
+export interface MessageReactionSummary {
+  emoji: string;
+  userIds: string[];
+}
+
+export interface MessageReplyPreview {
+  id: string;
+  senderName: string;
+  body: string;
+}
+
 export interface DirectMessageItem {
   id: string;
   conversationId: string;
@@ -291,6 +302,8 @@ export interface DirectMessageItem {
   body: string;
   attachmentUrl: string | null;
   createdAt: string;
+  replyTo?: MessageReplyPreview | null;
+  reactions?: MessageReactionSummary[];
 }
 
 export type LiveSessionStatus = 'scheduled' | 'live' | 'ended';

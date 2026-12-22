@@ -26,6 +26,8 @@ const STICKERS = [
 interface ChatComposerProps {
   placeholder: string;
   sending: boolean;
+  replyingTo?: { senderName: string; preview: string } | null;
+  onCancelReply?: () => void;
   onSendText: (text: string) => void | Promise<void>;
   onSendSticker: (emoji: string) => void | Promise<void>;
   onSendVoice: (blob: Blob, durationSec: number) => void | Promise<void>;
@@ -34,6 +36,8 @@ interface ChatComposerProps {
 export function ChatComposer({
   placeholder,
   sending,
+  replyingTo = null,
+  onCancelReply,
   onSendText,
   onSendSticker,
   onSendVoice,
@@ -178,6 +182,31 @@ export function ChatComposer({
       onSubmit={handleSubmit}
       className="p-gutter-sm sm:p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
     >
+      {replyingTo && (
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+          <MaterialIcon
+            name="reply"
+            size="sm"
+            className="text-light-primary dark:text-dark-primary shrink-0"
+          />
+          <div className="flex flex-col min-w-0 flex-1">
+            <span className="font-label text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+              Replying to {replyingTo.senderName}
+            </span>
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {replyingTo.preview}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label="Cancel reply"
+            onClick={() => onCancelReply?.()}
+            className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:hover:bg-dark-surface cursor-pointer shrink-0"
+          >
+            <MaterialIcon name="close" size="sm" />
+          </button>
+        </div>
+      )}
       <div className="flex items-center gap-1.5 sm:gap-2">
         <ChatEmojiPicker onSelect={(emoji) => setText((prev) => `${prev}${emoji}`)} />
 

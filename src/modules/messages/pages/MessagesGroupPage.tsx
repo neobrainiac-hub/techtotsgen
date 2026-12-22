@@ -28,6 +28,7 @@ import {
   fetchConversationsInbox,
   sendDirectMessage,
   subscribeConversationMessages,
+  toggleMessageReaction,
   updateGroupConversationSettings,
   uploadVoiceNote,
 } from '../../../services/messagesService';
@@ -35,7 +36,12 @@ import type { ConversationSummary, DirectMessageItem } from '../../../types/doma
 import { useChatAppearance } from '../chatAppearance';
 import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
 import { ChatComposer } from '../components/ChatComposer';
-import { MessageBubble } from '../components/MessageBubble';
+import { MessageBubble, formatMessagePreview } from '../components/MessageBubble';
+import {
+  applyReactionChangeToMessages,
+  applyReactionToggle,
+  buildReplyPreview,
+} from '../messageInteractions';
 
 export function MessagesGroupPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
@@ -47,6 +53,8 @@ export function MessagesGroupPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<DirectMessageItem | null>(null);
+  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
 
   const markGroupRead = useCallback(() => {
     if (!conversationId || !isConfigured || !user || conversationId.startsWith('preview-')) {
@@ -88,13 +96,23 @@ export function MessagesGroupPage() {
   }, [loadGroup]);
 
   useEffect(() => {
+    setReplyingTo(null);
+  }, [conversationId]);
+
+  useEffect(() => {
     if (!conversationId) return;
-    const unsubscribe = subscribeConversationMessages(conversationId, (incoming) => {
-      setMessages((prev) =>
-        prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
-      );
-      markGroupRead();
-    });
+    const unsubscribe = subscribeConversationMessages(
+      conversationId,
+      (incoming) => {
+        setMessages((prev) =>
+          prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
+        );
+        markGroupRead();
+      },
+      (event) => {
+        setMessages((prev) => applyReactionChangeToMessages(prev, event));
+      },
+    );
     return unsubscribe;
   }, [conversationId, markGroupRead]);
 
@@ -103,12 +121,19 @@ export function MessagesGroupPage() {
   const sendMessagePayload = async (body: string, attachmentUrl?: string | null) => {
     if (!conversationId || !conversation) return;
 
+    const replyTarget = replyingTo;
+    const replyPreview = replyTarget ? buildReplyPreview(replyTarget) : null;
+
     const senderSummary = {
       id: user?.id ?? 'preview-current-user',
       displayName: profile?.displayName || profile?.username || 'Jordan Cole',
       username: profile?.username || 'jordan_builds',
       avatarUrl: profile?.avatarUrl ?? null,
       primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    const clearReply = () => {
+      setReplyingTo((current) => (current?.id === replyTarget?.id ? null : current));
     };
 
     if (!isConfigured || !user) {
@@ -122,8 +147,11 @@ export function MessagesGroupPage() {
           body,
           attachmentUrl: attachmentUrl ?? null,
           createdAt: new Date().toISOString(),
+          replyTo: replyPreview,
+          reactions: [],
         },
       ]);
+      clearReply();
       return;
     }
 
@@ -135,12 +163,38 @@ export function MessagesGroupPage() {
         senderSummary,
         body,
         attachmentUrl: attachmentUrl ?? null,
+        replyToMessageId: replyPreview?.id ?? null,
+        replyTo: replyPreview,
       });
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      clearReply();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleToggleReaction = async (messageId: string, emoji: string) => {
+    const target = messages.find((m) => m.id === messageId);
+    if (!target) return;
+    const hasReacted = (target.reactions ?? []).some(
+      (r) => r.emoji === emoji && r.userIds.includes(viewerId),
+    );
+
+    setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
+
+    if (!isConfigured || !user || conversationId?.startsWith('preview-')) return;
+    try {
+      await toggleMessageReaction({
+        messageId,
+        userId: user.id,
+        emoji,
+        remove: hasReacted,
+      });
+    } catch (err) {
+      setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
+      setError(formatAuthError(err));
     }
   };
 
@@ -209,7 +263,6 @@ export function MessagesGroupPage() {
     });
   };
 
-  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
   const isGroupAdmin =
     !isConfigured ||
     Boolean(
@@ -308,6 +361,9 @@ export function MessagesGroupPage() {
                         msg={msg}
                         isSelf={msg.senderId === viewerId}
                         theme={appearance.theme}
+                        viewerId={viewerId}
+                        onToggleReaction={(id, emoji) => void handleToggleReaction(id, emoji)}
+                        onReply={(target) => setReplyingTo(target)}
                       />
                     ))
                   )}
@@ -316,6 +372,15 @@ export function MessagesGroupPage() {
                 <ChatComposer
                   placeholder={`Message ${conversation.title}...`}
                   sending={sending}
+                  replyingTo={
+                    replyingTo
+                      ? {
+                          senderName: replyingTo.sender.displayName,
+                          preview: formatMessagePreview(replyingTo.body),
+                        }
+                      : null
+                  }
+                  onCancelReply={() => setReplyingTo(null)}
                   onSendText={(text) => sendMessagePayload(text)}
                   onSendSticker={handleSendSticker}
                   onSendVoice={handleSendVoice}

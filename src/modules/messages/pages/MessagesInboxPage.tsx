@@ -31,6 +31,7 @@ import {
   sendDirectMessage,
   startDirectConversation,
   subscribeConversationMessages,
+  toggleMessageReaction,
   updateGroupConversationSettings,
   uploadVoiceNote,
 } from '../../../services/messagesService';
@@ -40,6 +41,11 @@ import { useChatAppearance } from '../chatAppearance';
 import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
 import { ChatComposer } from '../components/ChatComposer';
 import { MessageBubble, formatMessagePreview } from '../components/MessageBubble';
+import {
+  applyReactionChangeToMessages,
+  applyReactionToggle,
+  buildReplyPreview,
+} from '../messageInteractions';
 
 type InboxFolder = 'direct' | 'groups' | 'requests';
 type ComposeMode = 'dm' | 'group';
@@ -61,7 +67,9 @@ export function MessagesInboxPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [sending, setSending] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<DirectMessageItem | null>(null);
   const appearance = useChatAppearance(selectedId);
+  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
 
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeMode, setComposeMode] = useState<ComposeMode>('dm');
@@ -167,6 +175,7 @@ export function MessagesInboxPage() {
   );
 
   useEffect(() => {
+    setReplyingTo(null);
     if (!selectedId) {
       setMessages([]);
       return;
@@ -186,23 +195,29 @@ export function MessagesInboxPage() {
         if (mounted) setLoadingThread(false);
       });
 
-    const unsubscribe = subscribeConversationMessages(selectedId, (incoming) => {
-      setMessages((prev) =>
-        prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
-      );
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === incoming.conversationId
-            ? {
-                ...c,
-                lastMessageText: formatMessagePreview(incoming.body),
-                lastMessageAt: incoming.createdAt,
-              }
-            : c,
-        ),
-      );
-      markThreadRead(incoming.conversationId);
-    });
+    const unsubscribe = subscribeConversationMessages(
+      selectedId,
+      (incoming) => {
+        setMessages((prev) =>
+          prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
+        );
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === incoming.conversationId
+              ? {
+                  ...c,
+                  lastMessageText: formatMessagePreview(incoming.body),
+                  lastMessageAt: incoming.createdAt,
+                }
+              : c,
+          ),
+        );
+        markThreadRead(incoming.conversationId);
+      },
+      (event) => {
+        setMessages((prev) => applyReactionChangeToMessages(prev, event));
+      },
+    );
 
     return () => {
       mounted = false;
@@ -213,12 +228,19 @@ export function MessagesInboxPage() {
   const sendMessagePayload = async (body: string, attachmentUrl?: string | null) => {
     if (!activeConversation) return;
 
+    const replyTarget = replyingTo;
+    const replyPreview = replyTarget ? buildReplyPreview(replyTarget) : null;
+
     const senderSummary = {
       id: user?.id ?? 'preview-current-user',
       displayName: profile?.displayName || profile?.username || 'Jordan Cole',
       username: profile?.username || 'jordan_builds',
       avatarUrl: profile?.avatarUrl ?? null,
       primaryRole: profile?.primaryRole ?? 'learner',
+    };
+
+    const clearReply = () => {
+      setReplyingTo((current) => (current?.id === replyTarget?.id ? null : current));
     };
 
     if (!isConfigured || !user) {
@@ -230,6 +252,8 @@ export function MessagesInboxPage() {
         body,
         attachmentUrl: attachmentUrl ?? null,
         createdAt: new Date().toISOString(),
+        replyTo: replyPreview,
+        reactions: [],
       };
       setMessages((prev) => [...prev, localMsg]);
       setConversations((prev) =>
@@ -239,6 +263,7 @@ export function MessagesInboxPage() {
             : c,
         ),
       );
+      clearReply();
       return;
     }
 
@@ -250,6 +275,8 @@ export function MessagesInboxPage() {
         senderSummary,
         body,
         attachmentUrl: attachmentUrl ?? null,
+        replyToMessageId: replyPreview?.id ?? null,
+        replyTo: replyPreview,
       });
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
       setConversations((prev) =>
@@ -259,10 +286,34 @@ export function MessagesInboxPage() {
             : c,
         ),
       );
+      clearReply();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleToggleReaction = async (messageId: string, emoji: string) => {
+    const target = messages.find((m) => m.id === messageId);
+    if (!target) return;
+    const hasReacted = (target.reactions ?? []).some(
+      (r) => r.emoji === emoji && r.userIds.includes(viewerId),
+    );
+
+    setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
+
+    if (!isConfigured || !user || activeConversation?.id.startsWith('preview-')) return;
+    try {
+      await toggleMessageReaction({
+        messageId,
+        userId: user.id,
+        emoji,
+        remove: hasReacted,
+      });
+    } catch (err) {
+      setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
+      setError(formatAuthError(err));
     }
   };
 
@@ -447,8 +498,6 @@ export function MessagesInboxPage() {
       setSubmittingCompose(false);
     }
   };
-
-  const viewerId = user?.id ?? profile?.id ?? 'preview-current-user';
 
   return (
     <AppShell
@@ -757,6 +806,9 @@ export function MessagesInboxPage() {
                         msg={msg}
                         isSelf={msg.senderId === viewerId}
                         theme={appearance.theme}
+                        viewerId={viewerId}
+                        onToggleReaction={(id, emoji) => void handleToggleReaction(id, emoji)}
+                        onReply={(target) => setReplyingTo(target)}
                       />
                     ))
                   )}
@@ -841,6 +893,15 @@ export function MessagesInboxPage() {
                     <ChatComposer
                       placeholder={`Message ${activeConversation.title}...`}
                       sending={sending}
+                      replyingTo={
+                        replyingTo
+                          ? {
+                              senderName: replyingTo.sender.displayName,
+                              preview: formatMessagePreview(replyingTo.body),
+                            }
+                          : null
+                      }
+                      onCancelReply={() => setReplyingTo(null)}
                       onSendText={(text) => sendMessagePayload(text)}
                       onSendSticker={handleSendSticker}
                       onSendVoice={handleSendVoice}
