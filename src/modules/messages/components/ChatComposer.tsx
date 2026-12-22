@@ -2,27 +2,6 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { Button, MaterialIcon } from '../../../components/ui';
 import { ChatEmojiPicker } from '../../live/components/ChatEmojiPicker';
 
-const STICKERS = [
-  '🚀',
-  '🎉',
-  '🤖',
-  '🦖',
-  '🌟',
-  '👏',
-  '💡',
-  '🧪',
-  '📚',
-  '🎨',
-  '🛠️',
-  '🌈',
-  '🔥',
-  '💯',
-  '🫶',
-  '🏆',
-  '😎',
-  '🥳',
-];
-
 const ICON_BUTTON_CLASS =
   'inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors cursor-pointer shrink-0';
 
@@ -35,7 +14,6 @@ interface ChatComposerProps {
   onCancelEdit?: () => void;
   onSaveEdit?: (text: string) => void | Promise<void>;
   onSendText: (text: string) => void | Promise<void>;
-  onSendSticker: (emoji: string) => void | Promise<void>;
   onSendVoice: (blob: Blob, durationSec: number) => void | Promise<void>;
   onSendMedia?: (file: File) => void | Promise<void>;
 }
@@ -49,12 +27,10 @@ export function ChatComposer({
   onCancelEdit,
   onSaveEdit,
   onSendText,
-  onSendSticker,
   onSendVoice,
   onSendMedia,
 }: ChatComposerProps) {
   const [text, setText] = useState('');
-  const [stickerOpen, setStickerOpen] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
@@ -63,7 +39,6 @@ export function ChatComposer({
   const chunksRef = useRef<Blob[]>([]);
   const discardRef = useRef(false);
   const timerRef = useRef<number | null>(null);
-  const stickerRef = useRef<HTMLDivElement | null>(null);
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const editingId = editing?.id ?? null;
   const previousEditingIdRef = useRef<string | null>(null);
@@ -76,24 +51,6 @@ export function ChatComposer({
     }
     previousEditingIdRef.current = editingId;
   }, [editingId, editing?.body]);
-
-  useEffect(() => {
-    if (!stickerOpen) return;
-    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
-      if (!stickerRef.current?.contains(event.target as Node)) setStickerOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setStickerOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [stickerOpen]);
 
   useEffect(() => {
     return () => {
@@ -269,41 +226,6 @@ export function ChatComposer({
       )}
       <div className="flex items-center gap-1 sm:gap-1.5">
         <ChatEmojiPicker onSelect={(emoji) => setText((prev) => `${prev}${emoji}`)} />
-
-        <div ref={stickerRef} className="relative shrink-0">
-          <button
-            type="button"
-            aria-label="Send a sticker"
-            aria-haspopup="dialog"
-            aria-expanded={stickerOpen}
-            onClick={() => setStickerOpen((prev) => !prev)}
-            className={ICON_BUTTON_CLASS}
-          >
-            <MaterialIcon name="emoji_emotions" size="sm" />
-          </button>
-          {stickerOpen && (
-            <div
-              role="dialog"
-              aria-label="Pick a sticker"
-              className="absolute bottom-full left-0 mb-2 z-40 w-[248px] p-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface shadow-lg grid grid-cols-4 gap-1"
-            >
-              {STICKERS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={`Send sticker ${emoji}`}
-                  onClick={() => {
-                    setStickerOpen(false);
-                    void onSendSticker(emoji);
-                  }}
-                  className="h-12 flex items-center justify-center rounded-lg text-2xl leading-none hover:bg-light-surface-container dark:hover:bg-dark-surface-container cursor-pointer"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
 
         {onSendMedia && (
           <>

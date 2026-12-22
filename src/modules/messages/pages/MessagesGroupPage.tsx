@@ -28,6 +28,7 @@ import {
   editDirectMessage,
   fetchConversationMessages,
   fetchConversationsInbox,
+  recordPreviewMessage,
   sendDirectMessage,
   subscribeConversationMessages,
   toggleMessageReaction,
@@ -169,21 +170,20 @@ export function MessagesGroupPage() {
     };
 
     if (!isConfigured || !user) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `pm-group-${Date.now()}`,
-          conversationId,
-          senderId: senderSummary.id,
-          sender: senderSummary,
-          body,
-          attachmentUrl: attachmentUrl ?? null,
-          attachmentKind: attachmentKind ?? null,
-          createdAt: new Date().toISOString(),
-          replyTo: replyPreview,
-          reactions: [],
-        },
-      ]);
+      const localMsg: DirectMessageItem = {
+        id: `pm-group-${Date.now()}`,
+        conversationId,
+        senderId: senderSummary.id,
+        sender: senderSummary,
+        body,
+        attachmentUrl: attachmentUrl ?? null,
+        attachmentKind: attachmentKind ?? null,
+        createdAt: new Date().toISOString(),
+        replyTo: replyPreview,
+        reactions: [],
+      };
+      setMessages((prev) => [...prev, localMsg]);
+      recordPreviewMessage(localMsg);
       clearReply();
       return;
     }
@@ -230,10 +230,6 @@ export function MessagesGroupPage() {
       setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
       setError(formatAuthError(err));
     }
-  };
-
-  const handleSendSticker = async (emoji: string) => {
-    await sendMessagePayload(`[[sticker:${emoji}]]`);
   };
 
   const flashNotice = (text: string) => {
@@ -560,7 +556,6 @@ export function MessagesGroupPage() {
                   onCancelEdit={() => setEditing(null)}
                   onSaveEdit={handleSaveEdit}
                   onSendText={(text) => sendMessagePayload(text)}
-                  onSendSticker={handleSendSticker}
                   onSendVoice={handleSendVoice}
                   onSendMedia={handleSendMedia}
                 />

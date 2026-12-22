@@ -8,6 +8,7 @@ import type {
   MessageAttachmentKind,
   MessageReactionSummary,
   MessageReplyPreview,
+  PrimaryRole,
   RequestStatus,
 } from '../types/domain';
 import { PRESET_AVATARS } from './onboardingService';
@@ -271,7 +272,7 @@ export async function fetchConversationsInbox(
   viewerId?: string | null,
 ): Promise<{ conversations: ConversationSummary[]; isLive: boolean }> {
   if (!isSupabaseConfigured || !supabase || !viewerId) {
-    return { conversations: PREVIEW_CONVERSATIONS, isLive: false };
+    return { conversations: previewConversations(), isLive: false };
   }
 
   const { data: myRows, error: myErr } = await supabase
@@ -419,55 +420,168 @@ const MESSAGE_THREAD_SELECT =
 const MESSAGE_THREAD_SELECT_LEGACY =
   'id, conversation_id, sender_id, body, attachment_url, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)';
 
-/** Demo-mode outbox so messages sent outside a chat page (e.g. a shared post) persist. */
-const PREVIEW_OUTBOX: Record<string, DirectMessageItem[]> = {};
+/** Thread read on a database where migration 015's reactions table is missing. */
+const MESSAGE_THREAD_SELECT_NO_REACTIONS =
+  'id, conversation_id, sender_id, body, attachment_url, attachment_kind, edited_at, deleted_at, reply_to_message_id, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role)';
+
+/** Last resort: only the columns migration 001 created. */
+const MESSAGE_THREAD_SELECT_MINIMAL =
+  'id, conversation_id, sender_id, body, attachment_url, created_at';
+
+const MESSAGE_THREAD_SELECTS = [
+  MESSAGE_THREAD_SELECT,
+  MESSAGE_THREAD_SELECT_LEGACY,
+  MESSAGE_THREAD_SELECT_NO_REACTIONS,
+  MESSAGE_THREAD_SELECT_MINIMAL,
+];
+
+interface ThreadSenderRow {
+  id: string;
+  display_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  primary_role: PrimaryRole | null;
+}
+
+interface ThreadRow {
+  id: string;
+  conversation_id: string | null;
+  sender_id: string;
+  body: string;
+  attachment_url: string | null;
+  attachment_kind?: string | null;
+  edited_at?: string | null;
+  deleted_at?: string | null;
+  reply_to_message_id?: string | null;
+  created_at: string;
+  sender?: ThreadSenderRow | ThreadSenderRow[] | null;
+  message_reactions?: ReactionRow[] | ReactionRow | null;
+}
+
+/**
+ * Demo-mode chat store. Without Supabase the app keeps working on its preview
+ * fixtures, so sent messages and conversations started there are kept in
+ * localStorage and survive switching threads or reloading the page.
+ */
+const PREVIEW_CHAT_STORAGE_KEY = 'techtotsgen:preview-chat-v1';
+
+interface PreviewChatStore {
+  conversations: ConversationSummary[];
+  messages: Record<string, DirectMessageItem[]>;
+}
+
+function readPreviewChatStore(): PreviewChatStore {
+  if (typeof window === 'undefined') return { conversations: [], messages: {} };
+  try {
+    const raw = window.localStorage.getItem(PREVIEW_CHAT_STORAGE_KEY);
+    if (!raw) return { conversations: [], messages: {} };
+    const parsed = JSON.parse(raw) as Partial<PreviewChatStore>;
+    return {
+      conversations: Array.isArray(parsed.conversations) ? parsed.conversations : [],
+      messages:
+        parsed.messages && typeof parsed.messages === 'object' ? parsed.messages : {},
+    };
+  } catch {
+    return { conversations: [], messages: {} };
+  }
+}
+
+function writePreviewChatStore(store: PreviewChatStore): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PREVIEW_CHAT_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Demo-mode storage is best-effort; never block the chat.
+  }
+}
 
 export function recordPreviewMessage(msg: DirectMessageItem): void {
-  const list = PREVIEW_OUTBOX[msg.conversationId] ?? [];
-  PREVIEW_OUTBOX[msg.conversationId] = [...list, msg];
+  const store = readPreviewChatStore();
+  const list = store.messages[msg.conversationId] ?? [];
+  if (list.some((item) => item.id === msg.id)) return;
+  writePreviewChatStore({
+    ...store,
+    messages: { ...store.messages, [msg.conversationId]: [...list, msg] },
+  });
+}
+
+/** Keeps a conversation started in demo mode so its thread reopens after a reload. */
+export function recordPreviewConversation(conv: ConversationSummary): void {
+  const store = readPreviewChatStore();
+  writePreviewChatStore({
+    ...store,
+    conversations: [conv, ...store.conversations.filter((item) => item.id !== conv.id)],
+  });
+}
+
+function previewText(body: string): string {
+  return body.trim() || 'Attachment';
+}
+
+/** Preview fixtures plus everything this browser sent in demo mode. */
+function previewConversations(): ConversationSummary[] {
+  const store = readPreviewChatStore();
+  const byId = new Map<string, ConversationSummary>();
+  for (const conv of [...store.conversations, ...PREVIEW_CONVERSATIONS]) {
+    byId.set(conv.id, conv);
+  }
+  return [...byId.values()]
+    .map((conv) => {
+      const sent = store.messages[conv.id] ?? [];
+      const last = sent[sent.length - 1];
+      return last
+        ? {
+            ...conv,
+            lastMessageText: previewText(last.body),
+            lastMessageAt: last.createdAt,
+          }
+        : conv;
+    })
+    .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+}
+
+/** Preview fixtures plus the messages this browser sent in demo mode. */
+function previewThread(conversationId: string): DirectMessageItem[] {
+  const fixtures = PREVIEW_MESSAGES_BY_CONV[conversationId] ?? [];
+  const sent = readPreviewChatStore().messages[conversationId] ?? [];
+  return [...fixtures, ...sent.filter((msg) => !fixtures.some((row) => row.id === msg.id))];
 }
 
 export async function fetchConversationMessages(
   conversationId: string,
 ): Promise<DirectMessageItem[]> {
   if (!isSupabaseConfigured || !supabase || conversationId.startsWith('preview-')) {
-    return [
-      ...(PREVIEW_MESSAGES_BY_CONV[conversationId] ?? []),
-      ...(PREVIEW_OUTBOX[conversationId] ?? []),
-    ];
+    return previewThread(conversationId);
   }
 
-  let thread = await supabase
-    .from('messages')
-    .select(MESSAGE_THREAD_SELECT)
-    .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true })
-    .limit(100);
-
-  // Older databases still lack migration 016's columns; read the thread anyway.
-  if (thread.error && isUndefinedColumnError(thread.error)) {
-    const legacy = await supabase
+  // Databases that are behind on the message migrations still have readable
+  // threads, so fall back to the columns and relations that do exist instead of
+  // showing an empty conversation.
+  let rows: ThreadRow[] | null = null;
+  let threadError: unknown = null;
+  for (const columns of MESSAGE_THREAD_SELECTS) {
+    const { data, error } = await supabase
       .from('messages')
-      .select(MESSAGE_THREAD_SELECT_LEGACY)
+      .select(columns)
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true })
       .limit(100);
-    thread = legacy as unknown as typeof thread;
-  }
-  const { data, error } = thread;
-
-  if (error) {
-    if (isSchemaMissingError(error)) {
-      return PREVIEW_MESSAGES_BY_CONV[conversationId] ?? [];
+    if (!error) {
+      rows = (data ?? []) as unknown as ThreadRow[];
+      threadError = null;
+      break;
     }
-    throw error;
+    threadError = error;
+    if (!isUndefinedColumnError(error) && !isSchemaMissingError(error)) break;
   }
 
-  const rows = data ?? [];
+  if (threadError) throw threadError;
+
+  const threadRows = rows ?? [];
   const replyIds = [
     ...new Set(
-      rows
-        .map((row) => row.reply_to_message_id as string | null)
+      threadRows
+        .map((row) => row.reply_to_message_id ?? null)
         .filter((id): id is string => Boolean(id)),
     ),
   ];
@@ -491,9 +605,9 @@ export async function fetchConversationMessages(
     }
   }
 
-  return rows.map((row) => {
+  return threadRows.map((row) => {
     const s = Array.isArray(row.sender) ? row.sender[0] : row.sender;
-    const replyTargetId = (row.reply_to_message_id as string | null) ?? null;
+    const replyTargetId = row.reply_to_message_id ?? null;
     return {
       id: row.id,
       conversationId: row.conversation_id ?? conversationId,
