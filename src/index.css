@@ -448,3 +448,16 @@
 .splash-ring { animation: splash-ring 2.4s linear infinite; }
 .splash-progress { animation: app-splash-progress 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 .splash-float { animation: splash-float 2.8s ease-in-out infinite; }
+
+/* Story viewer progress bar */
+@keyframes story-progress-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.story-progress-active {
+  animation-name: story-progress-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  animation-duration: 5000ms;
+}

@@ -34,6 +34,7 @@ import { ProjectsHubPage } from '../modules/projects/pages/ProjectsHubPage';
 import { WelcomePage } from '../modules/public/WelcomePage';
 import { ResourcesHubPage } from '../modules/resources/pages/ResourcesHubPage';
 import { SettingsPage } from '../modules/settings/pages/SettingsPage';
+import { StoryViewerPage } from '../modules/stories/pages/StoryViewerPage';
 import { SupportPage } from '../modules/support/pages/SupportPage';
 import { WatchHomePage } from '../modules/watch/pages/WatchHomePage';
 import { WatchPlayerPage } from '../modules/watch/pages/WatchPlayerPage';
@@ -143,6 +144,14 @@ export function AppRouter() {
           element={
             <RequireAuth>
               <PostDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/stories/:authorId"
+          element={
+            <RequireAuth>
+              <StoryViewerPage />
             </RequireAuth>
           }
         />

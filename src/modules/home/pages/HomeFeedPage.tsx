@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
 import {
-  Avatar,
   Button,
   Card,
   EmptyState,
@@ -25,14 +24,20 @@ import {
   deletePost,
   fetchHomeFeed,
   fetchTrendingTopics,
-  PREVIEW_STORIES,
   togglePostBookmark,
   togglePostReaction,
   updatePost,
 } from '../../../services/socialService';
+import {
+  fetchStoryGroups,
+  type StoryGroup,
+  type StoryItem,
+} from '../../../services/storiesService';
 import type { CommunitySummary, FeedPost, TrendingTopic } from '../../../types/domain';
 import { CreatePostModal } from '../components/CreatePostModal';
+import { CreateStoryModal } from '../components/CreateStoryModal';
 import { PostCard } from '../components/PostCard';
+import { StoryStrip } from '../components/StoryStrip';
 
 type FeedFilter = 'all' | 'following' | 'saved' | 'announcements';
 
@@ -48,12 +53,14 @@ export function HomeFeedPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [storyGroups, setStoryGroups] = useState<StoryGroup[]>([]);
+  const [storyComposerOpen, setStoryComposerOpen] = useState(false);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [feedRes, commsRes, trendingRes] = await Promise.all([
+      const [feedRes, commsRes, trendingRes, storiesRes] = await Promise.all([
         fetchHomeFeed({
           filter,
           viewerId: user?.id ?? null,
@@ -61,10 +68,12 @@ export function HomeFeedPage() {
         }),
         fetchCommunitiesDirectory(user?.id ?? null),
         fetchTrendingTopics(),
+        fetchStoryGroups().catch(() => [] as StoryGroup[]),
       ]);
       setPosts(feedRes.posts);
       setCommunities(commsRes.communities);
       setTrending(trendingRes);
+      setStoryGroups(storiesRes);
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -154,6 +163,17 @@ export function HomeFeedPage() {
     if (created.moderationStatus === 'approved') {
       setPosts((prev) => [created, ...prev]);
     }
+  };
+
+  const handleCreatedStory = (created: StoryItem) => {
+    setStoryGroups((prev) => {
+      const others = prev.filter((group) => group.authorId !== created.authorId);
+      const existing = prev.find((group) => group.authorId === created.authorId);
+      const ownGroup: StoryGroup = existing
+        ? { ...existing, stories: [...existing.stories, created] }
+        : { authorId: created.authorId, author: created.author, stories: [created] };
+      return [ownGroup, ...others];
+    });
   };
 
   const handleSelectTag = (tag: string) => {
@@ -255,46 +275,12 @@ export function HomeFeedPage() {
           </Link>
         </div>
 
-        {/* Stories & Highlights Strip */}
-        <section aria-label="Stories" className="flex items-center gap-gutter-md overflow-x-auto no-scrollbar pb-gutter-xs">
-          <button
-            type="button"
-            onClick={() => setComposerOpen(true)}
-            className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded"
-          >
-            <div className="w-14 h-14 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-dashed border-light-primary dark:border-dark-primary flex items-center justify-center text-light-primary dark:text-dark-primary">
-              <MaterialIcon name="add" size="lg" />
-            </div>
-            <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Your story
-            </span>
-          </button>
-
-          {!isConfigured &&
-            PREVIEW_STORIES.map((story) => {
-              const ringClass =
-                story.ringVariant === 'success'
-                  ? 'border-light-success dark:border-dark-success'
-                  : story.ringVariant === 'neutral'
-                    ? 'border-light-outline-variant dark:border-dark-outline-variant'
-                    : 'border-light-primary dark:border-dark-primary';
-
-              return (
-                <Link
-                  key={story.id}
-                  to={story.targetPath}
-                  className="flex flex-col items-center gap-1.5 shrink-0 group"
-                >
-                  <div className={`p-0.5 rounded-full border-2 ${ringClass}`}>
-                    <Avatar src={story.avatarUrl} name={story.label} size="lg" />
-                  </div>
-                  <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
-                    {story.label}
-                  </span>
-                </Link>
-              );
-            })}
-        </section>
+        {/* Stories: photo/video uploads that expire 24 hours after posting */}
+        <StoryStrip
+          viewerId={user?.id ?? null}
+          groups={storyGroups}
+          onCreate={() => setStoryComposerOpen(true)}
+        />
 
         {/* Feed Filter Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -386,6 +372,12 @@ export function HomeFeedPage() {
         onClose={() => setComposerOpen(false)}
         communities={communities}
         onCreated={handleCreatedPost}
+      />
+
+      <CreateStoryModal
+        open={storyComposerOpen}
+        onClose={() => setStoryComposerOpen(false)}
+        onCreated={handleCreatedStory}
       />
     </AppShell>
   );
