@@ -30,6 +30,8 @@ import {
   editDirectMessage,
   fetchConversationMessages,
   fetchConversationsInbox,
+  recordPreviewConversation,
+  recordPreviewMessage,
   respondToMessageRequest,
   sendDirectMessage,
   startDirectConversation,
@@ -85,6 +87,7 @@ export function MessagesInboxPage() {
   const [messages, setMessages] = useState<DirectMessageItem[]>([]);
   const [loadingInbox, setLoadingInbox] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
+  const [threadError, setThreadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [sending, setSending] = useState(false);
@@ -265,13 +268,17 @@ export function MessagesInboxPage() {
 
     let mounted = true;
     setLoadingThread(true);
+    setThreadError(null);
     markThreadRead(selectedId);
     fetchConversationMessages(selectedId)
       .then((rows) => {
         if (mounted) setMessages(rows);
       })
       .catch((err) => {
-        if (mounted) setError(formatAuthError(err));
+        if (mounted) {
+          setError(formatAuthError(err));
+          setThreadError(formatAuthError(err));
+        }
       })
       .finally(() => {
         if (mounted) setLoadingThread(false);
@@ -346,6 +353,7 @@ export function MessagesInboxPage() {
         reactions: [],
       };
       setMessages((prev) => [...prev, localMsg]);
+      recordPreviewMessage(localMsg);
       setConversations((prev) =>
         prev.map((c) =>
           c.id === activeConversation.id
@@ -406,10 +414,6 @@ export function MessagesInboxPage() {
       setMessages((prev) => applyReactionToggle(prev, messageId, emoji, viewerId));
       setError(formatAuthError(err));
     }
-  };
-
-  const handleSendSticker = async (emoji: string) => {
-    await sendMessagePayload(`[[sticker:${emoji}]]`);
   };
 
   const flashNotice = (text: string) => {
@@ -506,28 +510,27 @@ export function MessagesInboxPage() {
     try {
       if (!isConfigured || !user || source.id.startsWith('pm-')) {
         if (targetConversationId === activeConversation?.id) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              ...source,
-              id: `pm-local-forward-${Date.now()}`,
-              conversationId: targetConversationId,
-              senderId: viewerId,
-              sender: {
-                id: viewerId,
-                displayName: profile?.displayName || profile?.username || 'Jordan Cole',
-                username: profile?.username || 'jordan_builds',
-                avatarUrl: profile?.avatarUrl ?? null,
-                primaryRole: profile?.primaryRole ?? 'learner',
-              },
-              body,
-              createdAt: new Date().toISOString(),
-              editedAt: null,
-              deletedAt: null,
-              replyTo: null,
-              reactions: [],
+          const forwarded: DirectMessageItem = {
+            ...source,
+            id: `pm-local-forward-${Date.now()}`,
+            conversationId: targetConversationId,
+            senderId: viewerId,
+            sender: {
+              id: viewerId,
+              displayName: profile?.displayName || profile?.username || 'Jordan Cole',
+              username: profile?.username || 'jordan_builds',
+              avatarUrl: profile?.avatarUrl ?? null,
+              primaryRole: profile?.primaryRole ?? 'learner',
             },
-          ]);
+            body,
+            createdAt: new Date().toISOString(),
+            editedAt: null,
+            deletedAt: null,
+            replyTo: null,
+            reactions: [],
+          };
+          setMessages((prev) => [...prev, forwarded]);
+          recordPreviewMessage(forwarded);
         }
         setForwardingMessage(null);
         flashNotice(`Forwarded to ${targetTitle}`);
@@ -637,6 +640,7 @@ export function MessagesInboxPage() {
           membersCount: 2,
           participants: [],
         };
+        recordPreviewConversation(newConv);
         setConversations((prev) => [newConv, ...prev]);
         setFolder('direct');
         setSelectedId(localConvId);
@@ -697,6 +701,7 @@ export function MessagesInboxPage() {
         membersCount: 1,
         participants: [],
       };
+      recordPreviewConversation(newGroup);
       setConversations((prev) => [newGroup, ...prev]);
       setComposeOpen(false);
       setGroupTitle('');
@@ -1103,8 +1108,16 @@ export function MessagesInboxPage() {
                   {loadingThread ? (
                     <LoadingSkeleton rows={3} />
                   ) : messages.length === 0 ? (
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      No messages yet. Say hello below.
+                    <p
+                      className={`font-body text-body-sm ${
+                        threadError
+                          ? 'text-light-error dark:text-dark-error'
+                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                      }`}
+                    >
+                      {threadError
+                        ? `This conversation's messages could not be loaded: ${threadError}`
+                        : 'No messages yet. Say hello below.'}
                     </p>
                   ) : (
                     messages.map((msg) => (
@@ -1227,7 +1240,6 @@ export function MessagesInboxPage() {
                         onCancelEdit={() => setEditing(null)}
                         onSaveEdit={handleSaveEdit}
                         onSendText={(text) => sendMessagePayload(text)}
-                        onSendSticker={handleSendSticker}
                         onSendVoice={handleSendVoice}
                         onSendMedia={handleSendMedia}
                       />
