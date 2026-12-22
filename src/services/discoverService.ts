@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { DiscoverCardItem, SuggestedCreator, TrendingTopic } from '../types/domain';
 import { PRESET_AVATARS } from './onboardingService';
 import { PREVIEW_TRENDING_TOPICS, sanitizeMediaUrl } from './socialService';
@@ -76,6 +76,76 @@ export const PREVIEW_DISCOVER_PEOPLE: SuggestedCreator[] = [
   },
 ];
 
+type RawProfileRow = {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  primary_role: 'learner' | 'creator' | 'mentor' | null;
+};
+
+const PRESET_AVATAR_URLS = new Set(PRESET_AVATARS.map((a) => a.url));
+
+function mapProfileRows(rows: RawProfileRow[]): SuggestedCreator[] {
+  return rows
+    .filter((p) => typeof p.username === 'string' && p.username)
+    .map((p) => ({
+      id: String(p.id),
+      displayName: p.display_name || p.username || 'Creator',
+      username: String(p.username),
+      subtitle: p.primary_role === 'mentor' ? 'Verified Mentor' : 'Creator & Builder',
+      avatarUrl:
+        typeof p.avatar_url === 'string' && PRESET_AVATAR_URLS.has(p.avatar_url)
+          ? p.avatar_url
+          : sanitizeMediaUrl(typeof p.avatar_url === 'string' ? p.avatar_url : null),
+    }));
+}
+
+/**
+ * Finds people and creators by @username or display name. Lookups always go
+ * through the security-definer RPC so the profiles table is never read
+ * directly from the client (V-12 boundary).
+ */
+export async function fetchDiscoverablePeople(
+  query: string,
+  viewerId?: string | null,
+  limit = 12,
+): Promise<SuggestedCreator[]> {
+  const term = query.trim().replace(/^@/, '').trim();
+
+  if (!isSupabaseConfigured || !supabase) {
+    const needle = term.toLowerCase();
+    return PREVIEW_DISCOVER_PEOPLE.filter(
+      (person) =>
+        !needle ||
+        person.displayName.toLowerCase().includes(needle) ||
+        person.username.toLowerCase().includes(needle),
+    )
+      .filter((person) => person.id !== viewerId)
+      .slice(0, limit);
+  }
+
+  const { data, error } = await supabase.rpc('get_discoverable_profiles', {
+    p_query: term,
+    p_roles: null,
+    p_limit: limit,
+  });
+  if (error) {
+    if (isSchemaMissingError(error) || error.code === 'PGRST202') return [];
+    throw error;
+  }
+  return mapProfileRows((data ?? []) as RawProfileRow[])
+    .filter((person) => person.id !== viewerId)
+    .slice(0, limit);
+}
+
+export async function searchCreators(
+  query: string,
+  viewerId?: string | null,
+): Promise<SuggestedCreator[]> {
+  return fetchDiscoverablePeople(query, viewerId, 12);
+}
+
 function mapCategorySlug(raw: string): DiscoverCardItem['category'] {
   const lower = raw.toLowerCase();
   if (lower.includes('faith') || lower.includes('bible')) return 'faith';
@@ -126,7 +196,7 @@ export async function searchDiscoverEcosystem(params: {
     };
   }
 
-  const [communitiesRes, postsRes, profilesRes, followsRes] = await Promise.all([
+  const [communitiesRes, postsRes, followsRes, people] = await Promise.all([
     supabase
       .from('communities')
       .select('id, slug, name, description, category, cover_url')
@@ -140,19 +210,14 @@ export async function searchDiscoverEcosystem(params: {
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })
       .limit(20),
-    supabase.rpc('get_discoverable_profiles', {
-      p_query: peopleQuery,
-      p_roles: null,
-      p_limit: 12,
-    }),
     params.viewerId
       ? supabase.from('follows').select('following_id').eq('follower_id', params.viewerId)
       : Promise.resolve({ data: [] as Array<{ following_id: string }>, error: null }),
+    fetchDiscoverablePeople(peopleQuery, params.viewerId, 12),
   ]);
 
   if (communitiesRes.error) throw communitiesRes.error;
   if (postsRes.error) throw postsRes.error;
-  if (profilesRes.error) throw profilesRes.error;
   if (followsRes.error) throw followsRes.error;
 
   const items: DiscoverCardItem[] = [];
@@ -206,27 +271,6 @@ export async function searchDiscoverEcosystem(params: {
       item.keywords.includes(q);
     return catMatch && textMatch;
   });
-
-  const presetAvatarSet = new Set(PRESET_AVATARS.map((a) => a.url));
-  const livePeople: SuggestedCreator[] = ((profilesRes.data ?? []) as Array<Record<string, unknown>>)
-    .filter((p) => String(p.id) !== params.viewerId && typeof p.username === 'string' && p.username)
-    .map((p) => ({
-      id: String(p.id),
-      displayName: String(p.display_name || p.username || 'Creator'),
-      username: String(p.username || 'creator'),
-      subtitle: p.primary_role === 'mentor' ? 'Verified Mentor' : 'Creator & Builder',
-      avatarUrl:
-        typeof p.avatar_url === 'string' && presetAvatarSet.has(p.avatar_url)
-          ? p.avatar_url
-          : sanitizeMediaUrl(typeof p.avatar_url === 'string' ? p.avatar_url : null),
-    }));
-
-  const people = livePeople.filter(
-    (p) =>
-      !peopleQuery ||
-      p.displayName.toLowerCase().includes(peopleQuery) ||
-      p.username.toLowerCase().includes(peopleQuery),
-  );
 
   const followingIds = (followsRes.data ?? []).map((f) => f.following_id);
   const trendingTopics: TrendingTopic[] = Array.from(tagCounts.entries())

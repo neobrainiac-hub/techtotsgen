@@ -7,7 +7,6 @@ import { isProductionEnvironment } from '../lib/supabase';
 import type { UserProfile } from '../types/domain';
 
 export type RequireAuthDecision =
-  | 'preview'
   | 'unavailable'
   | 'loading'
   | 'redirect-signin'
@@ -24,8 +23,8 @@ export function resolveRequireAuthDecision(params: {
   profile: Pick<UserProfile, 'onboardingCompleted'> | null;
   requireCompletedOnboarding: boolean;
 }): RequireAuthDecision {
-  if (!params.isConfigured) {
-    return params.isProduction ? 'unavailable' : 'preview';
+  if (!params.isConfigured && params.isProduction) {
+    return 'unavailable';
   }
   if (params.isLoading) {
     return 'loading';
@@ -78,7 +77,7 @@ export function resolveGuestRouteDecision(params: {
 
 function AuthUnavailableFallback() {
   return (
-    <FocusedShell backTo="/" backLabel="Welcome">
+    <FocusedShell backTo="/auth/signin" backLabel="Sign in">
       <div className="max-w-lg w-full mx-auto">
         <Card surface="low" className="flex flex-col gap-gutter-md">
           <ErrorBanner
@@ -87,7 +86,7 @@ function AuthUnavailableFallback() {
           />
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <Link to="/">
-              <Button variant="primary">Return to welcome</Button>
+              <Button variant="primary">Go to sign in</Button>
             </Link>
           </div>
         </Card>
@@ -108,7 +107,7 @@ function AuthRecoveryFallback({
   onSignOut: () => void;
 }) {
   return (
-    <FocusedShell backTo="/" backLabel="Welcome">
+    <FocusedShell backTo="/auth/signin" backLabel="Sign in">
       <div className="max-w-lg w-full mx-auto">
         <Card surface="low" className="flex flex-col gap-gutter-md">
           <ErrorBanner
@@ -165,7 +164,7 @@ export function RequireAuth({
     requireCompletedOnboarding,
   });
 
-  if (decision === 'preview' || decision === 'allow') {
+  if (decision === 'allow') {
     return <>{children}</>;
   }
 
@@ -175,7 +174,7 @@ export function RequireAuth({
 
   if (decision === 'loading') {
     return (
-      <FocusedShell backTo="/" backLabel="Welcome">
+      <FocusedShell backTo="/auth/signin" backLabel="Sign in">
         <div className="max-w-lg w-full mx-auto">
           <LoadingSkeleton rows={3} />
         </div>

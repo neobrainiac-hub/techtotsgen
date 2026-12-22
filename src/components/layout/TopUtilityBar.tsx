@@ -78,7 +78,9 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
 
   return (
     <header className="sticky top-0 z-30 h-14 md:h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-md px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md">
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+      {/* No min-w-0 here: the brand block must never shrink under its logo, so the
+          search field is the only element that absorbs pressure. */}
+      <div className="flex items-center gap-2 flex-1">
         <div className={title ? 'lg:hidden shrink-0' : 'shrink-0'}>
           <BrandLogo to="/home" size="sm" showWordmark={!title} />
         </div>

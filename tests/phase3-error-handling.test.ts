@@ -493,7 +493,8 @@ test('RequireAuth and GuestOnlyRoute fail closed in production when unconfigured
     'unavailable',
   );
 
-  // Unconfigured in non-production keeps intentional preview mode
+  // Unconfigured in non-production still gates the workspace: no public preview,
+  // visitors are sent to sign in, which is the app's entry screen.
   assert.equal(
     resolveRequireAuthDecision({
       isConfigured: false,
@@ -504,7 +505,7 @@ test('RequireAuth and GuestOnlyRoute fail closed in production when unconfigured
       profile: null,
       requireCompletedOnboarding: true,
     }),
-    'preview',
+    'redirect-signin',
   );
   assert.equal(
     resolveGuestRouteDecision({

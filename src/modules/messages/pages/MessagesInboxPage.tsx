@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotificationCenter } from '../../../contexts/NotificationCenterContext';
 import { formatAuthError } from '../../../services/authService';
+import { searchCreators } from '../../../services/discoverService';
 import {
   markConversationNotificationsRead,
   markConversationRead,
@@ -42,6 +43,7 @@ import type {
   ConversationSummary,
   DirectMessageItem,
   MessageAttachmentKind,
+  SuggestedCreator,
 } from '../../../types/domain';
 import { useChatAppearance } from '../chatAppearance';
 import { ChatAppearanceMenu } from '../components/ChatAppearanceMenu';
@@ -110,6 +112,7 @@ export function MessagesInboxPage() {
   const [composeError, setComposeError] = useState<string | null>(null);
   const [submittingCompose, setSubmittingCompose] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'thread'>('list');
+  const [creatorResults, setCreatorResults] = useState<SuggestedCreator[]>([]);
   const [mediaPanelOpen, setMediaPanelOpen] = useState(false);
 
   // The destination rail and the account menu link straight to a folder.
@@ -198,6 +201,46 @@ export function MessagesInboxPage() {
     () => conversations.find((c) => c.id === selectedId) ?? null,
     [conversations, selectedId],
   );
+
+  const activeDmPeerProfile = useMemo(
+    () =>
+      activeConversation?.type === 'dm'
+        ? activeConversation.participants.find((p) => p.userId !== viewerId) ?? null
+        : null,
+    [activeConversation, viewerId],
+  );
+
+  const headerProfilePath =
+    activeDmPeerProfile?.profile.username &&
+    activeDmPeerProfile.profile.username !== 'member'
+      ? `/profile/${activeDmPeerProfile.profile.username}`
+      : null;
+
+  useEffect(() => {
+    if (!composeOpen || composeMode !== 'dm') {
+      setCreatorResults([]);
+      return;
+    }
+    const term = targetUsername.replace(/^@/, '').trim();
+    if (term.length < 2) {
+      setCreatorResults([]);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      searchCreators(term, user?.id ?? null)
+        .then((rows) => {
+          if (active) setCreatorResults(rows);
+        })
+        .catch(() => {
+          if (active) setCreatorResults([]);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [composeOpen, composeMode, targetUsername, user?.id]);
 
   const markThreadRead = useCallback(
     (conversationId: string) => {
@@ -917,6 +960,18 @@ export function MessagesInboxPage() {
                       <div className="w-9 h-9 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
                         <MaterialIcon name="groups" size="md" />
                       </div>
+                    ) : headerProfilePath ? (
+                      <Link
+                        to={headerProfilePath}
+                        aria-label={`View ${activeConversation.title}'s profile`}
+                        className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                      >
+                        <Avatar
+                          src={activeConversation.avatarUrl}
+                          name={activeConversation.title}
+                          size="md"
+                        />
+                      </Link>
                     ) : (
                       <Avatar
                         src={activeConversation.avatarUrl}
@@ -925,9 +980,18 @@ export function MessagesInboxPage() {
                       />
                     )}
                     <div className="flex flex-col min-w-0">
-                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                        {activeConversation.title}
-                      </span>
+                      {headerProfilePath ? (
+                        <Link
+                          to={headerProfilePath}
+                          className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate hover:underline"
+                        >
+                          {activeConversation.title}
+                        </Link>
+                      ) : (
+                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                          {activeConversation.title}
+                        </span>
+                      )}
                       <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                         {activeConversation.subtitle}
                       </span>
@@ -1217,13 +1281,47 @@ export function MessagesInboxPage() {
                 </div>
               </div>
 
-              <Input
-                label="Recipient username"
-                value={targetUsername}
-                onChange={(e) => setTargetUsername(e.target.value)}
-                placeholder="e.g., amara_robotics"
-                required
-              />
+              <div className="flex flex-col gap-gutter-xs">
+                <Input
+                  label="Recipient username or name"
+                  icon="search"
+                  value={targetUsername}
+                  onChange={(e) => setTargetUsername(e.target.value)}
+                  placeholder="Search by name or @username"
+                  required
+                />
+                {creatorResults.length > 0 && (
+                  <div
+                    role="listbox"
+                    aria-label="Matching people and creators"
+                    className="flex flex-col gap-0.5 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container"
+                  >
+                    {creatorResults.slice(0, 5).map((person) => (
+                      <button
+                        key={person.id}
+                        type="button"
+                        role="option"
+                        aria-selected={targetUsername === person.username}
+                        onClick={() => {
+                          setTargetUsername(person.username);
+                          setCreatorResults([]);
+                        }}
+                        className="flex items-center gap-gutter-xs px-2 py-1.5 rounded-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high cursor-pointer"
+                      >
+                        <Avatar src={person.avatarUrl} name={person.displayName} size="sm" />
+                        <span className="flex flex-col min-w-0">
+                          <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                            {person.displayName}
+                          </span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                            @{person.username} · {person.subtitle}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               <Textarea
                 label="First message"

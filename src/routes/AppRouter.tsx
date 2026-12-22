@@ -35,6 +35,7 @@ import { LearningHubPage } from '../modules/learning/pages/LearningHubPage';
 import { LearningProgressPage } from '../modules/learning/pages/LearningProgressPage';
 import { LiveClassroomPage } from '../modules/live/pages/LiveClassroomPage';
 import { LiveDashboardPage } from '../modules/live/pages/LiveDashboardPage';
+import { LiveReplayPage } from '../modules/live/pages/LiveReplayPage';
 import { MessagesGroupPage } from '../modules/messages/pages/MessagesGroupPage';
 import { MessagesInboxPage } from '../modules/messages/pages/MessagesInboxPage';
 import { NotificationsPage } from '../modules/notifications/pages/NotificationsPage';
@@ -45,7 +46,6 @@ import { OnboardingProfilePage } from '../modules/onboarding/pages/OnboardingPro
 import { ProfilePage } from '../modules/profile/pages/ProfilePage';
 import { ProjectWorkspacePage } from '../modules/projects/pages/ProjectWorkspacePage';
 import { ProjectsHubPage } from '../modules/projects/pages/ProjectsHubPage';
-import { WelcomePage } from '../modules/public/WelcomePage';
 import { ResourcesHubPage } from '../modules/resources/pages/ResourcesHubPage';
 import { SettingsPage } from '../modules/settings/pages/SettingsPage';
 import { StoryViewerPage } from '../modules/stories/pages/StoryViewerPage';
@@ -68,15 +68,15 @@ function LegacyRedirect({ pattern }: { pattern: string }) {
 
 function NotFoundPage() {
   return (
-    <FocusedShell backTo="/" backLabel="Welcome">
+    <FocusedShell backTo="/auth/signin" backLabel="Sign in">
       <div className="max-w-md mx-auto text-center flex flex-col items-center gap-gutter-md">
         <h1 className="font-headline text-headline-lg">Page not found</h1>
         <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
           The page you requested does not exist or has moved within TechTotsGen.
         </p>
         <div className="flex items-center gap-gutter-sm">
-          <Link to="/">
-            <Button variant="primary">Go to welcome</Button>
+          <Link to="/auth/signin">
+            <Button variant="primary">Go to sign in</Button>
           </Link>
           <Link to="/home">
             <Button variant="secondary">Open Home</Button>
@@ -91,15 +91,8 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public experience */}
-        <Route
-          path="/"
-          element={
-            <GuestOnlyRoute>
-              <WelcomePage />
-            </GuestOnlyRoute>
-          }
-        />
+        {/* Entry — the sign-in screen is the app's first screen */}
+        <Route path="/" element={<Navigate to="/auth/signin" replace />} />
 
         {/* Authentication */}
         <Route
@@ -188,6 +181,7 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
+
 
         {/* EXPLORE — discovery centre */}
         <Route
@@ -343,6 +337,14 @@ export function AppRouter() {
           element={
             <RequireAuth>
               <LiveClassroomPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/live/:sessionId/replay"
+          element={
+            <RequireAuth>
+              <LiveReplayPage />
             </RequireAuth>
           }
         />

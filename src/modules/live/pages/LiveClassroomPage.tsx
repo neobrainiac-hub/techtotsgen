@@ -33,6 +33,7 @@ import { ChatEmojiPicker } from '../components/ChatEmojiPicker';
 import { ClassroomControls } from '../components/ClassroomControls';
 import { ClassroomStage } from '../components/ClassroomStage';
 import { EndCallDialog } from '../components/EndCallDialog';
+import { ReplayPlayer } from '../components/ReplayPlayer';
 
 type ClassroomSidebarTab = 'chat' | 'participants';
 
@@ -315,18 +316,22 @@ export function LiveClassroomPage() {
               </Card>
 
               {media.recordingUrl && (
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container">
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Recording saved to your downloads.
-                  </span>
-                  <a
-                    href={media.recordingUrl}
-                    download="live-recording.webm"
-                    className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
-                  >
-                    <MaterialIcon name="download" size="sm" />
-                    Download again
-                  </a>
+                <div className="flex flex-col gap-gutter-sm px-gutter-md py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container">
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Recording saved to your downloads. Replay it here with pause, back and
+                      forward controls.
+                    </span>
+                    <a
+                      href={media.recordingUrl}
+                      download="live-recording.webm"
+                      className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      <MaterialIcon name="download" size="sm" />
+                      Download again
+                    </a>
+                  </div>
+                  <ReplayPlayer src={media.recordingUrl} title="Your session recording" />
                 </div>
               )}
             </div>
@@ -358,14 +363,25 @@ export function LiveClassroomPage() {
                       ) : (
                         messages.map((msg) => (
                           <div key={msg.id} className="flex items-start gap-gutter-xs">
-                            <Avatar
-                              src={msg.sender.avatarUrl}
-                              name={msg.sender.displayName}
-                              size="sm"
-                            />
+                            <Link
+                              to={`/profile/${msg.sender.username}`}
+                              aria-label={`View ${msg.sender.displayName}'s profile`}
+                              className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                            >
+                              <Avatar
+                                src={msg.sender.avatarUrl}
+                                name={msg.sender.displayName}
+                                size="sm"
+                              />
+                            </Link>
                             <div className="flex flex-col min-w-0">
                               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                                {msg.sender.displayName}{' '}
+                                <Link
+                                  to={`/profile/${msg.sender.username}`}
+                                  className="hover:underline"
+                                >
+                                  {msg.sender.displayName}
+                                </Link>{' '}
                                 <span className="font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                                   · {formatRelativeTime(msg.createdAt)}
                                 </span>
@@ -410,21 +426,24 @@ export function LiveClassroomPage() {
                         key={p.userId}
                         className="flex items-center justify-between gap-gutter-xs py-1.5"
                       >
-                        <div className="flex items-center gap-gutter-xs min-w-0">
+                        <Link
+                          to={`/profile/${p.profile.username}`}
+                          className="flex items-center gap-gutter-xs min-w-0 group"
+                        >
                           <Avatar
                             src={p.profile.avatarUrl}
                             name={p.profile.displayName}
                             size="sm"
                           />
                           <div className="flex flex-col min-w-0">
-                            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate group-hover:underline">
                               {p.profile.displayName}
                             </span>
                             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize">
                               {p.role}
                             </span>
                           </div>
-                        </div>
+                        </Link>
 
                         {p.handRaised && (
                           <Badge variant="warning">

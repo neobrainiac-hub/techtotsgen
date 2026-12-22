@@ -34,7 +34,6 @@ import {
 } from '../../../services/storiesService';
 import type { CommunitySummary, FeedPost, TrendingTopic } from '../../../types/domain';
 import { CreatePostModal } from '../components/CreatePostModal';
-import { HomeDashboard } from '../components/HomeDashboard';
 import { CreateStoryModal } from '../components/CreateStoryModal';
 import { PostCard } from '../components/PostCard';
 import { StoryStrip } from '../components/StoryStrip';
@@ -224,9 +223,6 @@ export function HomeFeedPage() {
           groups={storyGroups}
           onCreate={() => setStoryComposerOpen(true)}
         />
-
-        {/* Compact personalized dashboard band: loads independently of the feed */}
-        <HomeDashboard />
 
         {/* Feed Filter Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">

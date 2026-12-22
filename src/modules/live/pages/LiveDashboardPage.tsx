@@ -396,7 +396,7 @@ export function LiveDashboardPage({ initialTab = 'upcoming' }: { initialTab?: Li
                   </div>
 
                   <div className="flex justify-end">
-                    <Link to={session.recordingUrl || '/learning/courses'}>
+                    <Link to={`/learning/live/${session.id}/replay`}>
                       <Button variant="secondary" size="sm">
                         <MaterialIcon name="play_circle" size="sm" />
                         <span>Watch replay</span>
