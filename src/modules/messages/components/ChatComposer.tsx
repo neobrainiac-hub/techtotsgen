@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Button, MaterialIcon } from '../../../components/ui';
 import { ChatEmojiPicker } from '../../live/components/ChatEmojiPicker';
 
@@ -23,14 +23,21 @@ const STICKERS = [
   '🥳',
 ];
 
+const ICON_BUTTON_CLASS =
+  'inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors cursor-pointer shrink-0';
+
 interface ChatComposerProps {
   placeholder: string;
   sending: boolean;
   replyingTo?: { senderName: string; preview: string } | null;
   onCancelReply?: () => void;
+  editing?: { id: string; body: string } | null;
+  onCancelEdit?: () => void;
+  onSaveEdit?: (text: string) => void | Promise<void>;
   onSendText: (text: string) => void | Promise<void>;
   onSendSticker: (emoji: string) => void | Promise<void>;
   onSendVoice: (blob: Blob, durationSec: number) => void | Promise<void>;
+  onSendMedia?: (file: File) => void | Promise<void>;
 }
 
 export function ChatComposer({
@@ -38,9 +45,13 @@ export function ChatComposer({
   sending,
   replyingTo = null,
   onCancelReply,
+  editing = null,
+  onCancelEdit,
+  onSaveEdit,
   onSendText,
   onSendSticker,
   onSendVoice,
+  onSendMedia,
 }: ChatComposerProps) {
   const [text, setText] = useState('');
   const [stickerOpen, setStickerOpen] = useState(false);
@@ -53,6 +64,18 @@ export function ChatComposer({
   const discardRef = useRef(false);
   const timerRef = useRef<number | null>(null);
   const stickerRef = useRef<HTMLDivElement | null>(null);
+  const mediaInputRef = useRef<HTMLInputElement | null>(null);
+  const editingId = editing?.id ?? null;
+  const previousEditingIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (editingId) {
+      setText(editing?.body ?? '');
+    } else if (previousEditingIdRef.current) {
+      setText('');
+    }
+    previousEditingIdRef.current = editingId;
+  }, [editingId, editing?.body]);
 
   useEffect(() => {
     if (!stickerOpen) return;
@@ -83,8 +106,19 @@ export function ChatComposer({
     e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (editing && onSaveEdit) {
+      setText('');
+      void onSaveEdit(trimmed);
+      return;
+    }
     setText('');
     void onSendText(trimmed);
+  };
+
+  const handleMediaPick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) void onSendMedia?.(file);
   };
 
   const stopTracks = () => {
@@ -182,32 +216,58 @@ export function ChatComposer({
       onSubmit={handleSubmit}
       className="p-gutter-sm sm:p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1"
     >
-      {replyingTo && (
+      {editing ? (
         <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
           <MaterialIcon
-            name="reply"
+            name="edit"
             size="sm"
             className="text-light-primary dark:text-dark-primary shrink-0"
           />
           <div className="flex flex-col min-w-0 flex-1">
             <span className="font-label text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-              Replying to {replyingTo.senderName}
+              Editing message
             </span>
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-              {replyingTo.preview}
+              Changes are marked as edited
             </span>
           </div>
           <button
             type="button"
-            aria-label="Cancel reply"
-            onClick={() => onCancelReply?.()}
+            aria-label="Cancel editing"
+            onClick={() => onCancelEdit?.()}
             className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:hover:bg-dark-surface cursor-pointer shrink-0"
           >
             <MaterialIcon name="close" size="sm" />
           </button>
         </div>
+      ) : (
+        replyingTo && (
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <MaterialIcon
+              name="reply"
+              size="sm"
+              className="text-light-primary dark:text-dark-primary shrink-0"
+            />
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="font-label text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                Replying to {replyingTo.senderName}
+              </span>
+              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                {replyingTo.preview}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label="Cancel reply"
+              onClick={() => onCancelReply?.()}
+              className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:hover:bg-dark-surface cursor-pointer shrink-0"
+            >
+              <MaterialIcon name="close" size="sm" />
+            </button>
+          </div>
+        )
       )}
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex items-center gap-1 sm:gap-1.5">
         <ChatEmojiPicker onSelect={(emoji) => setText((prev) => `${prev}${emoji}`)} />
 
         <div ref={stickerRef} className="relative shrink-0">
@@ -217,7 +277,7 @@ export function ChatComposer({
             aria-haspopup="dialog"
             aria-expanded={stickerOpen}
             onClick={() => setStickerOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors cursor-pointer"
+            className={ICON_BUTTON_CLASS}
           >
             <MaterialIcon name="emoji_emotions" size="sm" />
           </button>
@@ -245,11 +305,33 @@ export function ChatComposer({
           )}
         </div>
 
+        {onSendMedia && (
+          <>
+            <input
+              ref={mediaInputRef}
+              type="file"
+              accept="image/*,video/*,audio/*"
+              className="hidden"
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={handleMediaPick}
+            />
+            <button
+              type="button"
+              aria-label="Attach a photo, video or audio file"
+              onClick={() => mediaInputRef.current?.click()}
+              className={ICON_BUTTON_CLASS}
+            >
+              <MaterialIcon name="attach_file" size="sm" />
+            </button>
+          </>
+        )}
+
         <button
           type="button"
           aria-label="Record voice note"
           onClick={() => void startRecording()}
-          className="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors cursor-pointer shrink-0"
+          className={ICON_BUTTON_CLASS}
         >
           <MaterialIcon name="mic" size="sm" />
         </button>
@@ -258,18 +340,29 @@ export function ChatComposer({
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={placeholder}
+          placeholder={editing ? 'Edit your message...' : placeholder}
           aria-label="Message text"
-          className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-3.5 py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary shadow-xs"
+          className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant text-base md:text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary shadow-xs"
         />
 
         <Button
           type="submit"
           variant="primary"
           disabled={sending || !text.trim()}
+          aria-label={editing ? 'Save edited message' : 'Send message'}
           className="shrink-0"
         >
-          {sending ? '...' : 'Send'}
+          {editing ? (
+            <>
+              <MaterialIcon name="check" size="sm" />
+              <span className="hidden sm:inline">Save</span>
+            </>
+          ) : (
+            <>
+              <MaterialIcon name="send" size="sm" className="sm:hidden" />
+              <span className="hidden sm:inline">{sending ? '...' : 'Send'}</span>
+            </>
+          )}
         </Button>
       </div>
       {recordError && (

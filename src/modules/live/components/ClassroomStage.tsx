@@ -8,6 +8,7 @@ interface ClassroomStageProps {
   videoRef: RefObject<HTMLVideoElement | null>;
   cameraOn: boolean;
   screenSharing: boolean;
+  shareSource: 'screen' | 'camera' | null;
   micEnabled: boolean;
   recording: boolean;
   recordingSeconds: number;
@@ -18,11 +19,13 @@ export function ClassroomStage({
   videoRef,
   cameraOn,
   screenSharing,
+  shareSource,
   micEnabled,
   recording,
   recordingSeconds,
 }: ClassroomStageProps) {
   const mediaActive = cameraOn || screenSharing;
+  const presentingCamera = shareSource === 'camera';
 
   return (
     <>
@@ -32,14 +35,18 @@ export function ClassroomStage({
           autoPlay
           playsInline
           muted
-          className={`w-full h-full object-cover ${mediaActive ? 'block' : 'hidden'}`}
+          className={`w-full h-full ${presentingCamera ? 'object-contain' : 'object-cover'} ${mediaActive ? 'block' : 'hidden'}`}
         />
 
         {mediaActive && (
           <div className="absolute top-3 left-3 flex flex-wrap items-center gap-gutter-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 font-label text-label-sm text-white">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-              {screenSharing ? 'You are sharing your screen' : 'Your camera'}
+              {screenSharing
+                ? presentingCamera
+                  ? 'You are presenting your camera'
+                  : 'You are sharing your screen'
+                : 'Your camera'}
             </span>
           </div>
         )}

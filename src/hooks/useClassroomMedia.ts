@@ -35,6 +35,21 @@ function describeMediaError(err: unknown, fallback: string): string {
   }
 }
 
+/** Phones and tablets usually cannot capture their screen, so presentation falls back to the camera. */
+export function canCaptureScreen(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.mediaDevices?.getDisplayMedia === 'function'
+  );
+}
+
+function isTouchDevice(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(pointer: coarse)').matches === true
+  );
+}
+
 export function formatRecordingTime(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60)
     .toString()
@@ -62,6 +77,9 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
   const [micEnabled, setMicEnabled] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
+  const [shareSource, setShareSource] = useState<'screen' | 'camera' | null>(null);
+  const [screenShareSupported] = useState(canCaptureScreen);
+  const cameraFromPresentationRef = useRef(false);
   const [recording, setRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
@@ -78,16 +96,34 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
   }, []);
 
   const stopCamera = useCallback(() => {
-    stopStream(cameraStreamRef.current);
+    const camera = cameraStreamRef.current;
+    stopStream(camera);
     cameraStreamRef.current = null;
+    cameraFromPresentationRef.current = false;
     setCameraOn(false);
+    // A camera presentation shares the camera stream, so stopping the camera ends it too.
+    if (camera && screenStreamRef.current === camera) {
+      screenStreamRef.current = null;
+      setScreenSharing(false);
+      setShareSource(null);
+    }
     attachPreview();
   }, [attachPreview]);
 
   const stopScreenShare = useCallback(() => {
-    stopStream(screenStreamRef.current);
+    const stream = screenStreamRef.current;
+    const presentedCamera = stream !== null && stream === cameraStreamRef.current;
     screenStreamRef.current = null;
+    if (stream && !presentedCamera) stopStream(stream);
     setScreenSharing(false);
+    setShareSource(null);
+    // Only switch the camera off when it was turned on just to present.
+    if (presentedCamera && cameraFromPresentationRef.current) {
+      stopStream(cameraStreamRef.current);
+      cameraStreamRef.current = null;
+      cameraFromPresentationRef.current = false;
+      setCameraOn(false);
+    }
     attachPreview();
   }, [attachPreview]);
 
@@ -154,6 +190,29 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
     }
   }, [attachPreview, cameraOn, stopCamera]);
 
+  /** Presents the camera (rear camera when available) as the stage content. */
+  const presentCamera = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) return false;
+    let stream = cameraStreamRef.current;
+    if (!stream) {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      });
+      cameraStreamRef.current = stream;
+      cameraFromPresentationRef.current = true;
+      setCameraOn(true);
+    }
+    screenStreamRef.current = stream;
+    setScreenSharing(true);
+    setShareSource('camera');
+    attachPreview();
+    return true;
+  }, [attachPreview]);
+
   const toggleScreenShare = useCallback(async () => {
     setNotice(null);
     if (screenSharing) {
@@ -161,11 +220,31 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
       return;
     }
 
+    const presentCameraInstead = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setNotice({
+          title: 'Sharing unavailable',
+          message: 'This browser does not expose camera or screen capture. Use HTTPS in a supported browser.',
+        });
+        return;
+      }
+      try {
+        await presentCamera();
+        setNotice({
+          title: 'Presenting your camera',
+          message:
+            'This device cannot capture its screen, so your camera is on the stage instead — point it at what the class should see.',
+        });
+      } catch (err) {
+        setNotice({
+          title: 'Sharing unavailable',
+          message: describeMediaError(err, 'Camera access failed, so nothing can be presented.'),
+        });
+      }
+    };
+
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setNotice({
-        title: 'Screen share unavailable',
-        message: 'Screen sharing needs a desktop browser — phones and tablets cannot capture their screen here.',
-      });
+      await presentCameraInstead();
       return;
     }
 
@@ -176,14 +255,25 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
         stopScreenShare();
       });
       setScreenSharing(true);
+      setShareSource('screen');
       attachPreview();
     } catch (err) {
+      const name = err instanceof DOMException ? err.name : '';
+      // Phones expose the screen-capture API but refuse it, so a touch device falls back too.
+      const shouldPresentCamera =
+        name === 'NotSupportedError' ||
+        name === 'TypeError' ||
+        (name === 'NotAllowedError' && isTouchDevice());
+      if (shouldPresentCamera) {
+        await presentCameraInstead();
+        return;
+      }
       setNotice({
         title: 'Screen share not started',
         message: describeMediaError(err, 'Screen share was cancelled.'),
       });
     }
-  }, [attachPreview, screenSharing, stopScreenShare]);
+  }, [attachPreview, presentCamera, screenSharing, stopScreenShare]);
 
   const stopRecording = useCallback(() => {
     const recorder = recorderRef.current;
@@ -308,9 +398,11 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
     cameraStreamRef.current = null;
     micStreamRef.current = null;
     screenStreamRef.current = null;
+    cameraFromPresentationRef.current = false;
     setCameraOn(false);
     setMicEnabled(false);
     setScreenSharing(false);
+    setShareSource(null);
     setRecording(false);
     setRecordingSeconds(0);
     attachPreview();
@@ -323,6 +415,8 @@ export function useClassroomMedia(options: { onRecordingReady?: (url: string) =>
     micEnabled,
     cameraOn,
     screenSharing,
+    shareSource,
+    screenShareSupported,
     recording,
     recordingSeconds,
     recordingUrl,

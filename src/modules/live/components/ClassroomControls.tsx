@@ -5,6 +5,7 @@ interface ClassroomControlsProps {
   micEnabled: boolean;
   cameraOn: boolean;
   screenSharing: boolean;
+  screenShareSupported: boolean;
   recording: boolean;
   recordingSeconds: number;
   handRaised: boolean;
@@ -60,6 +61,7 @@ export function ClassroomControls({
   micEnabled,
   cameraOn,
   screenSharing,
+  screenShareSupported,
   recording,
   recordingSeconds,
   handRaised,
@@ -89,7 +91,13 @@ export function ClassroomControls({
         />
         <ControlTile
           label="Share"
-          ariaLabel={screenSharing ? 'Stop sharing screen' : 'Share screen'}
+          ariaLabel={
+            screenSharing
+              ? 'Stop sharing'
+              : screenShareSupported
+                ? 'Share screen'
+                : 'Present your camera'
+          }
           icon="present_to_all"
           active={screenSharing}
           onClick={onToggleScreenShare}

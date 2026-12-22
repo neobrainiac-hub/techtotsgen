@@ -291,6 +291,7 @@ export function LiveClassroomPage() {
                   videoRef={media.videoRef}
                   cameraOn={media.cameraOn}
                   screenSharing={media.screenSharing}
+                  shareSource={media.shareSource}
                   micEnabled={media.micEnabled}
                   recording={media.recording}
                   recordingSeconds={media.recordingSeconds}
@@ -300,6 +301,7 @@ export function LiveClassroomPage() {
                   micEnabled={media.micEnabled}
                   cameraOn={media.cameraOn}
                   screenSharing={media.screenSharing}
+                  screenShareSupported={media.screenShareSupported}
                   recording={media.recording}
                   recordingSeconds={media.recordingSeconds}
                   handRaised={handRaised}

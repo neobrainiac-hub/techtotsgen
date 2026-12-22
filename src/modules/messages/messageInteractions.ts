@@ -1,9 +1,65 @@
 import type {
   DirectMessageItem,
+  MessageAttachmentKind,
   MessageReactionSummary,
   MessageReplyPreview,
 } from '../../types/domain';
-import { formatMessagePreview } from './components/MessageBubble';
+import { formatMessagePreview, stripForwarded } from './components/MessageBubble';
+
+/** Text the viewer sees (and edits) once a forwarded marker is stripped. */
+export function messageEditableText(msg: DirectMessageItem): string {
+  return stripForwarded(msg.body);
+}
+
+export function applyMessageEdit(
+  messages: DirectMessageItem[],
+  messageId: string,
+  body: string,
+  editedAt: string,
+): DirectMessageItem[] {
+  return messages.map((m) => (m.id === messageId ? { ...m, body, editedAt } : m));
+}
+
+export function applyMessageDelete(
+  messages: DirectMessageItem[],
+  messageId: string,
+  deletedAt: string,
+): DirectMessageItem[] {
+  return messages.map((m) =>
+    m.id === messageId
+      ? {
+          ...m,
+          body: '',
+          attachmentUrl: null,
+          attachmentKind: null,
+          deletedAt,
+          reactions: [],
+        }
+      : m,
+  );
+}
+
+/** Applies a realtime edit/delete without dropping local reaction counts. */
+export function applyMessageUpdate(
+  messages: DirectMessageItem[],
+  updated: DirectMessageItem,
+): DirectMessageItem[] {
+  return messages.map((m) =>
+    m.id === updated.id ? { ...m, ...updated, reactions: m.reactions ?? updated.reactions } : m,
+  );
+}
+
+export function messageKindForFile(file: File): MessageAttachmentKind | null {
+  const type = (file.type || '').toLowerCase();
+  if (type.startsWith('image/')) return 'image';
+  if (type.startsWith('video/')) return 'video';
+  if (type.startsWith('audio/')) return 'audio';
+  return null;
+}
+
+export function mediaLabelForKind(kind: MessageAttachmentKind): string {
+  return kind === 'image' ? 'Photo' : kind === 'video' ? 'Video' : 'Audio clip';
+}
 
 export function toggleReactionSummary(
   reactions: MessageReactionSummary[],
