@@ -6,12 +6,14 @@ import { isSupabaseConfigured } from '../../../lib/supabase';
 interface AuthShellProps {
   backTo?: string;
   backLabel?: string;
+  showBack?: boolean;
   children: ReactNode;
 }
 
 export function AuthShell({
   backTo = '/',
   backLabel = 'Back to welcome',
+  showBack = true,
   children,
 }: AuthShellProps) {
   return (
@@ -26,14 +28,16 @@ export function AuthShell({
         <BrandLogo to="/" size="md" />
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <ThemeToggle />
-          <Link
-            to={backTo}
-            className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full glass-chip font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap"
-          >
-            <MaterialIcon name="arrow_back" size="sm" />
-            <span className="hidden sm:inline">{backLabel}</span>
-            <span className="sm:hidden">Back</span>
-          </Link>
+          {showBack && (
+            <Link
+              to={backTo}
+              className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full glass-chip font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap"
+            >
+              <MaterialIcon name="arrow_back" size="sm" />
+              <span className="hidden sm:inline">{backLabel}</span>
+              <span className="sm:hidden">Back</span>
+            </Link>
+          )}
         </div>
       </header>
 

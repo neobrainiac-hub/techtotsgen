@@ -494,7 +494,7 @@ test('RequireAuth and GuestOnlyRoute fail closed in production when unconfigured
   );
 
   // Unconfigured in non-production still gates the workspace: no public preview,
-  // visitors are sent to sign in (and the welcome screen stays open to guests).
+  // visitors are sent to sign in, which is the app's entry screen.
   assert.equal(
     resolveRequireAuthDecision({
       isConfigured: false,

@@ -77,7 +77,7 @@ export function resolveGuestRouteDecision(params: {
 
 function AuthUnavailableFallback() {
   return (
-    <FocusedShell backTo="/" backLabel="Welcome">
+    <FocusedShell backTo="/auth/signin" backLabel="Sign in">
       <div className="max-w-lg w-full mx-auto">
         <Card surface="low" className="flex flex-col gap-gutter-md">
           <ErrorBanner
@@ -86,7 +86,7 @@ function AuthUnavailableFallback() {
           />
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <Link to="/">
-              <Button variant="primary">Return to welcome</Button>
+              <Button variant="primary">Go to sign in</Button>
             </Link>
           </div>
         </Card>
@@ -107,7 +107,7 @@ function AuthRecoveryFallback({
   onSignOut: () => void;
 }) {
   return (
-    <FocusedShell backTo="/" backLabel="Welcome">
+    <FocusedShell backTo="/auth/signin" backLabel="Sign in">
       <div className="max-w-lg w-full mx-auto">
         <Card surface="low" className="flex flex-col gap-gutter-md">
           <ErrorBanner
@@ -174,7 +174,7 @@ export function RequireAuth({
 
   if (decision === 'loading') {
     return (
-      <FocusedShell backTo="/" backLabel="Welcome">
+      <FocusedShell backTo="/auth/signin" backLabel="Sign in">
         <div className="max-w-lg w-full mx-auto">
           <LoadingSkeleton rows={3} />
         </div>
