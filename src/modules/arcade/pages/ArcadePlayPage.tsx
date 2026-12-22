@@ -411,7 +411,7 @@ export function ArcadePlayPage() {
 
   return (
     <FocusedShell
-      backTo="/arcade"
+      backTo="/learning/games"
       backLabel="Arcade hub"
       rightSlot={
         <Button
@@ -497,7 +497,7 @@ export function ArcadePlayPage() {
                   <MaterialIcon name="play_arrow" size="md" />
                   <span>Start game</span>
                 </Button>
-                <Link to="/arcade">
+                <Link to="/learning/games">
                   <Button variant="secondary">Back to Arcade</Button>
                 </Link>
               </div>
@@ -564,7 +564,7 @@ export function ArcadePlayPage() {
               >
                 Play again
               </Button>
-              <Link to="/arcade">
+              <Link to="/learning/games">
                 <Button variant="ghost">Return to leaderboards</Button>
               </Link>
             </div>

@@ -135,7 +135,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setAuthError(null);
           return;
         }
-        await loadUserRecords(nextSession?.user ?? null);
+        // Supabase holds its auth lock while this callback runs, so issuing another
+        // Supabase request here can deadlock the sign-in that emitted the event
+        // (password, one-time code and passkey sign-in all go through this path).
+        setTimeout(() => {
+          if (!mounted) return;
+          void loadUserRecords(nextSession?.user ?? null);
+        }, 0);
       },
     );
 

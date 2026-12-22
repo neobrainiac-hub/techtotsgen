@@ -145,7 +145,7 @@ export function ArcadeLobbyPage() {
       if (isConfigured && user) {
         await leaveMultiplayerLobby(lobby.id, user.id);
       }
-      navigate('/arcade');
+      navigate('/learning/games');
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -162,7 +162,7 @@ export function ArcadeLobbyPage() {
         await updateLobbyStatus(lobby.id, user.id, 'active');
       }
       setLobby((prev) => (prev ? { ...prev, status: 'active' } : prev));
-      navigate(`/arcade/play/${lobby.gameSlug}`);
+      navigate(`/learning/games/play/${lobby.gameSlug}`);
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -181,7 +181,7 @@ export function ArcadeLobbyPage() {
   };
 
   return (
-    <FocusedShell backTo="/arcade" backLabel="Arcade hub">
+    <FocusedShell backTo="/learning/games" backLabel="Arcade hub">
       <div className="max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
         {error && <ErrorBanner title="Lobby error" message={error} onRetry={loadLobby} />}
         {notice && <SuccessBanner title="Multiplayer room" message={notice} />}
@@ -194,7 +194,7 @@ export function ArcadeLobbyPage() {
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               This room may have closed or finished.
             </p>
-            <Link to="/arcade">
+            <Link to="/learning/games">
               <Button variant="primary">Return to Arcade</Button>
             </Link>
           </Card>
@@ -319,7 +319,7 @@ export function ArcadeLobbyPage() {
                 All players mark themselves Ready to synchronize the round start. When the host launches the match, everyone enters {lobby.gameTitle} and posts scores to the shared leaderboard.
               </p>
               {lobby.status === 'active' && (
-                <Link to={`/arcade/play/${lobby.gameSlug}`}>
+                <Link to={`/learning/games/play/${lobby.gameSlug}`}>
                   <Button variant="primary" className="w-full">
                     Enter active match
                   </Button>

@@ -1,4 +1,12 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from 'react-router-dom';
 import { Button } from '../components/ui';
 import { FocusedShell } from '../components/layout/FocusedShell';
 import { PasswordRecoveryPage } from '../modules/auth/pages/PasswordRecoveryPage';
@@ -14,11 +22,17 @@ import { BibleReaderPage } from '../modules/bible/pages/BibleReaderPage';
 import { CommunitiesDirectoryPage } from '../modules/communities/pages/CommunitiesDirectoryPage';
 import { CommunityDetailPage } from '../modules/communities/pages/CommunityDetailPage';
 import { CommunityManagementPage } from '../modules/communities/pages/CommunityManagementPage';
-import { DiscoverPage } from '../modules/discover/pages/DiscoverPage';
 import { EventDetailPage } from '../modules/events/pages/EventDetailPage';
 import { EventsHubPage } from '../modules/events/pages/EventsHubPage';
+import { DiscoverPage } from '../modules/discover/pages/DiscoverPage';
+import { ExploreHubPage } from '../modules/explore/pages/ExploreHubPage';
+import { ExplorePeoplePage } from '../modules/explore/pages/ExplorePeoplePage';
+import { ExploreTrendingPage } from '../modules/explore/pages/ExploreTrendingPage';
 import { HomeFeedPage } from '../modules/home/pages/HomeFeedPage';
 import { PostDetailPage } from '../modules/home/pages/PostDetailPage';
+import { LearningAchievementsPage } from '../modules/learning/pages/LearningAchievementsPage';
+import { LearningHubPage } from '../modules/learning/pages/LearningHubPage';
+import { LearningProgressPage } from '../modules/learning/pages/LearningProgressPage';
 import { LiveClassroomPage } from '../modules/live/pages/LiveClassroomPage';
 import { LiveDashboardPage } from '../modules/live/pages/LiveDashboardPage';
 import { MessagesGroupPage } from '../modules/messages/pages/MessagesGroupPage';
@@ -41,6 +55,17 @@ import { WatchPlayerPage } from '../modules/watch/pages/WatchPlayerPage';
 import { WatchStudioPage } from '../modules/watch/pages/WatchStudioPage';
 import { GuestOnlyRoute, RequireAuth } from './RouteGuards';
 
+/**
+ * Sends a legacy flat path to its canonical home under one of the five
+ * destinations, keeping the query string so deep links survive the move.
+ */
+function LegacyRedirect({ pattern }: { pattern: string }) {
+  const params = useParams();
+  const { search } = useLocation();
+  const target = pattern.replace(/:(\w+)/g, (_, key: string) => String(params[key] ?? ''));
+  return <Navigate to={`${target}${search}`} replace />;
+}
+
 function NotFoundPage() {
   return (
     <FocusedShell backTo="/" backLabel="Welcome">
@@ -54,7 +79,7 @@ function NotFoundPage() {
             <Button variant="primary">Go to welcome</Button>
           </Link>
           <Link to="/home">
-            <Button variant="secondary">Open workspace</Button>
+            <Button variant="secondary">Open Home</Button>
           </Link>
         </div>
       </div>
@@ -66,7 +91,7 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Welcome (unauthenticated entry) */}
+        {/* Public experience */}
         <Route
           path="/"
           element={
@@ -130,7 +155,7 @@ export function AppRouter() {
           }
         />
 
-        {/* Core Social & Discovery */}
+        {/* HOME — social feed and personal dashboard */}
         <Route
           path="/home"
           element={
@@ -156,82 +181,6 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/discover"
-          element={
-            <RequireAuth>
-              <DiscoverPage />
-            </RequireAuth>
-          }
-        />
-
-        {/* Communities */}
-        <Route
-          path="/communities"
-          element={
-            <RequireAuth>
-              <CommunitiesDirectoryPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/communities/:slug"
-          element={
-            <RequireAuth>
-              <CommunityDetailPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/communities/:slug/manage"
-          element={
-            <RequireAuth>
-              <CommunityManagementPage />
-            </RequireAuth>
-          }
-        />
-
-        {/* Watch, Messages & Live */}
-        <Route
-          path="/watch"
-          element={
-            <RequireAuth>
-              <WatchHomePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/watch/studio"
-          element={
-            <RequireAuth>
-              <WatchStudioPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/watch/:videoId"
-          element={
-            <RequireAuth>
-              <WatchPlayerPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/messages"
-          element={
-            <RequireAuth>
-              <MessagesInboxPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/messages/groups/:conversationId"
-          element={
-            <RequireAuth>
-              <MessagesGroupPage />
-            </RequireAuth>
-          }
-        />
-        <Route
           path="/notifications"
           element={
             <RequireAuth>
@@ -239,66 +188,50 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
-        <Route
-          path="/live"
-          element={
-            <RequireAuth>
-              <LiveDashboardPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/live/:sessionId"
-          element={
-            <RequireAuth>
-              <LiveClassroomPage />
-            </RequireAuth>
-          }
-        />
 
-        {/* Events, Arcade & Projects */}
+        {/* EXPLORE — discovery centre */}
         <Route
-          path="/events"
+          path="/explore"
           element={
             <RequireAuth>
-              <EventsHubPage />
+              <ExploreHubPage />
             </RequireAuth>
           }
         />
         <Route
-          path="/events/:eventId"
+          path="/explore/people"
           element={
             <RequireAuth>
-              <EventDetailPage />
+              <ExplorePeoplePage />
             </RequireAuth>
           }
         />
         <Route
-          path="/arcade"
+          path="/explore/communities"
           element={
             <RequireAuth>
-              <ArcadeHubPage />
+              <CommunitiesDirectoryPage />
             </RequireAuth>
           }
         />
         <Route
-          path="/arcade/play/:gameSlug"
+          path="/explore/communities/:slug"
           element={
             <RequireAuth>
-              <ArcadePlayPage />
+              <CommunityDetailPage />
             </RequireAuth>
           }
         />
         <Route
-          path="/arcade/lobby/:lobbyId"
+          path="/explore/communities/:slug/manage"
           element={
             <RequireAuth>
-              <ArcadeLobbyPage />
+              <CommunityManagementPage />
             </RequireAuth>
           }
         />
         <Route
-          path="/projects"
+          path="/explore/projects"
           element={
             <RequireAuth>
               <ProjectsHubPage />
@@ -306,17 +239,139 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/projects/:projectId"
+          path="/explore/projects/:projectId"
           element={
             <RequireAuth>
               <ProjectWorkspacePage />
             </RequireAuth>
           }
         />
-
-        {/* Bible & Resources */}
         <Route
-          path="/bible"
+          path="/explore/resources"
+          element={
+            <RequireAuth>
+              <ResourcesHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/explore/trending"
+          element={
+            <RequireAuth>
+              <ExploreTrendingPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/explore/search"
+          element={
+            <RequireAuth>
+              <DiscoverPage />
+            </RequireAuth>
+          }
+        />
+
+        {/* CHATS — communication centre */}
+        <Route
+          path="/chats"
+          element={
+            <RequireAuth>
+              <MessagesInboxPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/chats/:conversationId"
+          element={
+            <RequireAuth>
+              <MessagesGroupPage />
+            </RequireAuth>
+          }
+        />
+
+        {/* LEARNING — education centre */}
+        <Route
+          path="/learning"
+          element={
+            <RequireAuth>
+              <LearningHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/courses"
+          element={
+            <RequireAuth>
+              <WatchHomePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/courses/:videoId"
+          element={
+            <RequireAuth>
+              <WatchPlayerPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/studio"
+          element={
+            <RequireAuth>
+              <WatchStudioPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/live"
+          element={
+            <RequireAuth>
+              <LiveDashboardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/recordings"
+          element={
+            <RequireAuth>
+              <LiveDashboardPage key="learning-recordings" initialTab="recordings" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/live/:sessionId"
+          element={
+            <RequireAuth>
+              <LiveClassroomPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/games"
+          element={
+            <RequireAuth>
+              <ArcadeHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/games/play/:gameSlug"
+          element={
+            <RequireAuth>
+              <ArcadePlayPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/games/lobby/:lobbyId"
+          element={
+            <RequireAuth>
+              <ArcadeLobbyPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/reading"
           element={
             <RequireAuth>
               <BibleHubPage />
@@ -324,7 +379,7 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/bible/plans"
+          path="/learning/reading/plans"
           element={
             <RequireAuth>
               <BiblePlansPage />
@@ -332,7 +387,7 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/bible/read/:book/:chapter"
+          path="/learning/reading/:book/:chapter"
           element={
             <RequireAuth>
               <BibleReaderPage />
@@ -340,20 +395,76 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/resources"
+          path="/learning/events"
           element={
             <RequireAuth>
-              <ResourcesHubPage />
+              <EventsHubPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/events/:eventId"
+          element={
+            <RequireAuth>
+              <EventDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/progress"
+          element={
+            <RequireAuth>
+              <LearningProgressPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/learning/achievements"
+          element={
+            <RequireAuth>
+              <LearningAchievementsPage />
             </RequireAuth>
           }
         />
 
-        {/* Profile, Settings & Support */}
+        {/* PROFILE — personal space */}
         <Route
           path="/profile"
           element={
             <RequireAuth>
               <ProfilePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile/saved"
+          element={
+            <RequireAuth>
+              <ProfilePage key="profile-saved" initialTab="saved" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile/achievements"
+          element={
+            <RequireAuth>
+              <ProfilePage key="profile-achievements" initialTab="badges" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile/settings"
+          element={
+            <RequireAuth>
+              <SettingsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile/help"
+          element={
+            <RequireAuth>
+              <SupportPage />
             </RequireAuth>
           }
         />
@@ -365,22 +476,64 @@ export function AppRouter() {
             </RequireAuth>
           }
         />
+
+        {/* Legacy flat paths — permanently redirected to their destination */}
+        <Route path="/discover" element={<LegacyRedirect pattern="/explore" />} />
+        <Route path="/communities" element={<LegacyRedirect pattern="/explore/communities" />} />
         <Route
-          path="/settings"
-          element={
-            <RequireAuth>
-              <SettingsPage />
-            </RequireAuth>
-          }
+          path="/communities/:slug"
+          element={<LegacyRedirect pattern="/explore/communities/:slug" />}
         />
         <Route
-          path="/support"
-          element={
-            <RequireAuth>
-              <SupportPage />
-            </RequireAuth>
-          }
+          path="/communities/:slug/manage"
+          element={<LegacyRedirect pattern="/explore/communities/:slug/manage" />}
         />
+        <Route path="/projects" element={<LegacyRedirect pattern="/explore/projects" />} />
+        <Route
+          path="/projects/:projectId"
+          element={<LegacyRedirect pattern="/explore/projects/:projectId" />}
+        />
+        <Route path="/resources" element={<LegacyRedirect pattern="/explore/resources" />} />
+
+        <Route path="/messages" element={<LegacyRedirect pattern="/chats" />} />
+        <Route
+          path="/messages/groups/:conversationId"
+          element={<LegacyRedirect pattern="/chats/:conversationId" />}
+        />
+
+        <Route path="/watch" element={<LegacyRedirect pattern="/learning/courses" />} />
+        <Route path="/watch/studio" element={<LegacyRedirect pattern="/learning/studio" />} />
+        <Route
+          path="/watch/:videoId"
+          element={<LegacyRedirect pattern="/learning/courses/:videoId" />}
+        />
+        <Route path="/live" element={<LegacyRedirect pattern="/learning/live" />} />
+        <Route
+          path="/live/:sessionId"
+          element={<LegacyRedirect pattern="/learning/live/:sessionId" />}
+        />
+        <Route path="/arcade" element={<LegacyRedirect pattern="/learning/games" />} />
+        <Route
+          path="/arcade/play/:gameSlug"
+          element={<LegacyRedirect pattern="/learning/games/play/:gameSlug" />}
+        />
+        <Route
+          path="/arcade/lobby/:lobbyId"
+          element={<LegacyRedirect pattern="/learning/games/lobby/:lobbyId" />}
+        />
+        <Route path="/bible" element={<LegacyRedirect pattern="/learning/reading" />} />
+        <Route path="/bible/plans" element={<LegacyRedirect pattern="/learning/reading/plans" />} />
+        <Route
+          path="/bible/read/:book/:chapter"
+          element={<LegacyRedirect pattern="/learning/reading/:book/:chapter" />}
+        />
+        <Route path="/events" element={<LegacyRedirect pattern="/learning/events" />} />
+        <Route
+          path="/events/:eventId"
+          element={<LegacyRedirect pattern="/learning/events/:eventId" />}
+        />
+        <Route path="/settings" element={<LegacyRedirect pattern="/profile/settings" />} />
+        <Route path="/support" element={<LegacyRedirect pattern="/profile/help" />} />
 
         {/* Fallback */}
         <Route path="*" element={<NotFoundPage />} />

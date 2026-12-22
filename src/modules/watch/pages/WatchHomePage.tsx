@@ -107,9 +107,9 @@ export function WatchHomePage() {
 
   return (
     <AppShell
-      title="Watch"
+      title="Courses & classes"
       primaryAction={
-        <Link to="/watch/studio?tab=upload">
+        <Link to="/learning/studio?tab=upload">
           <Button variant="primary" size="sm">
             <MaterialIcon name="video_call" size="md" />
             <span className="hidden sm:inline">Upload video</span>
@@ -235,7 +235,7 @@ export function WatchHomePage() {
                         plVideos.map((vid) => (
                           <Link
                             key={vid.id}
-                            to={`/watch/${vid.id}`}
+                            to={`/learning/courses/${vid.id}`}
                             className="flex items-center justify-between gap-gutter-sm py-1.5 px-2 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                           >
                             <div className="flex items-center gap-gutter-xs min-w-0">
@@ -304,7 +304,7 @@ export function WatchHomePage() {
                   className="flex flex-col overflow-hidden"
                 >
                   <Link
-                    to={`/watch/${video.id}`}
+                    to={`/learning/courses/${video.id}`}
                     className="relative aspect-video bg-light-surface-container dark:bg-dark-surface-container overflow-hidden block group"
                   >
                     {(() => {
@@ -338,7 +338,7 @@ export function WatchHomePage() {
                     <div className="flex flex-col gap-1">
                       <div className="flex items-start justify-between gap-gutter-xs">
                         <Link
-                          to={`/watch/${video.id}`}
+                          to={`/learning/courses/${video.id}`}
                           className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary line-clamp-2"
                         >
                           {video.title}
@@ -369,7 +369,7 @@ export function WatchHomePage() {
                     </div>
 
                     <Link
-                      to={`/watch/studio?creator=${video.creatorId}`}
+                      to={`/learning/studio?creator=${video.creatorId}`}
                       className="flex items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant hover:opacity-85"
                     >
                       <Avatar

@@ -164,10 +164,10 @@ export function ResourcesHubPage() {
 
   return (
     <AppShell
-      title="Learning Resources"
+      title="Resources"
       primaryAction={
         <div className="flex items-center gap-gutter-sm">
-          <Link to="/projects" className="hidden sm:inline-flex">
+          <Link to="/explore/projects" className="hidden sm:inline-flex">
             <Button variant="secondary" size="sm">
               My Projects
             </Button>
@@ -188,7 +188,7 @@ export function ResourcesHubPage() {
         {/* Mobile quick link to Projects (moved out of header below sm) */}
         <div className="flex sm:hidden items-center justify-between gap-2">
           <Link
-            to="/projects"
+            to="/explore/projects"
             className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container shadow-xs font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
           >
             <MaterialIcon name="folder_special" size="sm" />
@@ -387,7 +387,7 @@ export function ResourcesHubPage() {
                   </a>
                 )}
                 {selectedResource.category === 'faith' && (
-                  <Link to="/bible/plans" onClick={() => setSelectedResource(null)}>
+                  <Link to="/learning/reading/plans" onClick={() => setSelectedResource(null)}>
                     <Button variant="secondary">
                       <MaterialIcon name="menu_book" size="sm" />
                       <span>Open Bible Plans</span>
@@ -395,7 +395,7 @@ export function ResourcesHubPage() {
                   </Link>
                 )}
                 {selectedResource.category === 'kits' && (
-                  <Link to="/projects" onClick={() => setSelectedResource(null)}>
+                  <Link to="/explore/projects" onClick={() => setSelectedResource(null)}>
                     <Button variant="secondary">
                       <MaterialIcon name="folder_shared" size="sm" />
                       <span>Open Projects</span>

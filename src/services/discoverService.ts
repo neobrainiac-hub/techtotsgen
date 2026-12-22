@@ -15,7 +15,7 @@ export const PREVIEW_DISCOVER_CARDS: DiscoverCardItem[] = [
     keywords: 'robotics guild python hardware servo electronics stem',
     imageUrl: '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
     actionLabel: 'Open community',
-    actionPath: '/communities/young-builders-guild',
+    actionPath: '/explore/communities/young-builders-guild',
   },
   {
     id: 'disc-design-series',
@@ -48,7 +48,7 @@ export const PREVIEW_DISCOVER_CARDS: DiscoverCardItem[] = [
     keywords: 'faith bible scripture proverbs study circle reading plan',
     imageUrl: '/src/assets/images/community_faith_scripture_1797091596804.jpg',
     actionLabel: 'Open community',
-    actionPath: '/communities/faith-scripture-circle',
+    actionPath: '/explore/communities/faith-scripture-circle',
   },
 ];
 
@@ -169,7 +169,7 @@ export async function searchDiscoverEcosystem(params: {
         sanitizeMediaUrl(c.cover_url) ||
         '/src/assets/images/nigerian_makerspace_lab_1797094461772.jpg',
       actionLabel: 'Open community',
-      actionPath: `/communities/${c.slug}`,
+      actionPath: `/explore/communities/${c.slug}`,
     });
   }
 

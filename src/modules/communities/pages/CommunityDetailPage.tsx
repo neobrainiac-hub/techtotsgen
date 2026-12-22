@@ -375,7 +375,7 @@ export function CommunityDetailPage() {
       <div className="max-w-5xl flex flex-col gap-gutter-lg">
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <Link
-            to="/communities"
+            to="/explore/communities"
             className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
           >
             <MaterialIcon name="arrow_back" size="md" />
@@ -384,7 +384,7 @@ export function CommunityDetailPage() {
 
           {community && canManage && (
             <Link
-              to={`/communities/${community.slug}/manage`}
+              to={`/explore/communities/${community.slug}/manage`}
               className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline"
             >
               <MaterialIcon name="tune" size="md" />
@@ -403,7 +403,7 @@ export function CommunityDetailPage() {
             title="Community not found"
             description="This community may be private or no longer exists."
             action={
-              <Link to="/communities">
+              <Link to="/explore/communities">
                 <Button variant="primary">Browse directory</Button>
               </Link>
             }

@@ -182,7 +182,7 @@ export function EventDetailPage() {
   };
 
   return (
-    <FocusedShell backTo="/events" backLabel="Events directory">
+    <FocusedShell backTo="/learning/events" backLabel="Events directory">
       <div className="max-w-5xl w-full mx-auto flex flex-col gap-gutter-lg">
         {error && <ErrorBanner title="Event load error" message={error} onRetry={loadEvent} />}
         {notice && <SuccessBanner title="Registration update" message={notice} />}
@@ -195,7 +195,7 @@ export function EventDetailPage() {
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               This event may have concluded or been removed.
             </p>
-            <Link to="/events">
+            <Link to="/learning/events">
               <Button variant="primary">Return to Events</Button>
             </Link>
           </Card>
@@ -338,7 +338,7 @@ export function EventDetailPage() {
                   </div>
 
                   <div className="flex flex-col gap-gutter-xs">
-                    <Link to="/live" className="w-full">
+                    <Link to="/learning/live" className="w-full">
                       <Button variant="primary" className="w-full">
                         <MaterialIcon name="podcasts" size="sm" />
                         <span>View Live Stage Hub</span>

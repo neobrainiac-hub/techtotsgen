@@ -174,9 +174,9 @@ export function BibleHubPage() {
 
   return (
     <AppShell
-      title="Bible"
+      title="Reading"
       primaryAction={
-        <Link to="/bible/plans">
+        <Link to="/learning/reading/plans">
           <Button variant="secondary" size="sm">
             <MaterialIcon name="bookmark" size="sm" />
             <span className="hidden sm:inline">Plans &amp; Notes</span>
@@ -219,7 +219,7 @@ export function BibleHubPage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
                   <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <Link to={`/bible/read/${dailyVerse.bookSlug}/${dailyVerse.chapter}`}>
+                    <Link to={`/learning/reading/${dailyVerse.bookSlug}/${dailyVerse.chapter}`}>
                       <Button variant="primary">Read {dailyVerse.bookName} {dailyVerse.chapter}</Button>
                     </Link>
                     {dailyVerse.audioUrl && (
@@ -289,7 +289,7 @@ export function BibleHubPage() {
                   </div>
                 )}
 
-                <Link to={`/bible/read/${resumeBook.slug}/${resumeChapter}`}>
+                <Link to={`/learning/reading/${resumeBook.slug}/${resumeChapter}`}>
                   <Button variant="secondary" className="w-full justify-center">
                     Resume {resumeBook.name} {resumeChapter}
                   </Button>
@@ -403,7 +403,7 @@ export function BibleHubPage() {
                     </p>
                   </div>
                   <Link
-                    to={`/bible/read/${selectedBook.slug}/1`}
+                    to={`/learning/reading/${selectedBook.slug}/1`}
                     className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
                   >
                     Open Chapter 1
@@ -414,7 +414,7 @@ export function BibleHubPage() {
                   {Array.from({ length: selectedBook.chapters }, (_, i) => i + 1).map((ch) => (
                     <Link
                       key={ch}
-                      to={`/bible/read/${selectedBook.slug}/${ch}`}
+                      to={`/learning/reading/${selectedBook.slug}/${ch}`}
                       className="min-h-[40px] flex items-center justify-center py-1.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary text-center font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface transition-colors"
                     >
                       {ch}

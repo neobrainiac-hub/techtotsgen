@@ -52,7 +52,7 @@ function formatDateShort(iso: string): string {
   }
 }
 
-export function ProfilePage() {
+export function ProfilePage({ initialTab = 'activity' }: { initialTab?: ProfileTab } = {}) {
   const { username } = useParams<{ username?: string }>();
   const { user, profile, isConfigured, refreshProfile } = useAuth();
 
@@ -60,7 +60,7 @@ export function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [actionMsg, setActionMsg] = useState('');
-  const [activeTab, setActiveTab] = useState<ProfileTab>('activity');
+  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
 
   const [followBusy, setFollowBusy] = useState(false);
   const [blockBusy, setBlockBusy] = useState(false);
@@ -310,7 +310,7 @@ export function ProfilePage() {
             <span className="sm:hidden">Edit</span>
           </Button>
         ) : (
-          <Link to="/discover">
+          <Link to="/explore/search">
             <Button variant="secondary" size="sm">
               <MaterialIcon name="explore" size="sm" />
               <span className="hidden sm:inline">Discover</span>
@@ -334,14 +334,14 @@ export function ProfilePage() {
             </p>
             <div className="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
               <Link
-                to="/settings"
+                to="/profile/settings"
                 className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline flex items-center justify-between"
               >
                 <span>Privacy & theme controls</span>
                 <MaterialIcon name="chevron_right" size="sm" />
               </Link>
               <Link
-                to="/support"
+                to="/profile/help"
                 className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface flex items-center justify-between"
               >
                 <span>Help & safety reporting</span>
@@ -364,7 +364,7 @@ export function ProfilePage() {
             title="Builder profile not found"
             description="This username may have changed or the profile is currently private."
             action={
-              <Link to="/discover">
+              <Link to="/explore/search">
                 <Button variant="primary">Explore TechTotsGen</Button>
               </Link>
             }
@@ -416,7 +416,7 @@ export function ProfilePage() {
                         <MaterialIcon name="edit" size="sm" />
                         <span>Edit profile</span>
                       </Button>
-                      <Link to="/settings">
+                      <Link to="/profile/settings">
                         <Button variant="secondary" size="sm">
                           <MaterialIcon name="settings" size="sm" />
                           <span>Settings</span>
@@ -437,7 +437,7 @@ export function ProfilePage() {
                         />
                         <span>{bundle.viewerIsFollowing ? 'Following' : 'Follow'}</span>
                       </Button>
-                      <Link to="/messages">
+                      <Link to="/chats">
                         <Button variant="secondary" size="sm">
                           <MaterialIcon name="mail" size="sm" />
                           <span>Message</span>
@@ -582,7 +582,7 @@ export function ProfilePage() {
                     title="Nothing bookmarked yet"
                     description="Save posts, videos, resources, or Bible passages to revisit them quickly here."
                     action={
-                      <Link to="/resources">
+                      <Link to="/explore/resources">
                         <Button variant="secondary">Browse Resources</Button>
                       </Link>
                     }
@@ -637,7 +637,7 @@ export function ProfilePage() {
                     title="No badges unlocked yet"
                     description="Complete Arcade challenges, reading plans, or project milestones to earn verified TechTotsGen badges."
                     action={
-                      <Link to="/arcade">
+                      <Link to="/learning/games">
                         <Button variant="primary">Visit Arcade</Button>
                       </Link>
                     }
@@ -679,7 +679,7 @@ export function ProfilePage() {
                     title="No connections yet"
                     description="Follow mentors, educators, and fellow learners to grow your TechTotsGen study circle."
                     action={
-                      <Link to="/discover">
+                      <Link to="/explore/search">
                         <Button variant="primary">Find builders</Button>
                       </Link>
                     }
