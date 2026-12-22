@@ -1,0 +1,56 @@
+# Sign-in: Google and email + password
+
+TechTotsGen offers two ways in, and nothing else:
+
+| Where | Service function | Supabase Auth call |
+| --- | --- | --- |
+| Sign in → Continue with Google | `signInWithGoogle` | `auth.signInWithOAuth({ provider: 'google' })` |
+| Sign in → email + password | `signInWithPassword` | `auth.signInWithPassword` |
+| Sign up → email + password | `signUpWithEmail` | `auth.signUp` with an email redirect |
+| Verify account → Resend verification email | `resendVerificationEmail` | `auth.resend({ type: 'signup' })` |
+
+Passkeys and 6-digit one-time codes were removed from the app: no screen, service
+function, route or test references them any more.
+
+## 1. Enable the Google provider in Supabase
+
+1. Google Cloud console → **APIs & Services → Credentials** → create an **OAuth client ID**
+   of type *Web application*.
+2. Add the authorised redirect URI
+   `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. Supabase dashboard → **Authentication → Providers → Google**: paste the client ID and
+   client secret, then enable the provider.
+4. Supabase dashboard → **Authentication → URL Configuration**: add the app's origin
+   (for example `http://localhost:3000` and the deployed origin) to **Redirect URLs**, and
+   set the **Site URL** to the deployed app.
+
+`signInWithGoogle` sends Supabase a `redirectTo` of `<app origin>/home`, so the browser
+returns to the signed-in home screen once Google hands the user back. The origin comes from
+`window.location.origin`, falling back to `VITE_APP_URL`.
+
+If the provider is switched off, Supabase answers `provider is not enabled` and
+`formatAuthError` turns that into "Google sign-in is not enabled for this project yet…".
+
+## 2. Email + password
+
+`signUpWithEmail` sends a confirmation link back to `/auth/verify`. That screen explains
+which address the link went to, and can resend it (with a cooldown) through
+`resendVerificationEmail`. There is no code entry: the user opens the link.
+
+Supabase dashboard → **Authentication → Email**: keep *Confirm email* on, and leave the
+confirmation template as the default link. `VITE_APP_URL` (or the request origin) must be
+allowed in **Redirect URLs** for the link to land on `/auth/verify`.
+
+## 3. Local checks
+
+`tests/phase11-auth-google-password.test.ts` stubs the Supabase client and asserts:
+
+- `signInWithGoogle` calls `signInWithOAuth` with `provider: 'google'` and the `/home`
+  redirect, and fails clearly when Supabase is not configured.
+- Provider and rate-limit errors become plain-language messages.
+- No source file still mentions passkeys, one-time codes, `signInWithOtp` or `verifyOtp`,
+  and the sign-in screen offers "Continue with Google" with no 6-digit code entry.
+
+The Google consent screen itself cannot be exercised in this sandbox, because the preview
+has no Supabase project. Enable the provider as above and sign in once to confirm the round
+trip.

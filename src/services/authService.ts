@@ -1,4 +1,4 @@
-import type { PasskeyListItem, User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { isSchemaMissingError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
@@ -30,14 +30,6 @@ export const signUpSchema = z.object({
 
 export const emailOnlySchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.'),
-});
-
-export const otpSchema = z.object({
-  email: z.string().trim().email('Please enter your email address first.'),
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Enter the full 6-digit numeric verification code.'),
 });
 
 export const resetPasswordSchema = z
@@ -73,26 +65,20 @@ export function formatAuthError(error: unknown): string {
       return 'The email or password you entered does not match our records.';
     }
     if (lower.includes('email not confirmed')) {
-      return 'Please verify your email address before signing in. You can enter your 6-digit code or resend the email.';
+      return 'Please verify your email address before signing in. Check your inbox for the verification link.';
     }
     if (lower.includes('user already registered')) {
       return 'An account with this email already exists. Try signing in instead.';
-    }
-    if (lower.includes('signups not allowed for otp')) {
-      return 'We could not find an account for that email address. Create an account first, then sign in with a one-time code.';
-    }
-    if (lower.includes('token has expired or is invalid') || lower.includes('invalid otp')) {
-      return 'That code is incorrect or has expired. Request a new one and try again.';
     }
     if (
       lower.includes('email rate limit exceeded') ||
       lower.includes('over_email_send_rate_limit') ||
       lower.includes('for security purposes')
     ) {
-      return 'Too many codes requested. Wait a minute, then try again.';
+      return 'Too many emails requested. Wait a minute, then try again.';
     }
-    if (lower.includes('passkey') && (lower.includes('not enabled') || lower.includes('disabled'))) {
-      return 'Passkeys are not enabled for this project yet. Enable passkeys in your Supabase Auth settings, then try again.';
+    if (lower.includes('provider is not enabled') || lower.includes('unsupported provider')) {
+      return 'Google sign-in is not enabled for this project yet. Enable the Google provider in your Supabase Auth settings, then try again.';
     }
     return msg;
   }
@@ -176,29 +162,16 @@ export async function signUpWithEmail(fullName: string, email: string, password:
   return data;
 }
 
-export async function sendEmailOtp(email: string) {
+export async function signInWithGoogle() {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase environment credentials are not configured yet.');
   }
   const origin = getAppOrigin();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
     options: {
-      shouldCreateUser: false,
-      emailRedirectTo: origin ? `${origin}/auth/verify` : undefined,
+      redirectTo: origin ? `${origin}/home` : undefined,
     },
-  });
-  if (error) throw error;
-}
-
-export async function verifyEmailOtp(email: string, token: string, type: 'signup' | 'email' = 'signup') {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase environment credentials are not configured yet.');
-  }
-  const { data, error } = await supabase.auth.verifyOtp({
-    email,
-    token,
-    type,
   });
   if (error) throw error;
   return data;
@@ -245,90 +218,6 @@ export async function signOutAccount() {
   if (!isSupabaseConfigured || !supabase) return;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
-}
-
-export function isPasskeySupported(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-    return false;
-  }
-  // WebAuthn ceremonies are refused outside a secure context (https or localhost),
-  // so reporting support there would only produce a confusing browser error.
-  if (window.isSecureContext === false) {
-    return false;
-  }
-  return (
-    typeof window.PublicKeyCredential !== 'undefined' &&
-    typeof navigator.credentials?.create === 'function' &&
-    typeof navigator.credentials?.get === 'function'
-  );
-}
-
-function readErrorField(error: unknown, field: 'name' | 'code'): string {
-  if (typeof error !== 'object' || error === null || !(field in error)) return '';
-  const value = (error as Record<string, unknown>)[field];
-  return typeof value === 'string' ? value : '';
-}
-
-function formatPasskeyError(error: unknown): string {
-  const name = readErrorField(error, 'name');
-  const code = readErrorField(error, 'code');
-
-  if (name === 'NotAllowedError' || code === 'ERROR_CEREMONY_ABORTED') {
-    return 'The passkey prompt was cancelled or timed out. Please try again.';
-  }
-  if (name === 'InvalidStateError' || code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') {
-    return 'This device already has a passkey registered for your account.';
-  }
-  if (name === 'SecurityError') {
-    return 'Passkeys need a secure connection. Open TechTotsGen over https and try again.';
-  }
-  if (
-    name === 'NotSupportedError' ||
-    code === 'ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT' ||
-    code === 'ERROR_AUTHENTICATOR_MISSING_USER_VERIFICATION_SUPPORT'
-  ) {
-    return 'This device cannot store a passkey. Try another device, or sign in with your email and password.';
-  }
-  return formatAuthError(error);
-}
-
-export async function signInWithPasskey() {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase environment credentials are not configured yet.');
-  }
-  if (!isPasskeySupported()) {
-    throw new Error('This browser does not support passkeys.');
-  }
-  const { data, error } = await supabase.auth.signInWithPasskey();
-  if (error) throw new Error(formatPasskeyError(error));
-  return data;
-}
-
-export async function registerPasskey(): Promise<PasskeyListItem | null> {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase environment credentials are not configured yet.');
-  }
-  if (!isPasskeySupported()) {
-    throw new Error('This browser does not support passkeys.');
-  }
-  const { data, error } = await supabase.auth.registerPasskey();
-  if (error) throw new Error(formatPasskeyError(error));
-  return (data as PasskeyListItem | null) ?? null;
-}
-
-export async function listAccountPasskeys(): Promise<PasskeyListItem[]> {
-  if (!isSupabaseConfigured || !supabase) return [];
-  const { data, error } = await supabase.auth.passkey.list();
-  if (error) throw new Error(formatPasskeyError(error));
-  return data ?? [];
-}
-
-export async function deleteAccountPasskey(passkeyId: string): Promise<void> {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase environment credentials are not configured yet.');
-  }
-  const { error } = await supabase.auth.passkey.delete({ passkeyId });
-  if (error) throw new Error(formatPasskeyError(error));
 }
 
 export async function fetchOrCreateUserRecord(user: User): Promise<{
