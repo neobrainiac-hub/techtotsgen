@@ -403,6 +403,22 @@ function mapReactionRows(rows: ReactionRow[] | ReactionRow | null | undefined): 
   return [...grouped.entries()].map(([emoji, userIds]) => ({ emoji, userIds }));
 }
 
+/** PostgREST reports a column the database does not have as 42703. */
+function isUndefinedColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error && typeof error.code === 'string' ? error.code : '';
+  const msg =
+    'message' in error && typeof error.message === 'string' ? error.message.toLowerCase() : '';
+  return code === '42703' || (msg.includes('column') && msg.includes('does not exist'));
+}
+
+const MESSAGE_THREAD_SELECT =
+  'id, conversation_id, sender_id, body, attachment_url, attachment_kind, edited_at, deleted_at, reply_to_message_id, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)';
+
+/** Same thread read on a database where migration 016 has not been applied yet. */
+const MESSAGE_THREAD_SELECT_LEGACY =
+  'id, conversation_id, sender_id, body, attachment_url, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)';
+
 /** Demo-mode outbox so messages sent outside a chat page (e.g. a shared post) persist. */
 const PREVIEW_OUTBOX: Record<string, DirectMessageItem[]> = {};
 
@@ -421,14 +437,24 @@ export async function fetchConversationMessages(
     ];
   }
 
-  const { data, error } = await supabase
+  let thread = await supabase
     .from('messages')
-    .select(
-      'id, conversation_id, sender_id, body, attachment_url, attachment_kind, edited_at, deleted_at, reply_to_message_id, created_at, sender:profiles!messages_sender_id_fkey(id, display_name, username, avatar_url, primary_role), message_reactions(emoji, user_id)',
-    )
+    .select(MESSAGE_THREAD_SELECT)
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true })
     .limit(100);
+
+  // Older databases still lack migration 016's columns; read the thread anyway.
+  if (thread.error && isUndefinedColumnError(thread.error)) {
+    const legacy = await supabase
+      .from('messages')
+      .select(MESSAGE_THREAD_SELECT_LEGACY)
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+      .limit(100);
+    thread = legacy as unknown as typeof thread;
+  }
+  const { data, error } = thread;
 
   if (error) {
     if (isSchemaMissingError(error)) {
@@ -576,7 +602,7 @@ export async function sendDirectMessage(params: {
         : {}),
       ...(params.replyToMessageId ? { reply_to_message_id: params.replyToMessageId } : {}),
     })
-    .select('id, conversation_id, sender_id, body, attachment_url, attachment_kind, created_at')
+    .select('id, conversation_id, sender_id, body, attachment_url, created_at')
     .single();
 
   if (error) throw error;
@@ -588,7 +614,7 @@ export async function sendDirectMessage(params: {
     sender: params.senderSummary,
     body: data.body,
     attachmentUrl: data.attachment_url ?? null,
-    attachmentKind: (data.attachment_kind as MessageAttachmentKind | null) ?? null,
+    attachmentKind: params.attachmentKind ?? null,
     createdAt: data.created_at,
     replyTo: params.replyTo ?? null,
     reactions: [],
