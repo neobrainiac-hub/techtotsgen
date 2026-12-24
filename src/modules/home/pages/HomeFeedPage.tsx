@@ -252,6 +252,7 @@ export function HomeFeedPage() {
           onClick={() => setComposerOpen(true)}
           aria-label="Create post"
           title="Create post"
+          className="nav-action"
         >
           <MaterialIcon name="add" size="md" />
         </Button>
