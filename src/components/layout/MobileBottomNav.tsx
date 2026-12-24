@@ -16,7 +16,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-md safe-bottom-nav"
+      className="glass-chrome lg:hidden fixed bottom-0 inset-x-0 z-40 border-t safe-bottom-nav"
     >
       <div className="grid grid-cols-5">
         {MOBILE_NAV_DESTINATIONS.map((destination) => {

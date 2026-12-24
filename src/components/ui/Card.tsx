@@ -10,10 +10,10 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const SURFACE_CLASSES: Record<CardSurface, string> = {
-  lowest: 'bg-light-surface dark:bg-dark-surface-container-low shadow-xs',
-  low: 'bg-light-surface dark:bg-dark-surface-container-low shadow-xs',
-  base: 'bg-light-surface-container-low dark:bg-dark-surface-container',
-  high: 'bg-light-surface-container dark:bg-dark-surface-container-high',
+  lowest: 'glass-card',
+  low: 'glass-card',
+  base: 'glass-card glass-card-base',
+  high: 'glass-card glass-card-high',
 };
 
 const PADDING_CLASSES = {
@@ -33,7 +33,7 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-xl border border-light-outline-variant dark:border-dark-outline-variant ${SURFACE_CLASSES[surface]} ${PADDING_CLASSES[padding]} ${
+      className={`rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/60 ${SURFACE_CLASSES[surface]} ${PADDING_CLASSES[padding]} ${
         interactive
           ? 'transition-all duration-state-change ease-state-change hover:border-light-outline dark:hover:border-dark-outline hover:shadow-sm'
           : ''

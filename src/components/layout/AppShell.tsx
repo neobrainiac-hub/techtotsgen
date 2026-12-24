@@ -18,7 +18,9 @@ interface AppShellProps {
  */
 export function AppShell({ title, primaryAction, rightRail, children }: AppShellProps) {
   return (
-    <div className="min-h-dvh overflow-x-clip flex bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface">
+    <div className="relative isolate min-h-dvh overflow-x-clip flex bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface">
+      <div aria-hidden="true" className="app-ambient pointer-events-none fixed inset-0 -z-10" />
+
       <AppSidebar />
 
       <div className="flex-1 min-w-0 flex flex-col pb-mobile-nav-clearance">
