@@ -727,24 +727,7 @@ export function MessagesInboxPage() {
   };
 
   return (
-    <AppShell
-      title="Chats"
-      primaryAction={
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            setComposeError(null);
-            setComposeOpen(true);
-          }}
-        >
-          <MaterialIcon name="edit_square" size="md" />
-          <span className="hidden sm:inline">New message</span>
-          <span className="sm:hidden">New</span>
-        </Button>
-      }
-    >
+    <AppShell title="Chats">
       <div className="max-w-6xl flex flex-col gap-gutter-md">
         {error && <ErrorBanner title="Messages notice" message={error} onRetry={loadInbox} />}
 
@@ -1251,6 +1234,20 @@ export function MessagesInboxPage() {
           </Card>
         </div>
       </div>
+
+      {/* Floating new-chat action — replaces the old navbar button */}
+      <button
+        type="button"
+        onClick={() => {
+          setComposeError(null);
+          setComposeOpen(true);
+        }}
+        aria-label="Start a new chat"
+        title="Start a new chat"
+        className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container shadow-[0_14px_30px_-12px_rgba(37,99,235,0.85)] cursor-pointer transition-transform duration-state-change ease-state-change hover:brightness-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+      >
+        <MaterialIcon name="add" size="md" />
+      </button>
 
       {/* New Message / Group Modal */}
       <Modal

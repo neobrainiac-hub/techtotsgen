@@ -39,7 +39,7 @@ import { CreateStoryModal } from '../components/CreateStoryModal';
 import { PostCard } from '../components/PostCard';
 import { StoryStrip } from '../components/StoryStrip';
 
-type FeedFilter = 'all' | 'following' | 'saved' | 'announcements';
+type FeedFilter = 'all' | 'following' | 'announcements';
 
 export function HomeFeedPage() {
   const { user, profile, isConfigured } = useAuth();
@@ -225,14 +225,13 @@ export function HomeFeedPage() {
     >
       <div className="flex flex-col gap-gutter-lg min-w-0">
         {/* Feed filter — the glass pill bar that switches the feed */}
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
           <FeedFilterBar
             activeId={filter}
             onChange={(id) => setFilter(id as FeedFilter)}
             items={[
               { id: 'all', label: 'For you' },
               { id: 'following', label: 'Following' },
-              { id: 'saved', label: 'Saved' },
               { id: 'announcements', label: 'Announcements' },
             ]}
           />
@@ -275,16 +274,12 @@ export function HomeFeedPage() {
             title={
               filter === 'following'
                 ? 'Follow creators to fill your stream'
-                : filter === 'saved'
-                  ? 'No saved posts yet'
-                  : 'No posts match this view'
+                : 'No posts match this view'
             }
             description={
               filter === 'following'
                 ? 'Explore Discover to follow builders, mentors, and creators across TechTotsGen.'
-                : filter === 'saved'
-                  ? 'Use the Save button on any post to bookmark it for later reading.'
-                  : 'Be the first to share a build update or question with the community.'
+                : 'Be the first to share a build update or question with the community.'
             }
             action={
               filter === 'following' ? (

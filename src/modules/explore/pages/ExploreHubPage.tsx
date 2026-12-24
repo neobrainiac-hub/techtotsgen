@@ -104,16 +104,6 @@ export function ExploreHubPage() {
   return (
     <AppShell title="Explore">
       <div className="flex flex-col gap-gutter-lg">
-        <section className="flex flex-col gap-gutter-sm">
-          <h1 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-            Explore TechTotsGen
-          </h1>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl">
-            Find people to learn with, communities to join, projects to build on, and the
-            conversations trending across the community right now.
-          </p>
-        </section>
-
         <nav
           aria-label="Explore sections"
           className="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar pb-1"

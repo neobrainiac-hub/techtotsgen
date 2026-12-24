@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotificationCenter } from '../../../contexts/NotificationCenterContext';
 import { getDailyVerseForDate } from '../../../lib/dailyVerse';
+import { isDailyVerseUnread, markDailyVerseSeen } from '../../../lib/dailyVerseSeen';
 import { formatAuthError } from '../../../services/authService';
 import {
   fetchNotifications,
@@ -38,6 +39,7 @@ export function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
+  const [verseUnread, setVerseUnread] = useState(() => isDailyVerseUnread());
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
@@ -56,8 +58,9 @@ export function NotificationsPage() {
   }, [loadNotifications]);
 
   const unreadCount = useMemo(
-    () => notifications.filter((item) => !item.isRead).length,
-    [notifications],
+    () =>
+      notifications.filter((item) => !item.isRead).length + (verseUnread ? 1 : 0),
+    [notifications, verseUnread],
   );
 
   const handleOpen = async (notification: AppNotification) => {
@@ -79,6 +82,8 @@ export function NotificationsPage() {
   };
 
   const handleMarkAllRead = async () => {
+    markDailyVerseSeen();
+    setVerseUnread(false);
     if (!isConfigured || !user) {
       setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
       return;
@@ -97,6 +102,9 @@ export function NotificationsPage() {
   };
 
   const openDailyVerse = () => {
+    markDailyVerseSeen();
+    setVerseUnread(false);
+    void refresh();
     navigate(`/learning/reading/${dailyVerse.bookSlug}/${dailyVerse.chapter}`);
   };
 
@@ -148,7 +156,11 @@ export function NotificationsPage() {
                       openDailyVerse();
                     }
                   }}
-                  className="p-gutter-md flex items-start gap-gutter-sm cursor-pointer transition-colors bg-light-secondary-container/40 hover:bg-light-secondary-container/60 dark:bg-dark-surface-container-high"
+                  className={`p-gutter-md flex items-start gap-gutter-sm cursor-pointer transition-colors ${
+                    verseUnread
+                      ? 'bg-light-secondary-container/40 hover:bg-light-secondary-container/60 dark:bg-dark-surface-container-high'
+                      : 'hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                  }`}
                 >
                   <div className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
                     <MaterialIcon name="menu_book" size="md" />
@@ -172,10 +184,12 @@ export function NotificationsPage() {
                     </span>
                   </div>
 
-                  <span
-                    aria-label="Unread"
-                    className="mt-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary shrink-0"
-                  />
+                  {verseUnread && (
+                    <span
+                      aria-label="Unread"
+                      className="mt-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary shrink-0"
+                    />
+                  )}
                 </div>
               </li>
 

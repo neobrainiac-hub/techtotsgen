@@ -304,10 +304,16 @@ export function ProfilePage({ initialTab = 'activity' }: { initialTab?: ProfileT
       title={bundle ? `@${bundle.profile.username || 'profile'}` : 'Profile'}
       primaryAction={
         isOwnProfile ? (
-          <Button variant="secondary" size="sm" onClick={() => setActiveTab('edit')}>
-            <MaterialIcon name="edit" size="sm" />
-            <span className="hidden sm:inline">Edit profile</span>
-            <span className="sm:hidden">Edit</span>
+          <Button
+            type="button"
+            variant="icon"
+            size="sm"
+            onClick={() => setActiveTab('edit')}
+            aria-label="Edit profile"
+            title="Edit profile"
+            className="nav-icon"
+          >
+            <MaterialIcon name="edit" size="md" />
           </Button>
         ) : (
           <Link to="/explore/search">

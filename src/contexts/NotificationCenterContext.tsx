@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { isDailyVerseUnread } from '../lib/dailyVerseSeen';
 import { useAuth } from './AuthContext';
 import {
   fetchNotificationCounts,
@@ -35,7 +36,14 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
       return;
     }
     try {
-      setCounts(await fetchNotificationCounts(userId));
+      const next = await fetchNotificationCounts(userId);
+      // Today's verse is listed as a notification but is generated on the
+      // device, so it adds one unread until the member opens it.
+      setCounts({
+        ...next,
+        unreadNotifications:
+          next.unreadNotifications + (isDailyVerseUnread() ? 1 : 0),
+      });
     } catch {
       // Badges are advisory: a failed count must never break navigation.
     }
