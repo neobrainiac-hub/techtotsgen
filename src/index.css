@@ -596,37 +596,88 @@
 .splash-progress { animation: app-splash-progress 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 .splash-float { animation: splash-float 2.8s ease-in-out infinite; }
 
-/* Splash wordmark — staggered rise, then a slow light wave across the letters */
-@keyframes splash-letter-in {
-  from {
+/* Splash puzzle — jigsaw tiles fly in scattered from four angles and snap together */
+@keyframes puzzle-piece-in {
+  0% {
     opacity: 0;
-    transform: translateY(0.55em) scale(0.92);
-    filter: blur(10px);
+    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rot)) scale(0.5);
   }
-  to {
+  58% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate(
+        calc(var(--from-x) * 0.12 + var(--jitter-x)),
+        calc(var(--from-y) * 0.12 + var(--jitter-y))
+      )
+      rotate(calc(var(--from-rot) * 0.2)) scale(1.05);
   }
-}
-
-@keyframes splash-letter-glow {
-  0%,
+  82% {
+    opacity: 1;
+    transform: translate(calc(var(--jitter-x) * 0.35), calc(var(--jitter-y) * 0.35))
+      rotate(calc(var(--from-rot) * -0.04)) scale(0.97);
+  }
   100% {
-    filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0));
-  }
-  50% {
-    filter: drop-shadow(0 0 14px rgba(147, 197, 253, 0.6));
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
   }
 }
 
-.splash-letter {
+@keyframes puzzle-piece-snap {
+  0% { filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0)); }
+  35% { filter: drop-shadow(0 0 18px rgba(147, 197, 253, 0.85)); }
+  100% { filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0)); }
+}
+
+.puzzle-piece {
+  --from-x: 0px;
+  --from-y: -88vmax;
+  --from-rot: -16deg;
+  --jitter-x: 0px;
+  --jitter-y: 0px;
+  --piece-delay: 0ms;
   animation:
-    splash-letter-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both,
-    splash-letter-glow 3.6s ease-in-out infinite;
+    puzzle-piece-in 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--piece-delay) both,
+    puzzle-piece-snap 1400ms ease-out calc(var(--piece-delay) + 780ms) both;
+  will-change: transform, opacity;
 }
 
-@keyframes splash-rule-in {
+.puzzle-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.16em 0.15em 0.2em;
+  border-radius: 0.24em;
+  background: linear-gradient(
+    160deg,
+    rgba(96, 165, 250, 0.24),
+    rgba(167, 139, 250, 0.1) 55%,
+    rgba(34, 211, 238, 0.16)
+  );
+  border: 1px solid rgba(148, 197, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 26px -14px rgba(37, 99, 235, 0.8);
+}
+
+.puzzle-tile::after {
+  content: '';
+  position: absolute;
+  top: -0.17em;
+  left: 50%;
+  width: 0.3em;
+  height: 0.3em;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(147, 197, 253, 0.8), rgba(167, 139, 250, 0.55));
+  border: 1px solid rgba(148, 197, 255, 0.42);
+}
+
+.puzzle-tile:nth-child(even)::after {
+  top: auto;
+  bottom: -0.17em;
+}
+
+@keyframes puzzle-rule-in {
   from {
     opacity: 0;
     transform: scaleX(0);
@@ -637,9 +688,9 @@
   }
 }
 
-.splash-rule { animation: splash-rule-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both; }
+.puzzle-rule { animation: puzzle-rule-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 1320ms both; }
 
-@keyframes splash-tagline-in {
+@keyframes puzzle-tagline-in {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -652,9 +703,9 @@
   }
 }
 
-.splash-tagline { animation: splash-tagline-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 700ms both; }
+.puzzle-tagline { animation: puzzle-tagline-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 1450ms both; }
 
-@keyframes splash-fade-in {
+@keyframes puzzle-progress-in {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -665,7 +716,16 @@
   }
 }
 
-.splash-fade { animation: splash-fade-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both; }
+.puzzle-progress { animation: puzzle-progress-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 1650ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-piece,
+  .puzzle-rule,
+  .puzzle-tagline,
+  .puzzle-progress {
+    animation-delay: 0ms !important;
+  }
+}
 
 .splash-grid {
   background-image:

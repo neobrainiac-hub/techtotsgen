@@ -1,4 +1,34 @@
+import type { CSSProperties } from 'react';
+
 const WORDMARK = 'TECHTOTSGEN'.split('');
+const ORIGINS = ['top', 'right', 'bottom', 'left'] as const;
+const JITTER_X = [18, -22, 14, -18, 24, -14, 20, -24, 12, -16, 16];
+const JITTER_Y = [-10, 16, -14, 12, -18, 14, -12, 18, -16, 10, -12];
+
+/**
+ * Each letter is a puzzle piece that flies in scattered from one of four
+ * angles (top, right, bottom, left) and snaps into the wordmark.
+ */
+const PIECES = WORDMARK.map((letter, index) => {
+  const origin = ORIGINS[index % ORIGINS.length];
+  const jitterX = JITTER_X[index];
+  const jitterY = JITTER_Y[index];
+  const from = {
+    top: { x: `${jitterX}px`, y: '-88vmax', rot: -16 },
+    right: { x: '88vmax', y: `${jitterY}px`, rot: 18 },
+    bottom: { x: `${jitterX}px`, y: '88vmax', rot: 14 },
+    left: { x: '-88vmax', y: `${jitterY}px`, rot: -18 },
+  }[origin];
+
+  return {
+    letter,
+    origin,
+    jitterX,
+    jitterY,
+    from,
+    delay: 70 + index * 42,
+  };
+});
 
 /**
  * The app's loading screen. Purely presentational and stays up until the
@@ -31,29 +61,39 @@ export function LoadingScreen({
       <div className="relative flex flex-col items-center px-6 text-center">
         <h1
           aria-label="TechTotsGen"
-          className="flex items-baseline justify-center font-display text-[clamp(1.65rem,6.4vw,3.25rem)] font-bold uppercase leading-none tracking-[0.24em]"
+          className="flex items-center justify-center gap-[0.22em] font-display text-[clamp(1.2rem,5.4vw,2.6rem)] font-bold uppercase leading-none"
         >
-          {WORDMARK.map((letter, index) => (
+          {PIECES.map((piece) => (
             <span
-              key={`${letter}-${index}`}
+              key={`${piece.letter}-${piece.origin}-${piece.delay}`}
               aria-hidden="true"
-              className="splash-letter inline-block bg-gradient-to-b from-white via-[#E4EDFF] to-[#8FB2FF] bg-clip-text text-transparent"
-              style={{
-                animationDelay: `${90 + index * 55}ms, ${1150 + index * 70}ms`,
-              }}
+              data-origin={piece.origin}
+              className="puzzle-piece puzzle-tile"
+              style={
+                {
+                  '--from-x': piece.from.x,
+                  '--from-y': piece.from.y,
+                  '--from-rot': `${piece.from.rot}deg`,
+                  '--jitter-x': `${piece.jitterX}px`,
+                  '--jitter-y': `${piece.jitterY}px`,
+                  '--piece-delay': `${piece.delay}ms`,
+                } as CSSProperties
+              }
             >
-              {letter}
+              <span className="bg-gradient-to-b from-white via-[#E4EDFF] to-[#8FB2FF] bg-clip-text text-transparent">
+                {piece.letter}
+              </span>
             </span>
           ))}
         </h1>
 
-        <span aria-hidden="true" className="splash-rule mt-6 h-px w-44 bg-gradient-to-r from-transparent via-white/55 to-transparent" />
+        <span aria-hidden="true" className="puzzle-rule mt-6 h-px w-44 bg-gradient-to-r from-transparent via-white/55 to-transparent" />
 
-        <p className="splash-tagline mt-5 max-w-xs font-body text-[0.7rem] uppercase tracking-[0.32em] text-white/55 sm:text-xs">
+        <p className="puzzle-tagline mt-5 max-w-xs font-body text-[0.7rem] uppercase tracking-[0.32em] text-white/55 sm:text-xs">
           Sparking Curiosity, Building the Future.
         </p>
 
-        <div aria-hidden="true" className="splash-fade mt-10 h-[2px] w-40 overflow-hidden rounded-full bg-white/10">
+        <div aria-hidden="true" className="puzzle-progress mt-10 h-[2px] w-40 overflow-hidden rounded-full bg-white/10">
           <div className="h-full w-full origin-left animate-splash-progress rounded-full bg-gradient-to-r from-[#60A5FA] via-[#A78BFA] to-[#22D3EE]" />
         </div>
       </div>
