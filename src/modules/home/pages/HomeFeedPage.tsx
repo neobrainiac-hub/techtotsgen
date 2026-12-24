@@ -225,7 +225,7 @@ export function HomeFeedPage() {
     >
       <div className="flex flex-col gap-gutter-lg min-w-0">
         {/* Feed filter — the glass pill bar that switches the feed */}
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
           <FeedFilterBar
             activeId={filter}
             onChange={(id) => setFilter(id as FeedFilter)}
