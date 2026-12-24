@@ -162,15 +162,39 @@ export async function signUpWithEmail(fullName: string, email: string, password:
   return data;
 }
 
+/**
+ * Whether the Supabase project has the Google provider switched on. Without
+ * this check `signInWithOAuth` sends the browser to Supabase, which answers
+ * with a raw "Unsupported provider" error page instead of the app. Returns
+ * `null` when the answer cannot be read, so the flow falls back to Supabase.
+ */
+async function isGoogleProviderEnabled(): Promise<boolean | null> {
+  const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+  const url = env.VITE_SUPABASE_URL;
+  const key = env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { external?: { google?: boolean } };
+    return Boolean(body.external?.google);
+  } catch {
+    return null;
+  }
+}
+
 export async function signInWithGoogle() {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase environment credentials are not configured yet.');
+  }
+  if ((await isGoogleProviderEnabled()) === false) {
+    throw new Error('provider is not enabled');
   }
   const origin = getAppOrigin();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: origin ? `${origin}/home` : undefined,
+      redirectTo: origin ? `${origin}/auth/callback` : undefined,
     },
   });
   if (error) throw error;
