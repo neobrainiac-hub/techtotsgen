@@ -596,34 +596,38 @@
 .splash-progress { animation: app-splash-progress 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 .splash-float { animation: splash-float 2.8s ease-in-out infinite; }
 
-/* Splash puzzle — jigsaw tiles fly in scattered from four angles and snap together */
+/* Splash puzzle — precision glass tiles fly in scattered from four angles and lock together */
 @keyframes puzzle-piece-in {
   0% {
     opacity: 0;
-    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rot)) scale(0.5);
+    filter: blur(7px);
+    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rot)) scale(0.42);
   }
-  58% {
+  55% {
     opacity: 1;
+    filter: blur(0);
     transform: translate(
-        calc(var(--from-x) * 0.12 + var(--jitter-x)),
-        calc(var(--from-y) * 0.12 + var(--jitter-y))
+        calc(var(--from-x) * 0.1 + var(--jitter-x)),
+        calc(var(--from-y) * 0.1 + var(--jitter-y))
       )
-      rotate(calc(var(--from-rot) * 0.2)) scale(1.05);
+      rotate(calc(var(--from-rot) * 0.18)) scale(1.06);
   }
-  82% {
+  80% {
     opacity: 1;
-    transform: translate(calc(var(--jitter-x) * 0.35), calc(var(--jitter-y) * 0.35))
-      rotate(calc(var(--from-rot) * -0.04)) scale(0.97);
+    filter: blur(0);
+    transform: translate(calc(var(--jitter-x) * 0.3), calc(var(--jitter-y) * 0.3))
+      rotate(calc(var(--from-rot) * -0.03)) scale(0.975);
   }
   100% {
     opacity: 1;
+    filter: blur(0);
     transform: translate(0, 0) rotate(0deg) scale(1);
   }
 }
 
 @keyframes puzzle-piece-snap {
   0% { filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0)); }
-  35% { filter: drop-shadow(0 0 18px rgba(147, 197, 253, 0.85)); }
+  30% { filter: drop-shadow(0 0 20px rgba(147, 197, 253, 0.9)); }
   100% { filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0)); }
 }
 
@@ -635,8 +639,8 @@
   --jitter-y: 0px;
   --piece-delay: 0ms;
   animation:
-    puzzle-piece-in 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--piece-delay) both,
-    puzzle-piece-snap 1400ms ease-out calc(var(--piece-delay) + 780ms) both;
+    puzzle-piece-in 950ms cubic-bezier(0.16, 1, 0.3, 1) var(--piece-delay) both,
+    puzzle-piece-snap 1600ms ease-out calc(var(--piece-delay) + 760ms) both;
   will-change: transform, opacity;
 }
 
@@ -645,36 +649,99 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.16em 0.15em 0.2em;
-  border-radius: 0.24em;
-  background: linear-gradient(
-    160deg,
-    rgba(96, 165, 250, 0.24),
-    rgba(167, 139, 250, 0.1) 55%,
-    rgba(34, 211, 238, 0.16)
-  );
-  border: 1px solid rgba(148, 197, 255, 0.34);
+  padding: 0.2em 0.17em 0.23em;
+  border-radius: 0.28em;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 46%, rgba(96, 165, 250, 0.1)),
+    linear-gradient(180deg, #0b1220, #070b14);
+  border: 1px solid rgba(148, 197, 255, 0.26);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 10px 26px -14px rgba(37, 99, 235, 0.8);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(96, 165, 250, 0.16),
+    0 18px 40px -22px rgba(37, 99, 235, 0.95);
 }
 
 .puzzle-tile::after {
   content: '';
   position: absolute;
-  top: -0.17em;
+  top: -0.13em;
   left: 50%;
-  width: 0.3em;
-  height: 0.3em;
+  width: 0.22em;
+  height: 0.22em;
   transform: translateX(-50%);
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(147, 197, 253, 0.8), rgba(167, 139, 250, 0.55));
-  border: 1px solid rgba(148, 197, 255, 0.42);
+  background: linear-gradient(180deg, #bfdbfe, #6366f1);
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.85);
 }
 
 .puzzle-tile:nth-child(even)::after {
   top: auto;
-  bottom: -0.17em;
+  bottom: -0.13em;
+}
+
+@keyframes puzzle-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes puzzle-emblem-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.puzzle-emblem { animation: puzzle-emblem-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both; }
+
+.puzzle-halo {
+  position: absolute;
+  inset: -0.6rem;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(96, 165, 250, 0.85) 70deg,
+    transparent 140deg,
+    rgba(167, 139, 250, 0.75) 230deg,
+    transparent 300deg,
+    rgba(34, 211, 238, 0.8) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: puzzle-spin 9s linear infinite;
+}
+
+@keyframes puzzle-burst {
+  0% { opacity: 0; transform: scale(0.35); }
+  25% { opacity: 0.75; }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+.puzzle-burst {
+  animation: puzzle-burst 1100ms cubic-bezier(0.16, 1, 0.3, 1) 1180ms both;
+}
+
+@keyframes puzzle-shimmer {
+  0% { transform: translateX(-120%); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translateX(120%); opacity: 0; }
+}
+
+.puzzle-wordmark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0.4em;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.32) 50%, transparent 65%);
+  transform: translateX(-120%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: puzzle-shimmer 1300ms cubic-bezier(0.3, 0, 0.2, 1) 1300ms both;
 }
 
 @keyframes puzzle-rule-in {
@@ -688,7 +755,7 @@
   }
 }
 
-.puzzle-rule { animation: puzzle-rule-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 1320ms both; }
+.puzzle-rule { animation: puzzle-rule-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 1340ms both; }
 
 @keyframes puzzle-tagline-in {
   from {
@@ -703,7 +770,7 @@
   }
 }
 
-.puzzle-tagline { animation: puzzle-tagline-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 1450ms both; }
+.puzzle-tagline { animation: puzzle-tagline-in 850ms cubic-bezier(0.16, 1, 0.3, 1) 1480ms both; }
 
 @keyframes puzzle-progress-in {
   from {
@@ -716,14 +783,40 @@
   }
 }
 
-.puzzle-progress { animation: puzzle-progress-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 1650ms both; }
+.puzzle-progress { animation: puzzle-progress-in 750ms cubic-bezier(0.16, 1, 0.3, 1) 1700ms both; }
+
+@keyframes puzzle-dot {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.puzzle-dot { animation: puzzle-dot 1.4s ease-in-out infinite; }
+
+@keyframes puzzle-corner-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.puzzle-corner { animation: puzzle-corner-in 1400ms ease-out 500ms both; }
+
+.splash-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .puzzle-piece,
+  .puzzle-emblem,
   .puzzle-rule,
   .puzzle-tagline,
-  .puzzle-progress {
+  .puzzle-progress,
+  .puzzle-corner {
     animation-delay: 0ms !important;
+  }
+  .puzzle-wordmark::after,
+  .puzzle-burst {
+    display: none;
   }
 }
 
