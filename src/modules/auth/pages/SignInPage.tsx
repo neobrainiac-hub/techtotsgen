@@ -38,6 +38,20 @@ function GoogleMark() {
   );
 }
 
+/** Deep link to this project's Supabase Google provider settings, so a
+ * disabled provider can be switched on without hunting for the page. */
+function googleProviderSettingsUrl(): string | null {
+  const url = (import.meta as { env?: Record<string, string | undefined> }).env
+    ?.VITE_SUPABASE_URL;
+  if (!url) return null;
+  try {
+    const ref = new URL(url).host.split('.')[0];
+    return ref ? `https://supabase.com/dashboard/project/${ref}/auth/providers` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function SignInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -215,6 +229,16 @@ export function SignInPage() {
             </div>
 
             {error && <ErrorBanner title="Sign in failed" message={error} />}
+            {error?.includes('Google provider') && googleProviderSettingsUrl() && (
+              <a
+                href={googleProviderSettingsUrl() ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="self-start font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+              >
+                Open Supabase Google settings
+              </a>
+            )}
             {successMessage && <SuccessBanner title="Welcome back" message={successMessage} />}
             {infoMessage && (
               <div
