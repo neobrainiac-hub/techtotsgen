@@ -54,7 +54,7 @@ test('Google sign-in asks Supabase for the Google provider and returns to the ap
     );
     assert.deepEqual(calls[0].args[0], {
       provider: 'google',
-      options: { redirectTo: 'https://app.techtotsgen.test/home' },
+      options: { redirectTo: 'https://app.techtotsgen.test/auth/callback' },
     });
   } finally {
     configureSupabaseForTests(null);

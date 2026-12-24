@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom';
 import { Button } from '../components/ui';
 import { FocusedShell } from '../components/layout/FocusedShell';
+import { AuthCallbackPage } from '../modules/auth/pages/AuthCallbackPage';
 import { PasswordRecoveryPage } from '../modules/auth/pages/PasswordRecoveryPage';
 import { SignInPage } from '../modules/auth/pages/SignInPage';
 import { SignUpPage } from '../modules/auth/pages/SignUpPage';
@@ -111,6 +112,7 @@ export function AppRouter() {
             </GuestOnlyRoute>
           }
         />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/auth/verify" element={<VerifyAccountPage />} />
         <Route path="/auth/recovery" element={<PasswordRecoveryPage />} />
 
