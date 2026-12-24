@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
-import { BibleAudioFab } from '../components/BibleAudioFab';
+import { BiblePlaybackControls } from '../components/BiblePlaybackControls';
 import { BibleReaderToolbar } from '../components/BibleReaderToolbar';
 import {
   Button,
@@ -18,6 +18,7 @@ import {
   deleteBibleNote,
   fetchBibleBookmarks,
   fetchBibleChapterPassage,
+  fetchBibleHistory,
   fetchBibleNotes,
   findBibleBook,
   getSavedReaderFontSize,
@@ -28,6 +29,7 @@ import {
 import type {
   BibleBookmark,
   BibleChapterPassage,
+  BibleHistoryEntry,
   BibleNote,
   BibleTranslation,
 } from '../../../types/domain';
@@ -53,6 +55,7 @@ export function BibleReaderPage() {
   const [passage, setPassage] = useState<BibleChapterPassage | null>(null);
   const [bookmarks, setBookmarks] = useState<BibleBookmark[]>([]);
   const [notes, setNotes] = useState<BibleNote[]>([]);
+  const [history, setHistory] = useState<BibleHistoryEntry[]>([]);
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
   const [noteVerse, setNoteVerse] = useState<string>('');
   const [noteText, setNoteText] = useState('');
@@ -124,13 +127,15 @@ export function BibleReaderPage() {
       fetchBibleChapterPassage(bookMeta.slug, chapterNumber, translation),
       fetchBibleBookmarks(user?.id),
       fetchBibleNotes(user?.id, bookMeta.name, chapterNumber),
+      fetchBibleHistory(user?.id),
       logBibleChapterHistory(user?.id, bookMeta.name, chapterNumber, translation),
     ])
-      .then(([passageRes, bmRes, notesRes]) => {
+      .then(([passageRes, bmRes, notesRes, historyRes]) => {
         if (!active) return;
         setPassage(passageRes);
         setBookmarks(bmRes);
         setNotes(notesRes);
+        setHistory(historyRes);
         if (passageRes.audioTracks.length > 0) {
           const matching = passageRes.audioTracks.find((t) => t.id === selectedTrackId);
           setSelectedTrackId(matching ? matching.id : passageRes.audioTracks[0].id);
@@ -377,33 +382,14 @@ export function BibleReaderPage() {
 
   return (
     <AppShell title={`${bookMeta.name} ${chapterNumber}`}>
-      {/* Chapter arrows sit at the vertical centre of the screen edges */}
-      <button
-        type="button"
-        disabled={chapterNumber <= 1}
-        onClick={() => navigate(`/learning/reading/${bookMeta.slug}/${chapterNumber - 1}`)}
-        aria-label="Previous chapter"
-        className="fixed left-1 sm:left-2 lg:left-[84px] top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/90 dark:bg-dark-surface-container/90 backdrop-blur text-light-on-surface dark:text-dark-on-surface shadow-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-      >
-        <MaterialIcon name="chevron_left" size="lg" />
-      </button>
-      <button
-        type="button"
-        disabled={chapterNumber >= bookMeta.chapters}
-        onClick={() => navigate(`/learning/reading/${bookMeta.slug}/${chapterNumber + 1}`)}
-        aria-label="Next chapter"
-        className="fixed right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/90 dark:bg-dark-surface-container/90 backdrop-blur text-light-on-surface dark:text-dark-on-surface shadow-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-      >
-        <MaterialIcon name="chevron_right" size="lg" />
-      </button>
-
-      <div className="flex flex-col gap-gutter-lg max-w-6xl">
+      <div className="flex flex-col gap-gutter-lg max-w-6xl pb-24">
         <BibleReaderToolbar
           bookMeta={bookMeta}
           chapterNumber={chapterNumber}
           translation={translation}
           fontSize={fontSize}
           notesCount={notes.length}
+          history={history}
           audioTracks={passage?.audioTracks ?? []}
           activeTrackId={activeTrack?.id ?? null}
           speedLabel={`${SPEED_OPTIONS[audioRateIdx].toFixed(2).replace(/\.00$/, '.0')}x`}
@@ -416,15 +402,15 @@ export function BibleReaderPage() {
           onCycleSpeed={handleCycleAudioSpeed}
         />
 
-        {/* Centred chapter heading */}
-        <div className="flex flex-col items-center text-center gap-1 pt-gutter-sm">
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        {/* Centred chapter heading: book, big chapter number, theme */}
+        <div className="flex flex-col items-center text-center gap-1 pt-gutter-md">
+          <h1 className="font-serif text-title-lg font-semibold tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {bookMeta.name}
           </h1>
-          <span className="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-            Chapter {chapterNumber}
+          <span className="font-serif text-5xl sm:text-6xl leading-none font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            {chapterNumber}
           </span>
-          <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
+          <span className="font-serif text-body-lg italic text-light-on-surface dark:text-dark-on-surface pt-1">
             {bookMeta.subtitle}
           </span>
         </div>
@@ -513,32 +499,34 @@ export function BibleReaderPage() {
                 </div>
               )}
 
-              <div className={`flex flex-col gap-gutter-sm max-w-prose font-body ${textSizeClass}`}>
-                {passage.verses.map((v, idx) => {
-                  const isHighlighted =
-                    selectedVerse === v.verse || (isPlayingAudio && activeAudioVerseIdx === idx);
-                  const isBookmarked = bookmarkedVerses.has(v.verse);
-                  return (
-                    <div key={v.verse} className="flex flex-col gap-gutter-xs">
-                      {v.heading && v.heading !== passage.heading && (
-                        <h3 className="font-title text-title-md text-light-primary dark:text-dark-primary pt-gutter-sm">
-                          {v.heading}
-                        </h3>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedVerse((prev) => (prev === v.verse ? null : v.verse));
-                          setNoteVerse(String(v.verse));
-                        }}
-                        className={`text-left p-gutter-sm rounded-lg transition-colors cursor-pointer ${
-                          isHighlighted
-                            ? 'bg-light-primary-container/50 dark:bg-dark-secondary-container/50 ring-1 ring-light-primary/35 dark:ring-dark-primary/35'
-                            : 'hover:bg-light-surface-container dark:hover:bg-dark-surface-container-low'
-                        }`}
-                      >
-                        <p className="text-pretty text-light-on-surface dark:text-dark-on-surface">
-                          <sup className="font-mono text-mono-sm text-light-primary dark:text-dark-primary mr-1.5 tabular-nums">
+              <div
+                className={`max-w-prose mx-auto font-serif ${textSizeClass} text-light-on-surface dark:text-dark-on-surface`}
+              >
+                <p className="leading-[1.9] text-pretty">
+                  {passage.verses.map((v, idx) => {
+                    const isHighlighted =
+                      selectedVerse === v.verse || (isPlayingAudio && activeAudioVerseIdx === idx);
+                    const isBookmarked = bookmarkedVerses.has(v.verse);
+                    return (
+                      <span key={v.verse}>
+                        {v.heading && v.heading !== passage.heading && (
+                          <span className="block font-title text-title-md text-light-primary dark:text-dark-primary pt-gutter-md pb-1">
+                            {v.heading}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedVerse((prev) => (prev === v.verse ? null : v.verse));
+                            setNoteVerse(String(v.verse));
+                          }}
+                          className={`inline text-left rounded px-0.5 transition-colors cursor-pointer ${
+                            isHighlighted
+                              ? 'bg-light-primary-container/50 dark:bg-dark-secondary-container/50 ring-1 ring-light-primary/35 dark:ring-dark-primary/35'
+                              : 'hover:bg-light-surface-container dark:hover:bg-dark-surface-container-low'
+                          }`}
+                        >
+                          <sup className="font-body text-mono-sm text-light-primary dark:text-dark-primary mr-1 tabular-nums">
                             {v.verse}
                           </sup>
                           {v.text}
@@ -546,14 +534,14 @@ export function BibleReaderPage() {
                             <MaterialIcon
                               name="bookmark"
                               size="sm"
-                              className="inline-block ml-1.5 text-light-primary dark:text-dark-primary align-middle"
+                              className="inline-block ml-1 text-light-primary dark:text-dark-primary align-middle"
                             />
                           )}
-                        </p>
-                      </button>
-                    </div>
-                  );
-                })}
+                        </button>{' '}
+                      </span>
+                    );
+                  })}
+                </p>
               </div>
             </article>
 
@@ -653,12 +641,16 @@ export function BibleReaderPage() {
       </div>
 
       {passage && (
-        <BibleAudioFab
+        <BiblePlaybackControls
           isPlaying={isPlayingAudio}
           isBuffering={isAudioBuffering}
           progressPercent={audioProgressPercent}
           notice={audioNotice}
+          canPrev={chapterNumber > 1}
+          canNext={chapterNumber < bookMeta.chapters}
           onToggle={() => void handleToggleAudio()}
+          onPrev={() => navigate(`/learning/reading/${bookMeta.slug}/${chapterNumber - 1}`)}
+          onNext={() => navigate(`/learning/reading/${bookMeta.slug}/${chapterNumber + 1}`)}
         />
       )}
     </AppShell>
