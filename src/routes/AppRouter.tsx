@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom';
 import { Button } from '../components/ui';
 import { FocusedShell } from '../components/layout/FocusedShell';
+import { readSharedPostId } from '../lib/postLink';
 import { AuthCallbackPage } from '../modules/auth/pages/AuthCallbackPage';
 import { PasswordRecoveryPage } from '../modules/auth/pages/PasswordRecoveryPage';
 import { SignInPage } from '../modules/auth/pages/SignInPage';
@@ -67,6 +68,19 @@ function LegacyRedirect({ pattern }: { pattern: string }) {
   return <Navigate to={`${target}${search}`} replace />;
 }
 
+/**
+ * The app entry. Shared post links arrive here as `/?post=<id>` so the host
+ * serves the app itself, then this forwards to the post's own route.
+ */
+function EntryRedirect() {
+  const { search } = useLocation();
+  const sharedPostId = readSharedPostId(search);
+  if (sharedPostId) {
+    return <Navigate to={`/posts/${encodeURIComponent(sharedPostId)}`} replace />;
+  }
+  return <Navigate to="/auth/signin" replace />;
+}
+
 function NotFoundPage() {
   return (
     <FocusedShell backTo="/auth/signin" backLabel="Sign in">
@@ -93,7 +107,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         {/* Entry — the sign-in screen is the app's first screen */}
-        <Route path="/" element={<Navigate to="/auth/signin" replace />} />
+        <Route path="/" element={<EntryRedirect />} />
 
         {/* Authentication */}
         <Route
