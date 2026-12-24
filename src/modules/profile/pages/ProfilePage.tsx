@@ -281,8 +281,8 @@ export function ProfilePage({ initialTab = 'activity' }: { initialTab?: ProfileT
     }
   };
 
-  const tabItems = useMemo(() => {
-    const base = [
+  const tabItems = useMemo(
+    () => [
       {
         id: 'activity',
         label: 'Activity',
@@ -292,12 +292,9 @@ export function ProfilePage({ initialTab = 'activity' }: { initialTab?: ProfileT
       { id: 'saved', label: 'Saved', icon: 'bookmark', count: isOwnProfile ? bundle?.savedItems.length ?? 0 : undefined },
       { id: 'badges', label: 'Badges', icon: 'workspace_premium', count: bundle?.achievements.length ?? 0 },
       { id: 'network', label: 'Network', icon: 'group', count: bundle?.network.length ?? 0 },
-    ];
-    if (isOwnProfile) {
-      base.push({ id: 'edit', label: 'Edit profile', icon: 'edit', count: undefined });
-    }
-    return base;
-  }, [bundle, isOwnProfile]);
+    ],
+    [bundle, isOwnProfile],
+  );
 
   return (
     <AppShell

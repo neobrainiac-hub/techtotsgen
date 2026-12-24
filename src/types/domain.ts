@@ -262,6 +262,7 @@ export interface ConversationParticipant {
   role: 'member' | 'admin';
   requestStatus: RequestStatus;
   isMuted: boolean;
+  nickname?: string | null;
   profile: AuthorSummary;
 }
 

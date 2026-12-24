@@ -37,10 +37,10 @@ import {
   startDirectConversation,
   subscribeConversationMessages,
   toggleMessageReaction,
+  updateConversationNickname,
   updateGroupConversationSettings,
   uploadMessageAttachment,
 } from '../../../services/messagesService';
-import { formatRelativeTime } from '../../../services/socialService';
 import type {
   ConversationSummary,
   DirectMessageItem,
@@ -54,6 +54,7 @@ import { ForwardMessageModal } from '../components/ForwardMessageModal';
 import {
   MessageBubble,
   buildForwardedBody,
+  formatClockTime,
   formatMessagePreview,
   withForwardedBody,
 } from '../components/MessageBubble';
@@ -117,6 +118,10 @@ export function MessagesInboxPage() {
   const [mobileView, setMobileView] = useState<'list' | 'thread'>('list');
   const [creatorResults, setCreatorResults] = useState<SuggestedCreator[]>([]);
   const [mediaPanelOpen, setMediaPanelOpen] = useState(false);
+  const [nicknameOpen, setNicknameOpen] = useState(false);
+  const [nicknameDraft, setNicknameDraft] = useState('');
+  const [nicknameError, setNicknameError] = useState<string | null>(null);
+  const [savingNickname, setSavingNickname] = useState(false);
 
   // The destination rail and the account menu link straight to a folder.
   useEffect(() => {
@@ -219,6 +224,51 @@ export function MessagesInboxPage() {
       ? `/profile/${activeDmPeerProfile.profile.username}`
       : null;
 
+  const openNicknameEditor = () => {
+    if (!activeDmPeerProfile) return;
+    setNicknameDraft(activeDmPeerProfile.nickname ?? '');
+    setNicknameError(null);
+    setNicknameOpen(true);
+  };
+
+  const handleSaveNickname = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeConversation || !activeDmPeerProfile) return;
+    setNicknameError(null);
+    setSavingNickname(true);
+    try {
+      const saved = await updateConversationNickname({
+        conversationId: activeConversation.id,
+        targetUserId: activeDmPeerProfile.userId,
+        nickname: nicknameDraft,
+        updatedBy: viewerId,
+      });
+      const peerDisplayName =
+        activeDmPeerProfile.profile.displayName &&
+        activeDmPeerProfile.profile.displayName.toLowerCase() !== 'member'
+          ? activeDmPeerProfile.profile.displayName
+          : 'Direct Message';
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConversation.id
+            ? {
+                ...c,
+                title: saved || peerDisplayName,
+                participants: c.participants.map((p) =>
+                  p.userId === activeDmPeerProfile.userId ? { ...p, nickname: saved } : p,
+                ),
+              }
+            : c,
+        ),
+      );
+      setNicknameOpen(false);
+    } catch (err) {
+      setNicknameError(formatAuthError(err));
+    } finally {
+      setSavingNickname(false);
+    }
+  };
+
   useEffect(() => {
     if (!composeOpen || composeMode !== 'dm') {
       setCreatorResults([]);
@@ -261,6 +311,8 @@ export function MessagesInboxPage() {
   useEffect(() => {
     setReplyingTo(null);
     setEditing(null);
+    setNicknameOpen(false);
+    setNicknameError(null);
     if (!selectedId) {
       setMessages([]);
       return;
@@ -848,7 +900,7 @@ export function MessagesInboxPage() {
                               {conv.title}
                             </span>
                             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
-                              {formatRelativeTime(conv.lastMessageAt)}
+                              {formatClockTime(conv.lastMessageAt)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-gutter-xs">
@@ -987,6 +1039,18 @@ export function MessagesInboxPage() {
                   </div>
 
                   <div className="flex items-center gap-gutter-xs shrink-0">
+                    {activeConversation.type === 'dm' && activeDmPeerProfile && (
+                      <Button
+                        type="button"
+                        variant="icon"
+                        size="sm"
+                        aria-label="Edit nickname"
+                        title="Edit nickname"
+                        onClick={openNicknameEditor}
+                      >
+                        <MaterialIcon name="edit" size="md" />
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="icon"
@@ -1109,6 +1173,7 @@ export function MessagesInboxPage() {
                         msg={msg}
                         isSelf={msg.senderId === viewerId}
                         theme={appearance.theme}
+                        showSenderName={activeConversation.type === 'group'}
                         viewerId={viewerId}
                         onToggleReaction={(id, emoji) => void handleToggleReaction(id, emoji)}
                         onReply={(target) => setReplyingTo(target)}
@@ -1382,6 +1447,41 @@ export function MessagesInboxPage() {
             </form>
           )}
         </div>
+      </Modal>
+
+      {/* Personalized nickname editor for the other person in a DM */}
+      <Modal
+        open={nicknameOpen}
+        onClose={() => setNicknameOpen(false)}
+        title="Edit nickname"
+        maxWidthClass="max-w-sm"
+      >
+        <form onSubmit={handleSaveNickname} className="flex flex-col gap-gutter-md" noValidate>
+          {nicknameError && <ErrorBanner title="Could not save nickname" message={nicknameError} />}
+          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Give{' '}
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+              {activeDmPeerProfile?.profile.displayName || 'this person'}
+            </span>{' '}
+            a personal nickname for this chat. Either of you can edit it.
+          </p>
+          <Input
+            label="Nickname"
+            value={nicknameDraft}
+            onChange={(e) => setNicknameDraft(e.target.value)}
+            maxLength={40}
+            placeholder="e.g. Robo Buddy"
+            autoFocus
+          />
+          <div className="flex items-center justify-end gap-gutter-sm">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setNicknameOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={savingNickname}>
+              {savingNickname ? 'Saving...' : 'Save nickname'}
+            </Button>
+          </div>
+        </form>
       </Modal>
 
       <ForwardMessageModal
