@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, LinkifiedText, MaterialIcon } from '../../../components/ui';
-import { formatRelativeTime } from '../../../services/socialService';
 import type { DirectMessageItem, MessageAttachmentKind } from '../../../types/domain';
 import type { ChatTheme } from '../chatAppearance';
 import { parsePostShareBody } from '../postShare';
@@ -78,6 +77,16 @@ export function attachmentKindOf(msg: DirectMessageItem): MessageAttachmentKind 
   return null;
 }
 
+/** Compact clock time for message bubbles, e.g. "10:30am". */
+export function formatClockTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '';
+  return date
+    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
 export function formatExactTime(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return 'Unknown time';
@@ -134,6 +143,13 @@ export function MessageBubble({
     !isSelf && msg.sender.username && msg.sender.username !== 'member'
       ? `/profile/${msg.sender.username}`
       : null;
+  const senderDisplayName = msg.sender.displayName?.trim() ?? '';
+  const showSenderLabel =
+    !isSelf &&
+    showSenderName &&
+    !deleted &&
+    Boolean(senderDisplayName) &&
+    senderDisplayName.toLowerCase() !== 'member';
 
   useEffect(() => {
     if (!actionsOpen) return;
@@ -190,7 +206,7 @@ export function MessageBubble({
       aria-expanded={showExact}
       className={extraClass}
     >
-      {formatRelativeTime(msg.createdAt)}
+      {formatClockTime(msg.createdAt)}
       {msg.editedAt && !deleted && <span className="ml-1 opacity-80">· edited</span>}
     </button>
   );
@@ -269,16 +285,16 @@ export function MessageBubble({
             >
               {replyPreview}
               {forwardedLabel}
-              {!isSelf && showSenderName && !deleted && (
+              {showSenderLabel && (
                 senderProfilePath ? (
                   <Link
                     to={senderProfilePath}
                     className="font-label text-label-md w-fit hover:underline"
                   >
-                    {msg.sender.displayName}
+                    {senderDisplayName}
                   </Link>
                 ) : (
-                  <span className="font-label text-label-md">{msg.sender.displayName}</span>
+                  <span className="font-label text-label-md">{senderDisplayName}</span>
                 )
               )}
               {deleted ? (
@@ -329,9 +345,6 @@ export function MessageBubble({
                     />
                   )}
                 </>
-              )}
-              {timestampButton(
-                'font-mono text-[11px] opacity-75 hover:opacity-100 self-end tabular-nums cursor-pointer underline-offset-2 hover:underline',
               )}
             </div>
           )}
@@ -464,13 +477,11 @@ export function MessageBubble({
             )}
         </div>
 
-        {sticker && (
-          <div className="flex items-center gap-1">
-            {timestampButton(
-              'font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface tabular-nums cursor-pointer',
-            )}
-          </div>
-        )}
+        <div className="flex items-center gap-1">
+          {timestampButton(
+            'font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface tabular-nums cursor-pointer',
+          )}
+        </div>
 
         {reactions.length > 0 && (
           <div className="flex flex-wrap gap-1 pt-0.5">

@@ -294,7 +294,7 @@ export async function fetchConversationsInbox(
   const convIds = myRows.map((r) => r.conversation_id);
   const myMetaMap = new Map(myRows.map((r) => [r.conversation_id, r]));
 
-  const [convsRes, participantsRes, messagesRes] = await Promise.all([
+  const [convsRes, participantsRes, messagesRes, nicknamesRes] = await Promise.all([
     supabase
       .from('conversations')
       .select('id, type, title, avatar_url, pinned_notice, require_invite_approval, created_by, created_at')
@@ -311,9 +311,22 @@ export async function fetchConversationsInbox(
       .in('conversation_id', convIds)
       .order('created_at', { ascending: false })
       .limit(100),
+    supabase
+      .from('conversation_nicknames')
+      .select('conversation_id, target_user_id, nickname')
+      .in('conversation_id', convIds),
   ]);
 
   if (convsRes.error) throw convsRes.error;
+
+  const nicknameByConvUser = new Map<string, string>();
+  if (!nicknamesRes.error) {
+    for (const row of nicknamesRes.data ?? []) {
+      if (row.nickname) {
+        nicknameByConvUser.set(`${row.conversation_id}:${row.target_user_id}`, row.nickname);
+      }
+    }
+  }
 
   const participantsByConv = new Map<string, ConversationParticipant[]>();
   for (const row of participantsRes.data ?? []) {
@@ -324,6 +337,7 @@ export async function fetchConversationsInbox(
       role: row.role,
       requestStatus: row.request_status,
       isMuted: Boolean(row.is_muted),
+      nickname: nicknameByConvUser.get(`${row.conversation_id}:${row.user_id}`) ?? null,
       profile: {
         id: p?.id ?? row.user_id,
         displayName: p?.display_name || p?.username || 'Member',
@@ -350,15 +364,20 @@ export async function fetchConversationsInbox(
     const myMeta = myMetaMap.get(conv.id);
     const lastMsg = latestMsgByConv.get(conv.id);
 
+    const peerDisplayName =
+      peer && peer.profile.displayName && peer.profile.displayName.toLowerCase() !== 'member'
+        ? peer.profile.displayName
+        : '';
+
     const resolvedTitle =
       conv.type === 'group'
         ? conv.title || 'Group Chat'
-        : peer?.profile.displayName || 'Direct Message';
+        : peer?.nickname?.trim() || peerDisplayName || 'Direct Message';
 
     const resolvedSubtitle =
       conv.type === 'group'
         ? `${participants.length} members`
-        : peer
+        : peer && peer.profile.username && peer.profile.username !== 'member'
           ? `@${peer.profile.username}`
           : 'Direct thread';
 
@@ -946,6 +965,39 @@ export async function respondToMessageRequest(
     p_decision: decision,
   });
   if (error) throw error;
+}
+
+export async function updateConversationNickname(params: {
+  conversationId: string;
+  targetUserId: string;
+  nickname: string;
+  updatedBy: string;
+}): Promise<string | null> {
+  const clean = params.nickname.trim().slice(0, 40);
+  if (!isSupabaseConfigured || !supabase) return clean || null;
+
+  if (!clean) {
+    const { error } = await supabase
+      .from('conversation_nicknames')
+      .delete()
+      .eq('conversation_id', params.conversationId)
+      .eq('target_user_id', params.targetUserId);
+    if (error) throw error;
+    return null;
+  }
+
+  const { error } = await supabase.from('conversation_nicknames').upsert(
+    {
+      conversation_id: params.conversationId,
+      target_user_id: params.targetUserId,
+      nickname: clean,
+      updated_by: params.updatedBy,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'conversation_id,target_user_id' },
+  );
+  if (error) throw error;
+  return clean;
 }
 
 export async function startDirectConversation(params: {
