@@ -560,204 +560,77 @@
     radial-gradient(55% 45% at 50% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 65%);
 }
 
-/* Loading screen motion */
-@keyframes splash-in {
-  from { opacity: 0; transform: scale(0.97); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes splash-out {
-  to { opacity: 0; transform: scale(1.02); }
-}
-
-@keyframes splash-glow {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.9; transform: scale(1.08); }
-}
-
-@keyframes splash-ring {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes app-splash-progress {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(260%); }
-}
-
-@keyframes splash-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-.splash-enter { animation: splash-in 500ms cubic-bezier(0.2, 0, 0, 1) both; }
-.splash-leave { animation: splash-out 380ms cubic-bezier(0.3, 0, 1, 1) both; }
-.splash-glow { animation: splash-glow 3.2s ease-in-out infinite; }
-.splash-ring { animation: splash-ring 2.4s linear infinite; }
-.splash-progress { animation: app-splash-progress 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.splash-float { animation: splash-float 2.8s ease-in-out infinite; }
-
-/* Splash puzzle — precision glass tiles fly in scattered from four angles and lock together */
-@keyframes puzzle-piece-in {
+/* Loading screen — binary splash on a clean white canvas */
+@keyframes binary-emerge-burst {
   0% {
     opacity: 0;
-    filter: blur(7px);
-    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rot)) scale(0.42);
+    transform: translate(-50%, -50%) translate(calc(var(--x) * 0.35), calc(var(--y) * 0.35)) scale(0.55);
   }
-  55% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translate(
-        calc(var(--from-x) * 0.1 + var(--jitter-x)),
-        calc(var(--from-y) * 0.1 + var(--jitter-y))
-      )
-      rotate(calc(var(--from-rot) * 0.18)) scale(1.06);
+  28% {
+    opacity: var(--peak, 0.5);
+    transform: translate(-50%, -50%) translate(var(--x), var(--y)) scale(1);
   }
-  80% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translate(calc(var(--jitter-x) * 0.3), calc(var(--jitter-y) * 0.3))
-      rotate(calc(var(--from-rot) * -0.03)) scale(0.975);
+  58% {
+    opacity: var(--peak, 0.5);
+    transform: translate(-50%, -50%) translate(var(--x), var(--y)) scale(1);
   }
   100% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(calc(var(--x) * var(--spread, 1.8)), calc(var(--y) * var(--spread, 1.8))) scale(0.92);
   }
 }
 
-@keyframes puzzle-piece-snap {
-  0% { filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0)); }
-  30% { filter: drop-shadow(0 0 20px rgba(147, 197, 253, 0.9)); }
-  100% { filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0)); }
-}
-
-.puzzle-piece {
-  --from-x: 0px;
-  --from-y: -88vmax;
-  --from-rot: -16deg;
-  --jitter-x: 0px;
-  --jitter-y: 0px;
-  --piece-delay: 0ms;
-  animation:
-    puzzle-piece-in 950ms cubic-bezier(0.16, 1, 0.3, 1) var(--piece-delay) both,
-    puzzle-piece-snap 1600ms ease-out calc(var(--piece-delay) + 760ms) both;
-  will-change: transform, opacity;
-}
-
-.puzzle-tile {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.2em 0.17em 0.23em;
-  border-radius: 0.28em;
-  background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 46%, rgba(96, 165, 250, 0.1)),
-    linear-gradient(180deg, #0b1220, #070b14);
-  border: 1px solid rgba(148, 197, 255, 0.26);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(96, 165, 250, 0.16),
-    0 18px 40px -22px rgba(37, 99, 235, 0.95);
-}
-
-.puzzle-tile::after {
-  content: '';
+.binary-digit {
   position: absolute;
-  top: -0.13em;
   left: 50%;
-  width: 0.22em;
-  height: 0.22em;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: linear-gradient(180deg, #bfdbfe, #6366f1);
-  box-shadow: 0 0 10px rgba(96, 165, 250, 0.85);
+  top: 50%;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  line-height: 1;
+  color: #111827;
+  user-select: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: binary-emerge-burst var(--dur, 1500ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both;
 }
 
-.puzzle-tile:nth-child(even)::after {
-  top: auto;
-  bottom: -0.13em;
-}
-
-@keyframes puzzle-spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes puzzle-emblem-in {
-  from {
+@keyframes binary-logo-reveal {
+  0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.6);
-    filter: blur(10px);
+    transform: scale(0.9);
+    filter: blur(8px);
   }
-  to {
+  32% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
     filter: blur(0);
   }
-}
-
-.puzzle-emblem { animation: puzzle-emblem-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both; }
-
-.puzzle-halo {
-  position: absolute;
-  inset: -0.6rem;
-  border-radius: 999px;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgba(96, 165, 250, 0.85) 70deg,
-    transparent 140deg,
-    rgba(167, 139, 250, 0.75) 230deg,
-    transparent 300deg,
-    rgba(34, 211, 238, 0.8) 360deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
-  animation: puzzle-spin 9s linear infinite;
-}
-
-@keyframes puzzle-burst {
-  0% { opacity: 0; transform: scale(0.35); }
-  25% { opacity: 0.75; }
-  100% { opacity: 0; transform: scale(1.55); }
-}
-
-.puzzle-burst {
-  animation: puzzle-burst 1100ms cubic-bezier(0.16, 1, 0.3, 1) 1180ms both;
-}
-
-@keyframes puzzle-shimmer {
-  0% { transform: translateX(-120%); opacity: 0; }
-  20% { opacity: 0.9; }
-  100% { transform: translateX(120%); opacity: 0; }
-}
-
-.puzzle-wordmark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 0.4em;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.32) 50%, transparent 65%);
-  transform: translateX(-120%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  animation: puzzle-shimmer 1300ms cubic-bezier(0.3, 0, 0.2, 1) 1300ms both;
-}
-
-@keyframes puzzle-rule-in {
-  from {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  to {
+  66% {
     opacity: 1;
-    transform: scaleX(1);
+    transform: scale(1.015);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+    filter: blur(3px);
   }
 }
 
-.puzzle-rule { animation: puzzle-rule-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 1340ms both; }
+.binary-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(150px, 36vmin, 240px);
+  height: auto;
+  translate: -50% -50%;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  user-select: none;
+  animation: binary-logo-reveal 1400ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
 
-@keyframes puzzle-tagline-in {
+@keyframes binary-wordmark-in {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -770,12 +643,14 @@
   }
 }
 
-.puzzle-tagline { animation: puzzle-tagline-in 850ms cubic-bezier(0.16, 1, 0.3, 1) 1480ms both; }
+.binary-wordmark {
+  animation: binary-wordmark-in 620ms cubic-bezier(0.16, 1, 0.3, 1) 1180ms both;
+}
 
-@keyframes puzzle-progress-in {
+@keyframes binary-tagline-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -783,50 +658,20 @@
   }
 }
 
-.puzzle-progress { animation: puzzle-progress-in 750ms cubic-bezier(0.16, 1, 0.3, 1) 1700ms both; }
-
-@keyframes puzzle-dot {
-  0%, 100% { opacity: 0.25; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1); }
-}
-
-.puzzle-dot { animation: puzzle-dot 1.4s ease-in-out infinite; }
-
-@keyframes puzzle-corner-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.puzzle-corner { animation: puzzle-corner-in 1400ms ease-out 500ms both; }
-
-.splash-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  opacity: 0.06;
-  mix-blend-mode: overlay;
+.binary-tagline {
+  animation: binary-tagline-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 1760ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .puzzle-piece,
-  .puzzle-emblem,
-  .puzzle-rule,
-  .puzzle-tagline,
-  .puzzle-progress,
-  .puzzle-corner {
-    animation-delay: 0ms !important;
-  }
-  .puzzle-wordmark::after,
-  .puzzle-burst {
+  .binary-digit,
+  .binary-logo {
     display: none;
   }
-}
-
-.splash-grid {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 72px 72px;
-  -webkit-mask-image: radial-gradient(58% 52% at 50% 50%, #000 0%, transparent 78%);
-  mask-image: radial-gradient(58% 52% at 50% 50%, #000 0%, transparent 78%);
+  .binary-wordmark,
+  .binary-tagline {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* Story viewer progress bar */
