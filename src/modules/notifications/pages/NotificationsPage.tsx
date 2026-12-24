@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '../../../components/layout/AppShell';
 import {
   Avatar,
@@ -12,6 +12,7 @@ import {
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotificationCenter } from '../../../contexts/NotificationCenterContext';
+import { getDailyVerseForDate } from '../../../lib/dailyVerse';
 import { formatAuthError } from '../../../services/authService';
 import {
   fetchNotifications,
@@ -32,6 +33,7 @@ export function NotificationsPage() {
   const { refresh } = useNotificationCenter();
   const navigate = useNavigate();
 
+  const dailyVerse = getDailyVerseForDate();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -115,6 +117,27 @@ export function NotificationsPage() {
         {error && (
           <ErrorBanner title="Notifications notice" message={error} onRetry={loadNotifications} />
         )}
+
+        {/* A fresh reminder every day, independent of the activity feed. */}
+        <Card surface="low" className="flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+              Verse of the day
+            </span>
+            <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary">
+              {dailyVerse.reference}
+            </span>
+          </div>
+          <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-pretty">
+            “{dailyVerse.text}”
+          </p>
+          <Link to={`/learning/reading/${dailyVerse.bookSlug}/${dailyVerse.chapter}`}>
+            <Button variant="secondary" size="sm">
+              <MaterialIcon name="menu_book" size="md" />
+              Read today’s chapter
+            </Button>
+          </Link>
+        </Card>
 
         {loading ? (
           <LoadingSkeleton rows={4} />

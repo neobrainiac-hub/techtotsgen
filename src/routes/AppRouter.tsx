@@ -7,8 +7,10 @@ import {
   useLocation,
   useParams,
 } from 'react-router-dom';
-import { Button } from '../components/ui';
+import { Button, LoadingScreen } from '../components/ui';
 import { FocusedShell } from '../components/layout/FocusedShell';
+import { useAuth } from '../contexts/AuthContext';
+import { readSharedPostId } from '../lib/postLink';
 import { AuthCallbackPage } from '../modules/auth/pages/AuthCallbackPage';
 import { PasswordRecoveryPage } from '../modules/auth/pages/PasswordRecoveryPage';
 import { SignInPage } from '../modules/auth/pages/SignInPage';
@@ -54,7 +56,7 @@ import { SupportPage } from '../modules/support/pages/SupportPage';
 import { WatchHomePage } from '../modules/watch/pages/WatchHomePage';
 import { WatchPlayerPage } from '../modules/watch/pages/WatchPlayerPage';
 import { WatchStudioPage } from '../modules/watch/pages/WatchStudioPage';
-import { GuestOnlyRoute, RequireAuth } from './RouteGuards';
+import { GuestOnlyRoute, RequireAuth, resolveEntryDecision } from './RouteGuards';
 
 /**
  * Sends a legacy flat path to its canonical home under one of the five
@@ -65,6 +67,36 @@ function LegacyRedirect({ pattern }: { pattern: string }) {
   const { search } = useLocation();
   const target = pattern.replace(/:(\w+)/g, (_, key: string) => String(params[key] ?? ''));
   return <Navigate to={`${target}${search}`} replace />;
+}
+
+/**
+ * The app entry. Shared post links arrive here as `/?post=<id>` so the host
+ * serves the app itself, then this forwards to the post's own route.
+ */
+function EntryRedirect() {
+  const { search } = useLocation();
+  const { user, profile, isLoading } = useAuth();
+  const sharedPostId = readSharedPostId(search);
+  if (sharedPostId) {
+    return <Navigate to={`/posts/${encodeURIComponent(sharedPostId)}`} replace />;
+  }
+
+  const decision = resolveEntryDecision({
+    isLoading,
+    hasUser: Boolean(user),
+    profile,
+  });
+
+  if (decision === 'loading') {
+    return <LoadingScreen />;
+  }
+  if (decision === 'redirect-onboarding') {
+    return <Navigate to="/onboarding/profile" replace />;
+  }
+  if (decision === 'redirect-home') {
+    return <Navigate to="/home" replace />;
+  }
+  return <Navigate to="/auth/signin" replace />;
 }
 
 function NotFoundPage() {
@@ -93,7 +125,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         {/* Entry — the sign-in screen is the app's first screen */}
-        <Route path="/" element={<Navigate to="/auth/signin" replace />} />
+        <Route path="/" element={<EntryRedirect />} />
 
         {/* Authentication */}
         <Route

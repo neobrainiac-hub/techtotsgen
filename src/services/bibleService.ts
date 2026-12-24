@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getDailyVerseForDate, type DailyVerse } from '../lib/dailyVerse';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   BibleAudioTrack,
@@ -171,28 +172,28 @@ export const BIBLE_TRANSLATIONS: Array<{
   },
 ];
 
-export const DAILY_VERSE = {
-  bookName: 'Proverbs',
-  bookSlug: 'proverbs',
-  chapter: 3,
-  verseStart: 5,
-  verseEnd: 6,
-  reference: 'Proverbs 3:5–6',
-  translation: 'BSB' as BibleTranslation,
-  text: 'Trust in the LORD with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.',
-  audioUrl: 'https://audio.bible.helloao.org/api/BSB/PRO/3/audio/hays.mp3',
-  audioLabel: 'Berean Audio · Bob Hays',
-};
+function toDailyVerseHighlight(
+  verse: DailyVerse,
+  overrides: { text?: string; audioUrl?: string | null; audioLabel?: string | null } = {},
+): DailyVerseHighlight {
+  return {
+    bookName: verse.bookName,
+    bookSlug: verse.bookSlug,
+    chapter: verse.chapter,
+    verseStart: verse.verseStart,
+    verseEnd: verse.verseEnd,
+    reference: verse.reference,
+    translation: verse.translation,
+    text: overrides.text ?? verse.text,
+    audioUrl: overrides.audioUrl ?? null,
+    audioLabel: overrides.audioLabel ?? null,
+  };
+}
 
-const DAILY_VERSE_SEEDS = [
-  { bookSlug: 'proverbs', chapter: 3, verseStart: 5, verseEnd: 6 },
-  { bookSlug: 'psalms', chapter: 23, verseStart: 1, verseEnd: 3 },
-  { bookSlug: 'john', chapter: 15, verseStart: 5, verseEnd: 5 },
-  { bookSlug: 'philippians', chapter: 4, verseStart: 6, verseEnd: 7 },
-  { bookSlug: 'joshua', chapter: 1, verseStart: 9, verseEnd: 9 },
-  { bookSlug: 'isaiah', chapter: 40, verseStart: 31, verseEnd: 31 },
-  { bookSlug: 'james', chapter: 1, verseStart: 5, verseEnd: 5 },
-];
+/** The verse of the day, available even before (or without) a network call. */
+export const DAILY_VERSE: DailyVerseHighlight = toDailyVerseHighlight(
+  getDailyVerseForDate(),
+);
 
 export interface DailyVerseHighlight {
   bookName: string;
@@ -603,38 +604,26 @@ export async function fetchBibleChapterPassage(
   };
 }
 
-export async function fetchDailyVerseData(): Promise<DailyVerseHighlight> {
-  const dayOfYear = Math.floor(
-    (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000,
-  );
-  const seed = DAILY_VERSE_SEEDS[Math.abs(dayOfYear) % DAILY_VERSE_SEEDS.length];
+export async function fetchDailyVerseData(
+  date: Date = new Date(),
+): Promise<DailyVerseHighlight> {
+  const verse = getDailyVerseForDate(date);
   try {
-    const passage = await fetchBibleChapterPassage(seed.bookSlug, seed.chapter, 'BSB');
+    const passage = await fetchBibleChapterPassage(verse.bookSlug, verse.chapter, 'BSB');
     const selected = passage.verses.filter(
-      (v) => v.verse >= seed.verseStart && v.verse <= seed.verseEnd,
+      (v) => v.verse >= verse.verseStart && v.verse <= verse.verseEnd,
     );
     if (selected.length > 0) {
-      const refSuffix =
-        seed.verseStart === seed.verseEnd
-          ? `${seed.verseStart}`
-          : `${seed.verseStart}–${seed.verseEnd}`;
-      return {
-        bookName: passage.bookName,
-        bookSlug: passage.bookSlug,
-        chapter: passage.chapter,
-        verseStart: seed.verseStart,
-        verseEnd: seed.verseEnd,
-        reference: `${passage.bookName} ${passage.chapter}:${refSuffix}`,
-        translation: passage.translation,
+      return toDailyVerseHighlight(verse, {
         text: selected.map((v) => v.text).join(' '),
         audioUrl: passage.audioTracks[0]?.url ?? null,
         audioLabel: passage.audioTracks[0]?.label ?? null,
-      };
+      });
     }
   } catch {
-    // Fallback to DAILY_VERSE
+    // Offline or API trouble: keep the local verse of the day.
   }
-  return DAILY_VERSE;
+  return toDailyVerseHighlight(verse);
 }
 
 export const PREVIEW_READING_PLANS: BibleReadingPlan[] = [

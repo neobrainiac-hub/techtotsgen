@@ -9,6 +9,7 @@ import {
   Modal,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { buildPostShareUrl } from '../../../lib/postLink';
 import { formatAuthError } from '../../../services/authService';
 import {
   fetchConversationsInbox,
@@ -66,7 +67,7 @@ export function SharePostModal({ open, post, onClose }: SharePostModalProps) {
     );
   }, [conversations, search]);
 
-  const shareUrl = `${window.location.origin}/posts/${post.id}`;
+  const shareUrl = buildPostShareUrl(post.id);
 
   const handleCopy = async () => {
     try {
