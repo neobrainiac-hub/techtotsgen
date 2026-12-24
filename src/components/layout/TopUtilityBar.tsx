@@ -5,7 +5,6 @@ import { useNotificationCenter } from '../../contexts/NotificationCenterContext'
 import {
   Avatar,
   Badge,
-  BrandLogo,
   Button,
   Input,
   MaterialIcon,
@@ -77,12 +76,29 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 md:h-16 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-md px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md">
+    <header className="glass-nav sticky top-0 z-30 h-14 md:h-16 border-b px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md">
       {/* The bar paints no page title: the rail and the bottom bar already name the
           destination, so the space belongs to search and the page action. The title
           stays in the DOM as the page heading for assistive tech only. */}
-      <div className="shrink-0">
-        <BrandLogo to="/home" size="sm" showWordmark={false} />
+      <div className="flex items-center shrink-0">
+        <Button
+          variant="icon"
+          size="sm"
+          onClick={() => navigate('/notifications')}
+          aria-label={
+            unreadNotifications > 0
+              ? `Notifications, ${unreadNotifications} unread`
+              : 'Notifications'
+          }
+          title="Notifications"
+          className="nav-icon relative"
+        >
+          <MaterialIcon name="notifications" size="md" />
+          <UnreadBadge
+            count={unreadNotifications}
+            className="absolute -top-0.5 -right-0.5 pointer-events-none"
+          />
+        </Button>
       </div>
 
       {title && <h1 className="sr-only">{title}</h1>}
@@ -99,7 +115,7 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
       </form>
 
       <div className="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
-        {primaryAction && <div className="shrink-0 min-w-0">{primaryAction}</div>}
+        {primaryAction && <div className="shrink-0 min-w-0 flex items-center">{primaryAction}</div>}
 
         <Button
           variant="icon"
@@ -107,7 +123,7 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
           onClick={() => navigate('/explore/search')}
           aria-label="Search"
           title="Search"
-          className="md:hidden"
+          className="nav-icon md:hidden"
         >
           <MaterialIcon name="search" size="md" />
         </Button>
@@ -125,49 +141,30 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
           </span>
         )}
 
-        <Button
-          variant="icon"
-          size="sm"
-          onClick={() => navigate('/notifications')}
-          aria-label={
-            unreadNotifications > 0
-              ? `Notifications, ${unreadNotifications} unread`
-              : 'Notifications'
-          }
-          title="Notifications"
-          className="relative"
-        >
-          <MaterialIcon name="notifications" size="md" />
-          <UnreadBadge
-            count={unreadNotifications}
-            className="absolute -top-0.5 -right-0.5 pointer-events-none"
-          />
-        </Button>
-
         <div className="hidden sm:inline-flex">
           <PWAInstallButton />
         </div>
         <div className="hidden sm:inline-flex">
-          <ThemeToggle />
+          <ThemeToggle className="nav-icon" />
         </div>
 
-        <div className="relative" ref={accountRef}>
+        <div className="relative flex items-center" ref={accountRef}>
           <button
             type="button"
             onClick={() => setAccountOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={accountOpen}
             aria-label={`Account menu for ${displayName}`}
-            className="inline-flex items-center justify-center rounded-full shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+            className="nav-icon shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
-            <Avatar src={profile?.avatarUrl} name={displayName} size="md" />
+            <Avatar src={profile?.avatarUrl} name={displayName} size="sm" />
           </button>
 
           {accountOpen && (
             <div
               role="menu"
               aria-label="Account menu"
-              className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-lg overflow-hidden"
+              className="glass-pop absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-xl border overflow-hidden"
             >
               <div className="px-3 py-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant">
                 <p className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface truncate">

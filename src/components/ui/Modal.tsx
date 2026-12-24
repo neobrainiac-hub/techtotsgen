@@ -44,7 +44,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full ${maxWidthClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md shadow-lg overflow-hidden my-auto`}
+        className={`glass-pop w-full ${maxWidthClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] rounded-xl border p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md overflow-hidden my-auto`}
       >
         <div className="flex items-center justify-between gap-gutter-sm shrink-0 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
           <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface min-w-0 break-words">

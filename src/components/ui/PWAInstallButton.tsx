@@ -15,11 +15,11 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 text-label-md font-label text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors min-h-[36px] cursor-pointer shadow-xs"
-        title="Install App"
+        className="nav-icon text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer"
+        aria-label="Install app"
+        title="Install app"
       >
-        <MaterialIcon name="download" size="sm" className="text-light-primary dark:text-dark-primary" />
-        <span className="hidden sm:inline">Install app</span>
+        <MaterialIcon name="download" size="md" className="text-light-primary dark:text-dark-primary" />
       </button>
     );
   }
@@ -30,10 +30,11 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container px-2.5 py-1.5 text-label-md font-label text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors min-h-[36px] cursor-pointer"
+          className="nav-icon text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer"
+          aria-label="Install app"
+          title="Install app"
         >
-          <MaterialIcon name="install_mobile" size="sm" />
-          <span className="hidden sm:inline">Install</span>
+          <MaterialIcon name="install_mobile" size="md" />
         </button>
 
         {showIOSGuide && (

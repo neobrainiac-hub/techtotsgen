@@ -68,7 +68,7 @@ export function AppSidebar() {
   return (
     <aside
       aria-label="Primary navigation"
-      className={`hidden lg:flex shrink-0 flex-col h-dvh sticky top-0 self-start border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest transition-[width] duration-200 ease-state-change ${
+      className={`glass-chrome hidden lg:flex shrink-0 flex-col h-dvh sticky top-0 self-start border-r transition-[width] duration-200 ease-state-change ${
         expanded ? 'w-[252px]' : 'w-[76px]'
       }`}
     >
