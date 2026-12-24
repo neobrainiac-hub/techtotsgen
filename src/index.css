@@ -213,6 +213,8 @@
   --animate-float-soft: float-soft 7s ease-in-out infinite;
   --animate-splash-rise: splash-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-splash-progress: splash-progress 2.1s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-splash-breathe: splash-breathe 6.5s ease-in-out infinite;
+  --animate-splash-orbit: splash-orbit 18s linear infinite;
 
   @keyframes aurora-drift {
     from {
@@ -252,6 +254,24 @@
     }
     to {
       transform: scaleX(1);
+    }
+  }
+
+  @keyframes splash-breathe {
+    0%,
+    100% {
+      opacity: 0.4;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+      opacity: 0.85;
+      transform: translate(-50%, -50%) scale(1.14);
+    }
+  }
+
+  @keyframes splash-orbit {
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
     }
   }
 }
@@ -448,6 +468,86 @@
 .splash-ring { animation: splash-ring 2.4s linear infinite; }
 .splash-progress { animation: app-splash-progress 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 .splash-float { animation: splash-float 2.8s ease-in-out infinite; }
+
+/* Splash wordmark — staggered rise, then a slow light wave across the letters */
+@keyframes splash-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) scale(0.92);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes splash-letter-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(147, 197, 253, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(147, 197, 253, 0.6));
+  }
+}
+
+.splash-letter {
+  animation:
+    splash-letter-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    splash-letter-glow 3.6s ease-in-out infinite;
+}
+
+@keyframes splash-rule-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.splash-rule { animation: splash-rule-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both; }
+
+@keyframes splash-tagline-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.splash-tagline { animation: splash-tagline-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 700ms both; }
+
+@keyframes splash-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.splash-fade { animation: splash-fade-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both; }
+
+.splash-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(58% 52% at 50% 50%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(58% 52% at 50% 50%, #000 0%, transparent 78%);
+}
 
 /* Story viewer progress bar */
 @keyframes story-progress-fill {
