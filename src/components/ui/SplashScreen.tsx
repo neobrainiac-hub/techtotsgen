@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingScreen } from './LoadingScreen';
 
-const VISIBLE_MS = 2200;
+const VISIBLE_MS = 2600;
 const FADE_MS = 700;
 
 /**
