@@ -3,10 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { isNetworkError, retryOnNetworkError } from '../lib/network';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   fetchOrCreateUserRecord,
@@ -70,6 +72,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
 
+  // A connection problem is not an error: the loading screen stays up and the
+  // request is retried until it succeeds or the member signs out.
+  const aliveRef = useRef(true);
+  const activeUserIdRef = useRef<string | null>(null);
+
   const loadUserRecords = useCallback(
     async (activeUser: User | null) => {
       if (!activeUser || !isSupabaseConfigured) {
@@ -80,13 +87,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setAuthError(null);
       try {
-        const result = await fetchOrCreateUserRecord(activeUser);
+        const result = await retryOnNetworkError(
+          () => fetchOrCreateUserRecord(activeUser),
+          {
+            isActive: () =>
+              aliveRef.current && activeUserIdRef.current === activeUser.id,
+            onRetry: () => setIsLoading(true),
+          },
+        );
+        if (!aliveRef.current || activeUserIdRef.current !== activeUser.id) return;
         setProfile(result.profile);
         setPreferences(result.preferences);
         if (result.preferences?.theme) {
           setTheme(result.preferences.theme);
         }
+        setIsLoading(false);
       } catch (err) {
+        // A newer session or a sign-out makes this attempt stale.
+        if (!aliveRef.current || activeUserIdRef.current !== activeUser.id) return;
+        if (isNetworkError(err)) {
+          // Stay on the loading screen instead of showing a connection error.
+          setIsLoading(true);
+          return;
+        }
         setProfile(null);
         setPreferences(null);
         setAuthError(formatAuthError(err));
@@ -96,34 +119,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    aliveRef.current = true;
     if (!isSupabaseConfigured || !supabase) {
       setIsLoading(false);
-      return;
+      return () => {
+        aliveRef.current = false;
+      };
     }
 
     const client = supabase;
-    let mounted = true;
 
     void initializeAuthSession({
-      getSession: () => client.auth.getSession(),
+      getSession: () =>
+        retryOnNetworkError(
+          async () => {
+            const result = await client.auth.getSession();
+            // A lost connection resolves as an error object, not a throw.
+            if (result.error && isNetworkError(result.error)) throw result.error;
+            return result;
+          },
+          { isActive: () => aliveRef.current },
+        ),
       loadUserRecords: async (activeUser) => {
-        if (!mounted) return;
+        if (!aliveRef.current) return;
         await loadUserRecords(activeUser);
       },
       onSession: (nextSession) => {
-        if (mounted) setSession(nextSession);
+        if (!aliveRef.current) return;
+        activeUserIdRef.current = nextSession?.user?.id ?? null;
+        setSession(nextSession);
       },
       onAuthError: (message) => {
-        if (mounted) setAuthError(message);
+        if (aliveRef.current) setAuthError(message);
       },
       onFinishLoading: () => {
-        if (mounted) setIsLoading(false);
+        if (aliveRef.current) setIsLoading(false);
       },
     });
 
     const { data: subscription } = client.auth.onAuthStateChange(
       async (event, nextSession) => {
-        if (!mounted) return;
+        if (!aliveRef.current) return;
+        activeUserIdRef.current = nextSession?.user?.id ?? null;
         setSession(nextSession ?? null);
         if (event === 'PASSWORD_RECOVERY') {
           setIsRecoverySession(true);
@@ -133,20 +170,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfile(null);
           setPreferences(null);
           setAuthError(null);
+          setIsLoading(false);
           return;
         }
         // Supabase holds its auth lock while this callback runs, so issuing another
         // Supabase request here can deadlock the sign-in that emitted the event
         // (password and Google sign-in both go through this path).
         setTimeout(() => {
-          if (!mounted) return;
+          if (!aliveRef.current) return;
           void loadUserRecords(nextSession?.user ?? null);
         }, 0);
       },
     );
 
     return () => {
-      mounted = false;
+      aliveRef.current = false;
       subscription.subscription.unsubscribe();
     };
   }, [loadUserRecords]);
@@ -157,11 +195,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await signOutAccount();
+    activeUserIdRef.current = null;
     setSession(null);
     setProfile(null);
     setPreferences(null);
     setIsRecoverySession(false);
     setAuthError(null);
+    setIsLoading(false);
   }, []);
 
   const clearRecoverySession = useCallback(() => {

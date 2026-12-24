@@ -10,6 +10,7 @@ import {
   MaterialIcon,
 } from '../../../components/ui';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isNetworkError } from '../../../lib/network';
 import { formatAuthError } from '../../../services/authService';
 import {
   ALL_BIBLE_BOOKS,
@@ -80,7 +81,8 @@ export function BibleHubPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setErrorMsg(err instanceof Error ? err.message : 'Unable to load Bible library.');
+        // A lost connection keeps the page usable with the offline verse cache.
+        setErrorMsg(isNetworkError(err) ? null : err instanceof Error ? err.message : 'Unable to load Bible library.');
       })
       .finally(() => {
         if (active) setIsLoading(false);

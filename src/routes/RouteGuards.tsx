@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { Button, Card, ErrorBanner, LoadingSkeleton } from '../components/ui';
+import { Button, Card, ErrorBanner, LoadingScreen } from '../components/ui';
 import { FocusedShell } from '../components/layout/FocusedShell';
 import { useAuth } from '../contexts/AuthContext';
 import { isProductionEnvironment } from '../lib/supabase';
@@ -43,10 +43,38 @@ export function resolveRequireAuthDecision(params: {
 
 export type GuestRouteDecision =
   | 'unavailable'
+  | 'loading'
   | 'allow'
   | 'auth-error'
   | 'redirect-onboarding'
   | 'redirect-home';
+
+export type EntryDecision =
+  | 'loading'
+  | 'redirect-signin'
+  | 'redirect-onboarding'
+  | 'redirect-home';
+
+/**
+ * Where the app opens. A member with a saved session goes straight to Home
+ * after the loading screen; only a guest sees sign-in.
+ */
+export function resolveEntryDecision(params: {
+  isLoading: boolean;
+  hasUser: boolean;
+  profile: Pick<UserProfile, 'onboardingCompleted'> | null;
+}): EntryDecision {
+  if (params.isLoading) {
+    return 'loading';
+  }
+  if (!params.hasUser) {
+    return 'redirect-signin';
+  }
+  if (params.profile && !params.profile.onboardingCompleted) {
+    return 'redirect-onboarding';
+  }
+  return 'redirect-home';
+}
 
 export function resolveGuestRouteDecision(params: {
   isConfigured: boolean;
@@ -60,7 +88,10 @@ export function resolveGuestRouteDecision(params: {
   if (!params.isConfigured) {
     return params.isProduction ? 'unavailable' : 'allow';
   }
-  if (params.isLoading || params.isRecoverySession) {
+  if (params.isLoading) {
+    return 'loading';
+  }
+  if (params.isRecoverySession) {
     return 'allow';
   }
   if (!params.hasUser) {
@@ -173,13 +204,7 @@ export function RequireAuth({
   }
 
   if (decision === 'loading') {
-    return (
-      <FocusedShell backTo="/auth/signin" backLabel="Sign in">
-        <div className="max-w-lg w-full mx-auto">
-          <LoadingSkeleton rows={3} />
-        </div>
-      </FocusedShell>
-    );
+    return <LoadingScreen />;
   }
 
   if (decision === 'redirect-signin') {
@@ -230,6 +255,10 @@ export function GuestOnlyRoute({ children }: { children: ReactNode }) {
     authError,
     profile,
   });
+
+  if (decision === 'loading') {
+    return <LoadingScreen />;
+  }
 
   if (decision === 'unavailable') {
     return <AuthUnavailableFallback />;

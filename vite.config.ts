@@ -5,7 +5,7 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
@@ -38,6 +38,8 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          // Adds the daily-verse notification tap handler to the production worker.
+          importScripts: mode === 'production' ? ['notification-sw.js'] : [],
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like

@@ -17,8 +17,19 @@ import {
   applyOptimisticPostUpdate,
   executeWithRollback,
 } from '../../../lib/optimistic';
+import { isNetworkError } from '../../../lib/network';
 import { formatAuthError } from '../../../services/authService';
+import {
+  DAILY_VERSE,
+  fetchDailyVerseData,
+  type DailyVerseHighlight,
+} from '../../../services/bibleService';
 import { fetchCommunitiesDirectory } from '../../../services/communitiesService';
+import {
+  isDailyVerseReminderEnabled,
+  requestDailyVerseReminder,
+  showDailyVerseReminder,
+} from '../../../services/dailyVerseReminder';
 import {
   deletePost,
   fetchHomeFeed,
@@ -54,12 +65,19 @@ export function HomeFeedPage() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [storyGroups, setStoryGroups] = useState<StoryGroup[]>([]);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  const [dailyVerse, setDailyVerse] = useState<DailyVerseHighlight>(DAILY_VERSE);
+  const [reminderEnabled, setReminderEnabled] = useState(() =>
+    isDailyVerseReminderEnabled(),
+  );
+  const [reminderNote, setReminderNote] = useState('');
+  const [waitingForConnection, setWaitingForConnection] = useState(false);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
     setError(null);
+    let connectionIssue = false;
     try {
-      const [feedRes, commsRes, trendingRes, storiesRes] = await Promise.all([
+      const [feedRes, commsRes, trendingRes, storiesRes, verseRes] = await Promise.all([
         fetchHomeFeed({
           filter,
           viewerId: user?.id ?? null,
@@ -68,17 +86,57 @@ export function HomeFeedPage() {
         fetchCommunitiesDirectory(user?.id ?? null),
         fetchTrendingTopics(),
         fetchStoryGroups().catch(() => [] as StoryGroup[]),
+        fetchDailyVerseData(),
       ]);
       setPosts(feedRes.posts);
       setCommunities(commsRes.communities);
       setTrending(trendingRes);
       setStoryGroups(storiesRes);
+      setDailyVerse(verseRes);
     } catch (err) {
-      setError(formatAuthError(err));
+      if (isNetworkError(err)) {
+        // No connection: wait on the loading state instead of showing an error.
+        connectionIssue = true;
+        setError(null);
+      } else {
+        setError(formatAuthError(err));
+      }
     } finally {
-      setLoading(false);
+      setWaitingForConnection(connectionIssue);
+      setLoading(connectionIssue);
     }
   }, [activeTag, filter, user?.id]);
+
+  useEffect(() => {
+    if (!waitingForConnection) return;
+    const retry = () => {
+      void loadFeed();
+    };
+    const timer = window.setInterval(retry, 10000);
+    window.addEventListener('online', retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', retry);
+    };
+  }, [loadFeed, waitingForConnection]);
+
+  const handleEnableReminder = async () => {
+    const permission = await requestDailyVerseReminder();
+    const enabled = permission === 'granted';
+    setReminderEnabled(enabled);
+    if (enabled) {
+      setReminderNote('Daily verse reminder is on.');
+      void showDailyVerseReminder();
+      return;
+    }
+    setReminderNote(
+      permission === 'denied'
+        ? 'Notifications are blocked in your browser settings.'
+        : permission === 'unsupported'
+          ? 'This browser cannot show notifications.'
+          : 'Daily verse reminder was not enabled.',
+    );
+  };
 
   useEffect(() => {
     void loadFeed();
@@ -201,25 +259,60 @@ export function HomeFeedPage() {
     >
       <div className="flex flex-col gap-gutter-lg min-w-0">
         {/* Daily Verse compact banner (mobile) */}
-        <div className="flex lg:hidden flex-col gap-gutter-sm">
-          <Link
-            to="/learning/reading"
-            className="p-gutter-md rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm shadow-xs"
-          >
-            <div className="min-w-0">
-              <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary block">
-                Daily Verse · Proverbs 3:5
-              </span>
-              <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate block">
-                Trust in the Lord with all your heart...
-              </span>
-            </div>
-            <MaterialIcon
-              name="chevron_right"
-              size="lg"
-              className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
-            />
-          </Link>
+        <div className="flex lg:hidden flex-col gap-gutter-xs">
+          <div className="p-gutter-md rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-sm shadow-xs">
+            <Link
+              to={`/learning/reading/${dailyVerse.bookSlug}/${dailyVerse.chapter}`}
+              className="min-w-0 flex-1 flex items-center justify-between gap-gutter-sm"
+            >
+              <div className="min-w-0">
+                <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary block">
+                  Daily Verse · {dailyVerse.reference}
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate block">
+                  {dailyVerse.text}
+                </span>
+              </div>
+              <MaterialIcon
+                name="chevron_right"
+                size="lg"
+                className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+              />
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleEnableReminder()}
+              aria-label={
+                reminderEnabled
+                  ? 'Daily verse reminder is on'
+                  : 'Enable daily verse reminder'
+              }
+              title={
+                reminderEnabled
+                  ? 'Daily verse reminder is on'
+                  : 'Get a daily reminder to read your verse'
+              }
+              aria-pressed={reminderEnabled}
+              className={`shrink-0 min-h-[40px] min-w-[40px] rounded-lg border flex items-center justify-center ${
+                reminderEnabled
+                  ? 'border-light-primary/40 dark:border-dark-primary/40 text-light-primary dark:text-dark-primary'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+              }`}
+            >
+              <MaterialIcon
+                name={reminderEnabled ? 'notifications_active' : 'notifications_none'}
+                size="md"
+              />
+            </button>
+          </div>
+          {reminderNote && (
+            <span
+              role="status"
+              className="px-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              {reminderNote}
+            </span>
+          )}
         </div>
 
         {/* Stories: photo/video uploads that expire 24 hours after posting */}

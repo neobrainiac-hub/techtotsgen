@@ -2,6 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
+import { DailyVerseReminder } from './components/DailyVerseReminder';
 import { SplashScreen } from './components/ui/SplashScreen';
 import { AuthProvider } from './contexts/AuthContext';
 import { NotificationCenterProvider } from './contexts/NotificationCenterContext';
@@ -13,6 +14,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <NotificationCenterProvider>
+          <DailyVerseReminder />
           <SplashScreen />
           <AppRouter />
         </NotificationCenterProvider>

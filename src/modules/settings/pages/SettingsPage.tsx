@@ -21,6 +21,12 @@ import {
   updateAccountPassword,
 } from '../../../services/authService';
 import {
+  disableDailyVerseReminder,
+  isDailyVerseReminderEnabled,
+  requestDailyVerseReminder,
+  showDailyVerseReminder,
+} from '../../../services/dailyVerseReminder';
+import {
   fetchBlockedAccounts,
   unblockAccount,
   updateUserPreferences,
@@ -105,6 +111,32 @@ export function SettingsPage() {
     live: preferences?.notificationSettings.live ?? true,
     digest: preferences?.notificationSettings.digest ?? false,
   });
+  const [dailyVerseReminder, setDailyVerseReminder] = useState(() =>
+    isDailyVerseReminderEnabled(),
+  );
+  const [dailyVerseReminderStatus, setDailyVerseReminderStatus] = useState('');
+
+  const handleToggleDailyVerseReminder = async (next: boolean) => {
+    if (!next) {
+      disableDailyVerseReminder();
+      setDailyVerseReminder(false);
+      setDailyVerseReminderStatus('Daily verse reminder turned off.');
+      return;
+    }
+    const permission = await requestDailyVerseReminder();
+    const enabled = permission === 'granted';
+    setDailyVerseReminder(enabled);
+    if (enabled) {
+      setDailyVerseReminderStatus('You will get a verse reminder each day.');
+      void showDailyVerseReminder();
+      return;
+    }
+    setDailyVerseReminderStatus(
+      permission === 'denied'
+        ? 'Notifications are blocked in your browser settings.'
+        : 'Daily verse reminders are not available in this browser.',
+    );
+  };
 
   // Security password form
   const [newPassword, setNewPassword] = useState('');
@@ -664,7 +696,23 @@ export function SettingsPage() {
                   }}
                 />
               ))}
+              <ToggleRow
+                label="Daily Bible verse reminder"
+                description="A notification each day with a new verse of the day to read."
+                checked={dailyVerseReminder}
+                onChange={(next) => {
+                  void handleToggleDailyVerseReminder(next);
+                }}
+              />
             </div>
+            {dailyVerseReminderStatus && (
+              <p
+                role="status"
+                className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                {dailyVerseReminderStatus}
+              </p>
+            )}
           </Card>
         )}
       </div>

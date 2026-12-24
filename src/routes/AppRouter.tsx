@@ -7,8 +7,9 @@ import {
   useLocation,
   useParams,
 } from 'react-router-dom';
-import { Button } from '../components/ui';
+import { Button, LoadingScreen } from '../components/ui';
 import { FocusedShell } from '../components/layout/FocusedShell';
+import { useAuth } from '../contexts/AuthContext';
 import { readSharedPostId } from '../lib/postLink';
 import { AuthCallbackPage } from '../modules/auth/pages/AuthCallbackPage';
 import { PasswordRecoveryPage } from '../modules/auth/pages/PasswordRecoveryPage';
@@ -55,7 +56,7 @@ import { SupportPage } from '../modules/support/pages/SupportPage';
 import { WatchHomePage } from '../modules/watch/pages/WatchHomePage';
 import { WatchPlayerPage } from '../modules/watch/pages/WatchPlayerPage';
 import { WatchStudioPage } from '../modules/watch/pages/WatchStudioPage';
-import { GuestOnlyRoute, RequireAuth } from './RouteGuards';
+import { GuestOnlyRoute, RequireAuth, resolveEntryDecision } from './RouteGuards';
 
 /**
  * Sends a legacy flat path to its canonical home under one of the five
@@ -74,9 +75,26 @@ function LegacyRedirect({ pattern }: { pattern: string }) {
  */
 function EntryRedirect() {
   const { search } = useLocation();
+  const { user, profile, isLoading } = useAuth();
   const sharedPostId = readSharedPostId(search);
   if (sharedPostId) {
     return <Navigate to={`/posts/${encodeURIComponent(sharedPostId)}`} replace />;
+  }
+
+  const decision = resolveEntryDecision({
+    isLoading,
+    hasUser: Boolean(user),
+    profile,
+  });
+
+  if (decision === 'loading') {
+    return <LoadingScreen />;
+  }
+  if (decision === 'redirect-onboarding') {
+    return <Navigate to="/onboarding/profile" replace />;
+  }
+  if (decision === 'redirect-home') {
+    return <Navigate to="/home" replace />;
   }
   return <Navigate to="/auth/signin" replace />;
 }
