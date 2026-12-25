@@ -176,7 +176,7 @@ function DecodingWordmark() {
   return (
     <h1
       aria-label={WORDMARK}
-      className={`binary-wordmark font-display text-[clamp(1.9rem,8vw,3.4rem)] font-bold leading-none tracking-tight text-neutral-900 ${
+      className={`binary-wordmark font-display text-[clamp(1.9rem,8vw,3.4rem)] font-bold leading-none tracking-tight text-white ${
         settled ? 'is-settled' : ''
       }`}
     >
@@ -198,7 +198,7 @@ function DecodingWordmark() {
 }
 
 /**
- * The app's loading screen: a clean white canvas where binary digits stream
+ * The app's loading screen: a dark canvas where binary digits stream
  * inward, ripple outward, and resolve into the TechTotsGen wordmark with its
  * tagline. Purely presentational and stays up until the caller removes it.
  */
@@ -215,7 +215,7 @@ export function LoadingScreen({
       aria-label={label}
       aria-live="polite"
       data-testid="app-loading-screen"
-      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-white ${className}`}
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#0a0b10] ${className}`}
     >
       <div aria-hidden="true" className="binary-core" />
 
@@ -224,7 +224,7 @@ export function LoadingScreen({
 
       <div className="relative z-10 flex flex-col items-center px-6 text-center">
         <DecodingWordmark />
-        <p className="binary-tagline mt-4 max-w-xs font-body text-[0.68rem] font-medium uppercase tracking-[0.32em] text-neutral-500 sm:text-[0.76rem]">
+        <p className="binary-tagline mt-4 max-w-xs font-body text-[0.68rem] font-medium uppercase tracking-[0.32em] text-neutral-400 sm:text-[0.76rem]">
           Sparking Curiosity, Building the Future.
         </p>
       </div>
