@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingScreen } from './LoadingScreen';
 
-const VISIBLE_MS = 3000;
-const FADE_MS = 700;
+const VISIBLE_MS = 4300;
+const FADE_MS = 900;
 
 /**
  * Immersive app launch screen. Shows once per document load, for at least a
@@ -47,7 +47,7 @@ export function SplashScreen() {
 
   return (
     <div
-      className={`fixed inset-0 z-[100] transform-gpu transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`fixed inset-0 z-[100] transform-gpu transition-[opacity,transform] duration-900 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         phase === 'leaving'
           ? 'pointer-events-none scale-[1.04] opacity-0'
           : 'scale-100 opacity-100'
