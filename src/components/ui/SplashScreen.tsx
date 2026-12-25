@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingScreen } from './LoadingScreen';
 
-const VISIBLE_MS = 3000;
-const FADE_MS = 700;
+const VISIBLE_MS = 4300;
+const FADE_MS = 1250;
 
 /**
  * Immersive app launch screen. Shows once per document load, for at least a
@@ -46,14 +46,28 @@ export function SplashScreen() {
   if (phase === 'done') return null;
 
   return (
-    <div
-      className={`fixed inset-0 z-[100] transform-gpu transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        phase === 'leaving'
-          ? 'pointer-events-none scale-[1.04] opacity-0'
-          : 'scale-100 opacity-100'
-      }`}
-    >
-      <LoadingScreen />
+    <div className="fixed inset-0 z-[100] overflow-hidden">
+      {/* Curtain panels that part on exit, matching the app dark surface */}
+      <div
+        aria-hidden="true"
+        className={`curtain-panel curtain-panel--left ${
+          phase === 'leaving' ? 'is-open' : ''
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`curtain-panel curtain-panel--right ${
+          phase === 'leaving' ? 'is-open' : ''
+        }`}
+      />
+
+      <div
+        className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+          phase === 'leaving' ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
+        <LoadingScreen />
+      </div>
     </div>
   );
 }

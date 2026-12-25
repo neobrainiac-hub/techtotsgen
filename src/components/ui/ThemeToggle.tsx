@@ -4,16 +4,21 @@ import { MaterialIcon } from './MaterialIcon';
 
 interface ThemeToggleProps {
   showLabel?: boolean;
+  prominent?: boolean;
   className?: string;
 }
 
-export function ThemeToggle({ showLabel = false, className = '' }: ThemeToggleProps) {
+export function ThemeToggle({
+  showLabel = false,
+  prominent = false,
+  className = '',
+}: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 
   return (
     <Button
-      variant={showLabel ? 'secondary' : 'icon'}
+      variant={showLabel || prominent ? 'secondary' : 'icon'}
       size="sm"
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
