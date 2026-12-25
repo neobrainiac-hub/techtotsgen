@@ -128,7 +128,7 @@ export function OnboardingIdentityPage() {
 
   return (
     <OnboardingShell step={2}>
-      <div className="w-full max-w-2xl p-gutter-md sm:p-gutter-xl rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+      <div className="glass-panel w-full max-w-2xl p-gutter-md sm:p-gutter-xl rounded-3xl flex flex-col gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-md">Choose your handle &amp; photo</h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -137,7 +137,7 @@ export function OnboardingIdentityPage() {
         </div>
 
         {/* Profile Photo Upload & Preset Picker */}
-        <div className="p-gutter-md sm:p-gutter-lg rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg">
+        <div className="glass-control p-gutter-md sm:p-gutter-lg rounded-2xl flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg">
           <Avatar
             src={avatarUrl}
             name={displayNameForAvatar}

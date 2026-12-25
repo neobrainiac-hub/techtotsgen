@@ -11,15 +11,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container hover:bg-light-primary-container dark:hover:brightness-110 border border-transparent shadow-xs active:scale-[0.99]',
+    'bg-gradient-to-br from-blue-600 to-indigo-600 dark:from-blue-500 dark:to-indigo-500 text-white hover:brightness-110 border border-white/20 shadow-[0_10px_24px_-12px_rgba(37,99,235,0.7),inset_0_1px_0_rgba(255,255,255,0.3)] active:scale-[0.985]',
   secondary:
-    'bg-light-surface dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high hover:border-light-outline dark:hover:border-dark-outline shadow-xs',
+    'glass-control text-light-on-surface dark:text-dark-on-surface hover:bg-white/70 dark:hover:bg-white/12 hover:border-white/85 dark:hover:border-white/22 active:scale-[0.985]',
   ghost:
-    'bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface border border-transparent',
+    'bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-white/40 dark:hover:bg-white/8 hover:text-light-on-surface dark:hover:text-dark-on-surface border border-transparent',
   danger:
-    'bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/30 hover:opacity-90',
+    'bg-light-error-container/80 dark:bg-dark-error-container/70 backdrop-blur-md text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/30 hover:opacity-90',
   icon:
-    'bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant border border-transparent hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface',
+    'bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant border border-transparent hover:bg-white/45 dark:hover:bg-white/10 hover:text-light-on-surface dark:hover:text-dark-on-surface',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

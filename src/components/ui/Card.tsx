@@ -33,9 +33,9 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/60 ${SURFACE_CLASSES[surface]} ${PADDING_CLASSES[padding]} ${
+      className={`rounded-2xl border border-white/65 dark:border-white/11 ${SURFACE_CLASSES[surface]} ${PADDING_CLASSES[padding]} ${
         interactive
-          ? 'transition-all duration-state-change ease-state-change hover:border-light-outline dark:hover:border-dark-outline hover:shadow-sm'
+          ? 'transition-all duration-150 ease-state-change hover:border-white/90 dark:hover:border-white/22 hover:shadow-[0_22px_48px_-26px_rgba(15,23,42,0.34),inset_0_1px_0_rgba(255,255,255,0.9)] dark:hover:shadow-[0_24px_54px_-28px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.16)]'
           : ''
       } ${className}`}
       {...props}

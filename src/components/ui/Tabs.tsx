@@ -27,7 +27,7 @@ export function Tabs({
     return (
       <div
         role="tablist"
-        className={`${usesGrid ? '' : 'inline-flex flex-wrap '}max-w-full items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant ${className}`}
+        className={`${usesGrid ? '' : 'inline-flex flex-wrap '}max-w-full items-center gap-1 p-1 rounded-xl bg-white/40 dark:bg-white/6 backdrop-blur-xl border border-white/60 dark:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${className}`}
       >
         {items.map((item) => {
           const isActive = item.id === activeId;
@@ -38,10 +38,10 @@ export function Tabs({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChange(item.id)}
-              className={`inline-flex items-center justify-center gap-1.5 min-w-0 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-md font-label text-label-sm sm:text-label-md whitespace-nowrap shrink-0 cursor-pointer transition-all duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+              className={`inline-flex items-center justify-center gap-1.5 min-w-0 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg font-label text-label-sm sm:text-label-md whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
                 isActive
-                  ? 'bg-light-surface dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-white/85 dark:bg-white/16 text-light-on-surface dark:text-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.4),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-white/35 dark:hover:bg-white/6'
               }`}
             >
               {item.icon && <MaterialIcon name={item.icon} size="sm" className="shrink-0" />}

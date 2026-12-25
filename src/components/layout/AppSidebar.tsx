@@ -57,23 +57,23 @@ export function AppSidebar() {
   };
 
   const destinationClasses = (isActive: boolean) =>
-    `group/dest relative flex items-center gap-3 min-h-[44px] rounded-lg font-label text-label-lg transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 ${
+    `group/dest relative flex items-center gap-3 min-h-[44px] rounded-xl font-label text-label-lg transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 ${
       expanded ? 'px-3' : 'px-0 justify-center'
     } ${
       isActive
-        ? 'bg-light-secondary-container dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary font-semibold'
-        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
+        ? 'bg-white/55 dark:bg-white/12 text-light-primary dark:text-dark-primary font-semibold border border-white/65 dark:border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_8px_20px_-14px_rgba(37,99,235,0.38)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_22px_-14px_rgba(0,0,0,0.7)]'
+        : 'border border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-white/38 dark:hover:bg-white/7 hover:text-light-on-surface dark:hover:text-dark-on-surface'
     }`;
 
   return (
     <aside
       aria-label="Primary navigation"
-      className={`glass-chrome hidden lg:flex shrink-0 flex-col h-dvh sticky top-0 self-start border-r transition-[width] duration-200 ease-state-change ${
+      className={`glass-chrome hidden lg:flex shrink-0 flex-col h-dvh sticky top-0 self-start border-r border-white/55 dark:border-white/10 transition-[width] duration-200 ease-state-change z-20 ${
         expanded ? 'w-[252px]' : 'w-[76px]'
       }`}
     >
       <div
-        className={`flex items-center h-16 shrink-0 border-b border-light-outline-variant dark:border-dark-outline-variant ${
+        className={`flex items-center h-16 shrink-0 border-b border-white/45 dark:border-white/8 ${
           expanded ? 'px-4 justify-between gap-2' : 'justify-center'
         }`}
       >
@@ -84,14 +84,14 @@ export function AppSidebar() {
             onClick={() => setExpanded(false)}
             aria-label="Collapse navigation"
             aria-expanded={true}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container cursor-pointer transition-colors"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-white/45 dark:hover:bg-white/10 cursor-pointer transition-colors"
           >
             <MaterialIcon name="chevron_left" size="md" />
           </button>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto overflow-x-visible px-2.5 py-gutter-md flex flex-col gap-1">
+      <nav className="flex-1 overflow-y-auto overflow-x-visible px-2.5 py-gutter-md flex flex-col gap-1.5">
         {NAV_DESTINATIONS.map((destination) => {
           const isActive = activeDestination === destination.id;
           const showSections = expanded && isActive && destination.sections.length > 0;
@@ -104,12 +104,6 @@ export function AppSidebar() {
                 className={destinationClasses(isActive)}
                 aria-current={isActive ? 'page' : undefined}
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-light-primary dark:bg-dark-primary"
-                  />
-                )}
                 <span className="relative inline-flex shrink-0">
                   <MaterialIcon name={destination.icon} filled={isActive} size="lg" />
                   {destination.tracksUnreadMessages && !expanded && (
@@ -123,7 +117,7 @@ export function AppSidebar() {
                 {expanded ? (
                   <span className="flex-1 min-w-0 truncate">{destination.label}</span>
                 ) : (
-                  <span className="pointer-events-none absolute left-[62px] z-40 whitespace-nowrap rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-inverse-surface dark:bg-dark-surface-container-high px-2 py-1 font-label text-label-md text-light-inverse-on-surface dark:text-dark-on-surface opacity-0 shadow-md transition-opacity group-hover/dest:opacity-100">
+                  <span className="glass-pop pointer-events-none absolute left-[62px] z-40 whitespace-nowrap rounded-lg border px-2.5 py-1 font-label text-label-md text-light-on-surface dark:text-dark-on-surface opacity-0 transition-opacity group-hover/dest:opacity-100">
                     {destination.label}
                   </span>
                 )}

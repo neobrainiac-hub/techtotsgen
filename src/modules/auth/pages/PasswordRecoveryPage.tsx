@@ -106,7 +106,7 @@ export function PasswordRecoveryPage() {
 
   return (
     <AuthShell backTo="/auth/signin" backLabel="Return to sign in">
-      <div className="w-full max-w-md p-gutter-md sm:p-gutter-xl rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-low shadow-md flex flex-col gap-gutter-lg">
+      <div className="glass-panel w-full max-w-md p-gutter-md sm:p-gutter-xl rounded-[28px] flex flex-col gap-gutter-lg">
         <Tabs
           variant="segmented"
           activeId={step}

@@ -82,7 +82,7 @@ export function OnboardingPreferencesPage() {
 
   return (
     <OnboardingShell step={3}>
-      <div className="w-full max-w-3xl p-gutter-md sm:p-gutter-xl rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-lg sm:gap-gutter-xl">
+      <div className="glass-panel w-full max-w-3xl p-gutter-md sm:p-gutter-xl rounded-3xl flex flex-col gap-gutter-lg sm:gap-gutter-xl">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-md">Personalize your curiosity</h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">

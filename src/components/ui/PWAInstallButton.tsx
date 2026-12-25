@@ -38,8 +38,8 @@ export const PWAInstallButton: React.FC = () => {
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-[2px] p-4">
-            <div className="w-full max-w-sm rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 shadow-lg">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 dark:bg-black/55 backdrop-blur-md p-4">
+            <div className="glass-pop w-full max-w-sm rounded-2xl border p-6">
               <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Install on iPhone or iPad
               </h3>

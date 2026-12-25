@@ -8,7 +8,7 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-24 rounded-xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant animate-pulse"
+          className="h-24 rounded-2xl glass-card animate-pulse"
         />
       ))}
     </div>
@@ -25,7 +25,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <Card surface="low" className="flex flex-col items-center text-center gap-gutter-md py-section">
-      <div className="w-12 h-12 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
+      <div className="w-12 h-12 rounded-2xl glass-control flex items-center justify-center text-light-primary dark:text-dark-primary">
         <MaterialIcon name={icon} size="xl" />
       </div>
       <div className="flex flex-col gap-1.5 max-w-md">
@@ -53,7 +53,7 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="p-gutter-md rounded-xl bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/25 dark:border-dark-error/30 flex flex-wrap items-start justify-between gap-gutter-sm"
+      className="p-gutter-md rounded-2xl backdrop-blur-xl bg-light-error-container/80 dark:bg-dark-error-container/70 text-light-on-error-container dark:text-dark-on-error-container border border-light-error/25 dark:border-dark-error/30 flex flex-wrap items-start justify-between gap-gutter-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
     >
       <div className="flex items-start gap-gutter-sm min-w-0 flex-1">
         <MaterialIcon name="error" size="md" className="mt-0.5 shrink-0" />
@@ -66,7 +66,7 @@ export function ErrorBanner({
         <button
           type="button"
           onClick={onRetry}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg border border-current/25 font-label text-label-md hover:opacity-80 shrink-0 cursor-pointer"
+          className="px-3 py-1.5 min-h-[36px] rounded-xl border border-current/25 font-label text-label-md hover:opacity-80 shrink-0 cursor-pointer"
         >
           Retry
         </button>
@@ -85,7 +85,7 @@ export function SuccessBanner({
   return (
     <div
       role="status"
-      className="p-gutter-md rounded-xl bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border border-light-success/25 dark:border-dark-success/30 flex items-start gap-gutter-sm"
+      className="p-gutter-md rounded-2xl backdrop-blur-xl bg-light-success-container/80 dark:bg-dark-success-container/70 text-light-on-success-container dark:text-dark-on-success-container border border-light-success/25 dark:border-dark-success/30 flex items-start gap-gutter-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
     >
       <MaterialIcon name="check_circle" size="md" className="mt-0.5 shrink-0" />
       <div className="flex flex-col gap-0.5">

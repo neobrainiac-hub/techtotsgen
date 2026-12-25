@@ -35,7 +35,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-gutter-lg bg-slate-950/50 backdrop-blur-[2px] overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-gutter-lg bg-slate-950/40 dark:bg-black/55 backdrop-blur-md overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -44,9 +44,9 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`glass-pop w-full ${maxWidthClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] rounded-xl border p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md overflow-hidden my-auto`}
+        className={`glass-pop w-full ${maxWidthClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] rounded-2xl border p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md overflow-hidden my-auto`}
       >
-        <div className="flex items-center justify-between gap-gutter-sm shrink-0 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="flex items-center justify-between gap-gutter-sm shrink-0 pb-3 border-b border-white/50 dark:border-white/10">
           <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface min-w-0 break-words">
             {title}
           </h2>

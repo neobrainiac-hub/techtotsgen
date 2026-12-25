@@ -76,7 +76,7 @@ export function OnboardingProfilePage() {
     <OnboardingShell step={1}>
       <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         {/* Left Introduction & Safeguard Promise */}
-        <section className="lg:col-span-5 flex flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+        <section className="glass-panel lg:col-span-5 flex flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg rounded-3xl">
           <div className="flex flex-col gap-gutter-sm">
             <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
               Welcome aboard
@@ -122,7 +122,7 @@ export function OnboardingProfilePage() {
         </section>
 
         {/* Right Personal Info & DOB Form */}
-        <section className="lg:col-span-7 p-gutter-md sm:p-gutter-xl rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+        <section className="glass-panel lg:col-span-7 p-gutter-md sm:p-gutter-xl rounded-3xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-title text-title-lg">Personal information</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

@@ -54,7 +54,7 @@ export function StoryStrip({ viewerId, groups, onCreate }: StoryStripProps) {
           onClick={onCreate}
           className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded"
         >
-          <div className="w-14 h-14 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-dashed border-light-primary dark:border-dark-primary flex items-center justify-center text-light-primary dark:text-dark-primary">
+          <div className="glass-control w-14 h-14 rounded-full border border-dashed border-light-primary/70 dark:border-dark-primary/70 flex items-center justify-center text-light-primary dark:text-dark-primary transition-transform hover:scale-105">
             <MaterialIcon name="add" size="lg" />
           </div>
           <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">

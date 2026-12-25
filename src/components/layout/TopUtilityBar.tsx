@@ -76,7 +76,7 @@ export function TopUtilityBar({ title, primaryAction }: TopUtilityBarProps) {
   };
 
   return (
-    <header className="glass-nav sticky top-0 z-30 h-14 md:h-16 border-b px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md">
+    <header className="glass-nav sticky top-0 z-30 h-14 md:h-16 border-b border-white/50 dark:border-white/10 px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md">
       {/* The bar paints no page title: the rail and the bottom bar already name the
           destination, so the space belongs to search and the page action. The title
           stays in the DOM as the page heading for assistive tech only. */}

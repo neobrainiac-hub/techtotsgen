@@ -112,7 +112,7 @@ export function OnboardingConnectPage() {
   if (completed) {
     return (
       <OnboardingShell step={4}>
-        <div className="w-full max-w-md p-gutter-md sm:p-gutter-xl rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col items-start gap-gutter-md">
+        <div className="glass-panel w-full max-w-md p-gutter-md sm:p-gutter-xl rounded-3xl flex flex-col items-start gap-gutter-md">
           <div className="w-12 h-12 rounded-lg bg-light-success-container dark:bg-dark-success-container flex items-center justify-center text-light-on-success-container dark:text-dark-on-success-container">
             <MaterialIcon name="celebration" size="xl" />
           </div>
@@ -133,7 +133,7 @@ export function OnboardingConnectPage() {
     <OnboardingShell step={4}>
       <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
         {/* Suggested Creators & Mentors */}
-        <section className="lg:col-span-6 p-gutter-md sm:p-gutter-lg rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-md">
+        <section className="glass-panel lg:col-span-6 p-gutter-md sm:p-gutter-lg rounded-3xl flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-0.5">
             <h1 className="font-title text-title-lg">Suggested creators &amp; mentors</h1>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -180,7 +180,7 @@ export function OnboardingConnectPage() {
         </section>
 
         {/* Suggested Communities & Notification Preferences */}
-        <section className="lg:col-span-6 p-gutter-md sm:p-gutter-lg rounded-2xl bg-light-surface dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-md">
+        <section className="glass-panel lg:col-span-6 p-gutter-md sm:p-gutter-lg rounded-3xl flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-0.5">
             <h2 className="font-title text-title-lg">Communities &amp; notifications</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

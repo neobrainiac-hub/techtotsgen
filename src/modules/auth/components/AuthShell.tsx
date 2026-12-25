@@ -45,7 +45,7 @@ export function AuthShell({
 
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-10 gap-gutter-md">
         {!isSupabaseConfigured && (
-          <div className="w-full max-w-xl p-gutter-sm px-gutter-md rounded-2xl border border-light-warning/25 dark:border-dark-warning/30 bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container flex items-start gap-gutter-sm">
+          <div className="glass-chip w-full max-w-xl p-gutter-sm px-gutter-md rounded-2xl border border-amber-500/25 dark:border-amber-400/25 bg-amber-50/70 dark:bg-amber-950/35 text-light-on-warning-container dark:text-amber-200 flex items-start gap-gutter-sm">
             <MaterialIcon name="info" size="md" className="mt-0.5 shrink-0" />
             <p className="font-body text-body-sm">
               Supabase environment credentials (<code className="font-mono text-mono-sm">VITE_SUPABASE_URL</code> and{' '}

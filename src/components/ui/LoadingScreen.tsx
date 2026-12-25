@@ -1,206 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-
-interface DigitParticle {
-  id: number;
-  char: '0' | '1';
-  x: number;
-  y: number;
-  size: number;
-  delay: number;
-  dur: number;
-  peak: number;
-  spread: number;
-}
+const LOGO_SRC = '/assets/aistudio/ChatGPT_Image_Dec_24__2026__09_24_57_PM_79878e55.webp';
 
 /**
- * Deterministic scatter of binary digits around the centre of the screen.
- * Coordinates are in vmin so the animation scales with the viewport.
- */
-function createParticles({
-  count,
-  seed,
-  minRadius,
-  maxRadius,
-  delayBase,
-  delayJitter,
-  dur,
-  spread,
-  peak,
-}: {
-  count: number;
-  seed: number;
-  minRadius: number;
-  maxRadius: number;
-  delayBase: number;
-  delayJitter: number;
-  dur: number;
-  spread: number;
-  peak: number;
-}): DigitParticle[] {
-  let state = seed;
-  const rand = () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-
-  return Array.from({ length: count }, (_, index) => {
-    const angle = rand() * Math.PI * 2;
-    const radius = minRadius + rand() * (maxRadius - minRadius);
-    const round = (value: number) => Math.round(value * 100) / 100;
-    return {
-      id: index,
-      char: rand() > 0.5 ? '1' : '0',
-      x: round(Math.cos(angle) * radius),
-      y: round(Math.sin(angle) * radius),
-      size: round(0.6 + rand() * 0.6),
-      delay: Math.round(delayBase + rand() * delayJitter),
-      dur,
-      peak: round(peak * (0.55 + rand() * 0.6)),
-      spread,
-    };
-  });
-}
-
-// Inward stream: digits drift in from the edges and dissolve near the centre.
-const INWARD_DIGITS = createParticles({
-  count: 36,
-  seed: 7,
-  minRadius: 5,
-  maxRadius: 24,
-  delayBase: 0,
-  delayJitter: 650,
-  dur: 2300,
-  spread: 0.55,
-  peak: 0.5,
-});
-
-// Outward ripple: digits emerge from the centre and spread into quiet dust.
-const OUTWARD_DIGITS = createParticles({
-  count: 30,
-  seed: 23,
-  minRadius: 9,
-  maxRadius: 25,
-  delayBase: 1500,
-  delayJitter: 420,
-  dur: 2000,
-  spread: 1.85,
-  peak: 0.42,
-});
-
-function DigitLayer({
-  particles,
-  variant,
-}: {
-  particles: DigitParticle[];
-  variant: 'in' | 'out';
-}) {
-  return (
-    <div aria-hidden="true" className="absolute inset-0">
-      {particles.map((particle) => (
-        <span
-          key={particle.id}
-          className={`binary-digit binary-digit--${variant}`}
-          style={
-            {
-              '--x': `${particle.x}vmin`,
-              '--y': `${particle.y}vmin`,
-              '--spread': particle.spread,
-              '--delay': `${particle.delay}ms`,
-              '--dur': `${particle.dur}ms`,
-              '--peak': particle.peak,
-              fontSize: `${particle.size}rem`,
-            } as CSSProperties
-          }
-        >
-          {particle.char}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-const WORDMARK = 'TechTotsGen';
-const DECODE_START_MS = 1750;
-const DECODE_STAGGER_MS = 95;
-const DECODE_STEP_MS = 45;
-
-/**
- * The TechTotsGen wordmark resolves from binary noise: each character flickers
- * between 0/1 before locking into its final letter, left to right.
- */
-function DecodingWordmark() {
-  const [display, setDisplay] = useState(() =>
-    WORDMARK.replace(/./g, () => (Math.random() > 0.5 ? '1' : '0')),
-  );
-  const [settled, setSettled] = useState(false);
-
-  useEffect(() => {
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setDisplay(WORDMARK);
-      setSettled(true);
-      return;
-    }
-
-    let frame = 0;
-    const startAt = performance.now() + DECODE_START_MS;
-    const totalDecode = DECODE_STAGGER_MS * WORDMARK.length + 140;
-
-    const tick = () => {
-      const elapsed = performance.now() - startAt;
-      if (elapsed < 0) {
-        frame = requestAnimationFrame(tick);
-        return;
-      }
-      if (elapsed >= totalDecode) {
-        setDisplay(WORDMARK);
-        setSettled(true);
-        return;
-      }
-      setDisplay(
-        WORDMARK.replace(/./g, (char, index) => {
-          if (index === 0) return char;
-          const resolveAt = index * DECODE_STAGGER_MS;
-          return elapsed >= resolveAt ? char : Math.random() > 0.5 ? '1' : '0';
-        }),
-      );
-      frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  return (
-    <h1
-      aria-label={WORDMARK}
-      className={`binary-wordmark font-display text-[clamp(1.9rem,8vw,3.4rem)] font-bold leading-none tracking-tight text-[var(--color-dark-on-surface)] ${
-        settled ? 'is-settled' : ''
-      }`}
-    >
-      <span aria-hidden="true" className="inline-flex">
-        {display.split('').map((char, index) => (
-          <span
-            key={index}
-            className={`binary-letter ${
-              char === WORDMARK[index] ? 'is-locked' : 'is-scrambled'
-            }`}
-            style={{ '--i': index } as CSSProperties}
-          >
-            {char}
-          </span>
-        ))}
-      </span>
-    </h1>
-  );
-}
-
-/**
- * The app's loading screen: a dark canvas where binary digits stream
- * inward, ripple outward, and resolve into the TechTotsGen wordmark with its
- * tagline. Purely presentational and stays up until the caller removes it.
+ * Sleek glassmorphic loading screen with soft atmospheric lighting, precision
+ * orbital glass rings framing the TechTots emblem, clean typography, and a
+ * minimal hairline progress track.
  */
 export function LoadingScreen({
   label = 'Loading TechTotsGen',
@@ -215,22 +18,78 @@ export function LoadingScreen({
       aria-label={label}
       aria-live="polite"
       data-testid="app-loading-screen"
-      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[var(--color-dark-background)] ${className}`}
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#060911] text-slate-50 ${className}`}
     >
-      <div aria-hidden="true" className="binary-core" />
-
-      <DigitLayer particles={INWARD_DIGITS} variant="in" />
-      <DigitLayer particles={OUTWARD_DIGITS} variant="out" />
+      {/* Atmospheric ambient light behind the glass */}
+      <div
+        aria-hidden="true"
+        className="loader-ambient-a pointer-events-none absolute -top-32 left-1/4 h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.28)_0%,rgba(59,130,246,0.06)_42%,transparent_72%)] blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="loader-ambient-b pointer-events-none absolute -bottom-32 right-1/4 h-[32rem] w-[32rem] translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.26)_0%,rgba(14,165,233,0.08)_44%,transparent_72%)] blur-3xl"
+      />
+      {/* Subtle architectural vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_28%,rgba(3,5,10,0.72)_100%)]"
+      />
 
       <div className="relative z-10 flex flex-col items-center px-6 text-center">
-        <DecodingWordmark />
-        <p className="binary-tagline mt-4 max-w-xs font-body text-[0.68rem] font-medium uppercase tracking-[0.32em] text-[var(--color-dark-on-surface-variant)] sm:text-[0.76rem]">
+        {/* Glass emblem medallion with delicate orbital arcs */}
+        <div className="loader-logo-reveal relative flex h-40 w-40 items-center justify-center sm:h-44 sm:w-44">
+          {/* Outer hairline ring with luminous arc */}
+          <div
+            aria-hidden="true"
+            className="loader-ring-outer pointer-events-none absolute inset-0 rounded-full border border-white/10"
+          >
+            <span className="absolute -top-[1px] left-1/2 h-[2px] w-14 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-blue-400 to-transparent shadow-[0_0_16px_rgba(96,165,250,0.9)]" />
+          </div>
+
+          {/* Inner counter-rotating subtle ring */}
+          <div
+            aria-hidden="true"
+            className="loader-ring-inner pointer-events-none absolute inset-3 rounded-full border border-white/[0.08]"
+          >
+            <span className="absolute -bottom-[1px] left-1/2 h-[2px] w-10 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-indigo-300/80 to-transparent" />
+          </div>
+
+          {/* Frosted glass disc cradling the crisp monochrome emblem */}
+          <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-[28px] border border-white/25 bg-white/[0.08] p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl sm:h-30 sm:w-30">
+            <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-white shadow-[0_8px_24px_-12px_rgba(15,23,42,0.55)]">
+              <img
+                src={LOGO_SRC}
+                alt="TechTots official logo"
+                className="h-full w-full object-contain p-1"
+              />
+            </div>
+            {/* Soft passing glass sheen */}
+            <span
+              aria-hidden="true"
+              className="loader-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12"
+            />
+          </div>
+        </div>
+
+        {/* Clean display wordmark */}
+        <h1 className="loader-wordmark-reveal mt-7 font-display text-[clamp(1.75rem,6vw,2.6rem)] font-bold leading-none tracking-[-0.03em] text-white">
+          TechTots
+          <span className="bg-gradient-to-r from-blue-300 via-sky-200 to-indigo-300 bg-clip-text text-transparent">
+            Gen
+          </span>
+        </h1>
+
+        <p className="loader-tagline-reveal mt-3 max-w-xs font-body text-[13px] leading-relaxed tracking-[0.02em] text-slate-300/75 sm:text-[14px]">
           Sparking Curiosity, Building the Future.
         </p>
-      </div>
 
-      <div aria-hidden="true" className="binary-progress">
-        <span className="binary-progress-fill" />
+        {/* Minimal frosted hairline progress indicator */}
+        <div
+          aria-hidden="true"
+          className="relative mt-9 h-[3px] w-44 overflow-hidden rounded-full bg-white/10 backdrop-blur-sm sm:w-52"
+        >
+          <span className="loader-progress-fill block h-full w-full rounded-full bg-gradient-to-r from-blue-500 via-sky-300 to-indigo-400 shadow-[0_0_12px_rgba(96,165,250,0.7)]" />
+        </div>
       </div>
     </div>
   );

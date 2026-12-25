@@ -28,11 +28,11 @@ export function Input({
       )}
       <input
         id={id}
-        className={`w-full min-w-0 min-h-[44px] md:min-h-[40px] ${icon ? 'pl-10 pr-gutter-md' : 'px-3.5'} py-2 rounded-lg bg-light-surface dark:bg-dark-surface-container border ${
+        className={`w-full min-w-0 min-h-[44px] md:min-h-[40px] ${icon ? 'pl-10 pr-gutter-md' : 'px-3.5'} py-2 rounded-xl bg-white/48 dark:bg-white/6 backdrop-blur-md border ${
           error
             ? 'border-light-error dark:border-dark-error'
-            : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline dark:hover:border-dark-outline'
-        } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/65 dark:placeholder:text-dark-on-surface-variant/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change shadow-xs ${className}`}
+            : 'border-white/65 dark:border-white/12 hover:border-white/85 dark:hover:border-white/22'
+        } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/65 dark:placeholder:text-dark-on-surface-variant/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${className}`}
         {...props}
       />
     </div>
@@ -77,11 +77,11 @@ export function Textarea({
 }: TextareaProps) {
   const area = (
     <textarea
-      className={`w-full min-w-0 px-3.5 py-2.5 rounded-lg bg-light-surface dark:bg-dark-surface-container border ${
+      className={`w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-white/48 dark:bg-white/6 backdrop-blur-md border ${
         error
           ? 'border-light-error dark:border-dark-error'
-          : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline dark:hover:border-dark-outline'
-      } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/65 dark:placeholder:text-dark-on-surface-variant/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change shadow-xs ${className}`}
+          : 'border-white/65 dark:border-white/12 hover:border-white/85 dark:hover:border-white/22'
+      } text-base md:text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/65 dark:placeholder:text-dark-on-surface-variant/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/25 dark:focus-visible:ring-dark-primary/30 focus:border-light-primary dark:focus:border-dark-primary transition-colors duration-state-change shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${className}`}
       {...props}
     />
   );

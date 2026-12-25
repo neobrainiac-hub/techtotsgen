@@ -115,12 +115,14 @@ export function SignInPage() {
         {/* Left Welcome Brand Panel */}
         <div className="lg:col-span-5 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-white/60 dark:border-white/10 flex flex-col items-center text-center lg:items-start lg:text-left justify-between gap-6">
           <div className="flex flex-col items-center lg:items-start gap-4">
-            <div className="rounded-[22px] border border-white/70 bg-white/70 p-1.5 shadow-[0_18px_45px_-24px_rgba(37,99,235,0.75)] dark:border-white/10 dark:bg-white/5">
-              <img
-                src="/assets/aistudio/screen_8b224fba.jpeg"
-                alt="TechTots official logo"
-                className="h-16 w-16 rounded-[18px] object-contain sm:h-20 sm:w-20"
-              />
+            <div className="rounded-[24px] border border-white/75 bg-white/55 p-1.5 shadow-[0_20px_48px_-20px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/18 dark:bg-white/10">
+              <div className="h-20 w-20 overflow-hidden rounded-[18px] bg-white shadow-sm sm:h-24 sm:w-24">
+                <img
+                  src="/assets/aistudio/ChatGPT_Image_Dec_24__2026__09_24_57_PM_79878e55.webp"
+                  alt="TechTots official logo"
+                  className="h-full w-full object-contain p-1"
+                />
+              </div>
             </div>
             <div className="flex flex-col gap-2">
               <h1 className="font-display text-[clamp(1.75rem,1.2rem+2.5vw,2.35rem)] font-extrabold leading-tight tracking-[-0.035em] text-balance">

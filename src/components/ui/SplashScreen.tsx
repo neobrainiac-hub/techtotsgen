@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingScreen } from './LoadingScreen';
 
-const VISIBLE_MS = 4300;
-const FADE_MS = 1250;
+const VISIBLE_MS = 2800;
+const FADE_MS = 780;
 
 /**
  * Immersive app launch screen. Shows once per document load, for at least a
