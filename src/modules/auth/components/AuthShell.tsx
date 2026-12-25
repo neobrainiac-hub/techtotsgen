@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { BrandLogo, MaterialIcon, ThemeToggle } from '../../../components/ui';
+import { MaterialIcon, ThemeToggle } from '../../../components/ui';
 import { isSupabaseConfigured } from '../../../lib/supabase';
 
 interface AuthShellProps {
@@ -25,9 +25,11 @@ export function AuthShell({
       </div>
 
       <header className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-6">
-        <BrandLogo to="/" size="md" />
+        <ThemeToggle
+          prominent
+          className="border-light-outline/60 dark:border-dark-outline/70 bg-white/80 dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm backdrop-blur-sm hover:bg-white dark:hover:bg-dark-surface-container-highest"
+        />
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <ThemeToggle />
           {showBack && (
             <Link
               to={backTo}
